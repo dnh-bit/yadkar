@@ -43,9 +43,10 @@ function settings() { return state.store.getSettings(); }
 
 function applyTheme() {
   const th = theme === 'auto'
-    ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
     : theme;
-  document.documentElement.dataset.theme = th;
+  if (th === 'light') document.documentElement.dataset.theme = 'light';
+  else delete document.documentElement.dataset.theme;
 }
 function applyLang() {
   document.documentElement.lang = lang;
@@ -377,7 +378,7 @@ function render() {
   const showFilters = !['stats', 'projects', 'tags', 'trash'].includes(state.view);
   appEl.innerHTML = `<div class="app">
     <nav class="sidebar">
-      <div class="brand">${LOGO}<span>${L('appName')}</span></div>
+      <div class="brand"><div class="logo">${LOGO}</div><span>${L('appName')}</span></div>
       ${renderNav()}
       <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:12px">
         <button class="btn" data-action="toggleLang">${lang === 'fa' ? 'English' : 'فارسی'}</button>
