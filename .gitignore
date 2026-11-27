@@ -7,4 +7,5 @@ build/
 
 # build artifacts
 *.zip
+*.apk
 dist/
