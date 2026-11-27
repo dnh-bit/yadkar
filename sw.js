@@ -1,5 +1,5 @@
 /* Yadkar service worker — offline app shell. */
-const CACHE = 'yadkar-v0.0.3';
+const CACHE = 'yadkar-v0.0.4';
 const SHELL = [
   './', './index.html', './css/style.css', './manifest.webmanifest',
   './src/app.js',
