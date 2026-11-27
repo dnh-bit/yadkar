@@ -37,7 +37,7 @@ const STRINGS = {
     remind30: '۳۰ دقیقه قبل', remind60: '۱ ساعت قبل', remind1440: '۱ روز قبل',
     snooze: 'تعویق', snooze15: '۱۵ دقیقه', snooze60: '۱ ساعت', snooze1440: '۱ روز',
     notificationTitle: 'یادکار', noTasks: 'کاری نیست 🎉', noResults: 'نتیجه‌ای نیست',
-    quickAddPlaceholder: 'مثلاً: خرید نان فردا ساعت ۵ !بالا #خرید @خانه هر روز',
+    quickAddPlaceholder: 'مثلاً: خرید نان فردا ساعت ۵',
     // settings
     language: 'زبان', theme: 'پوسته', themeLight: 'روشن', themeDark: 'تاریک', themeAuto: 'خودکار',
     calendarSystem: 'تقویم', calJalali: 'شمسی', calGregorian: 'میلادی',
@@ -82,7 +82,7 @@ const STRINGS = {
     remind30: '30 min before', remind60: '1 hour before', remind1440: '1 day before',
     snooze: 'Snooze', snooze15: '15 min', snooze60: '1 hour', snooze1440: '1 day',
     notificationTitle: 'Yadkar', noTasks: 'Nothing here 🎉', noResults: 'No results',
-    quickAddPlaceholder: 'e.g. buy milk tomorrow 5pm !high #shopping @home every day',
+    quickAddPlaceholder: 'e.g. buy milk tomorrow 5pm',
     language: 'Language', theme: 'Theme', themeLight: 'Light', themeDark: 'Dark', themeAuto: 'Auto',
     calendarSystem: 'Calendar', calJalali: 'Jalali (Persian)', calGregorian: 'Gregorian',
     firstDayOfWeek: 'First day of week', saturday: 'Saturday', sunday: 'Sunday', monday: 'Monday',

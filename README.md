@@ -94,7 +94,7 @@ No `npm install`, no build step to run, zero third-party runtime dependencies, n
 نرخ تکمیل، **روز پیاپی (streak)**، انجام‌شده در ۷ روز + نمودار، تفکیک اولویت/پروژه/برچسب، زمان تخمینی، عقب‌افتاده، سررسید امروز، زیرکارها.
 
 ### 🌍 دوزبانه، راست‌چین، پوسته
-- **فارسی / انگلیسی**، **RTL/LTR**، **روشن / تاریک / خودکار**، واکنش‌گرا (موبایل/دسکتاپ)، **ارقام محلی‌سازی‌شده**.
+- **فارسی / انگلیسی**، **RTL/LTR**، **روشن / تاریک / خودکار**، واکنش‌گرا، **ارقام محلی‌سازی‌شده**، **فونت فارسی Vazirmatn vendored (OFL)**، **آیکون‌های SVG داخلی** (بدون emoji/فونت آیکون)، حرکت‌های نرم + `prefers-reduced-motion`.
 - **PWA**: قابل نصب، **Service Worker** + cache آفلاین، manifest، کار کامل بدون اینترنت.
 
 ### 💾 داده / Data
@@ -215,7 +215,7 @@ npm run build     # → dist/ : کپی index.html,css,src,sw,manifest + build-in
 index.html            پوستهٔ برنامه (RTL, fa)
 css/style.css         استایل: CSS variables، dark/light، واکنش‌گرا
 manifest.webmanifest  PWA
-sw.js                 Service Worker: app-shell cache + offline
+sw.js                 Service Worker: network-first + offline cache fallback
 src/app.js            رابط کاربری + event delegation + اعلان‌ها + رندر نماها
 src/core/             هستهٔ خالص، بدون DOM، کاملاً تست‌شده:
   jalali.js             تبدیل شمسی↔میلادی (Borkowski; vendored MIT jalaali-js)

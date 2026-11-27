@@ -8,6 +8,7 @@ import { dueReminders, markReminderFired, snoozeReminder } from './core/reminder
 import { computeStats } from './core/stats.js';
 import { t, localizeDigits, direction, weekdayNames } from './core/i18n.js';
 import { escapeHtml } from './core/text.js';
+import { icon, LOGO } from './core/icons.js';
 import { monthGrid, toISODate, isSameDay, startOfDay, addDays, addMonths, diffDays } from './core/dates.js';
 import { toJalaali, toGregorian, JALAALI_MONTH_NAMES_FA, JALAALI_MONTH_NAMES_EN, jalaaliMonthLength, isValidJalaaliDate } from './core/jalali.js';
 
@@ -128,7 +129,7 @@ function tasksForView() {
 }
 
 /* ---------- rendering ---------- */
-const ICONS = { inbox: '📥', today: '📅', upcoming: '🔜', overdue: '⏰', next7: '7️⃣', calendar: '🗓️', kanban: '📋', projects: '📁', tags: '🏷️', completed: '✅', trash: '🗑️', stats: '📊', archived: '📦' };
+const ICONS = { inbox:'inbox', today:'today', upcoming:'upcoming', overdue:'overdue', next7:'next7', calendar:'calendar', kanban:'kanban', projects:'projects', tags:'tags', completed:'completed', trash:'trash', stats:'stats', archived:'archived' };
 const NAV = ['inbox', 'today', 'upcoming', 'overdue', 'next7', 'calendar', 'kanban', 'projects', 'tags', 'completed', 'stats', 'archived', 'trash'];
 
 function renderNav() {
@@ -136,7 +137,7 @@ function renderNav() {
   const overdueCount = active.filter((t) => isOverdue(t, now()) && t.status !== 'done').length;
   return NAV.map((v) => {
     const badge = v === 'overdue' && overdueCount ? `<span class="badge">${digits(overdueCount)}</span>` : '';
-    return `<button class="nav-item ${state.view === v ? 'active' : ''}" data-view="${v}">${ICONS[v] ?? ''} <span>${L(v)}</span>${badge}</button>`;
+    return `<button class="nav-item ${state.view === v ? 'active' : ''}" data-view="${v}">${icon(ICONS[v] ?? 'circle', 20)} <span>${L(v)}</span>${badge}</button>`;
   }).join('');
 }
 
@@ -148,26 +149,26 @@ function renderTask(task, { trash = false } = {}) {
   const prog = subtaskProgress(task);
   const prio = `<span class="prio prio-${task.priority}" title="${escapeHtml(L('prio_' + task.priority))}"></span>`;
   const tags = (task.tags ?? []).map((tg) => `<span class="chip tag">#${escapeHtml(tg)}</span>`).join('');
-  const project = task.project ? `<span class="chip">📁 ${escapeHtml(task.project)}</span>` : '';
-  const due = m ? `<span class="due ${overdue ? 'overdue' : todayDue ? 'today' : ''}">⏰ ${escapeHtml(formatDue(task))}</span>` : '';
-  const recur = task.recurrence ? `<span class="chip">🔁 ${L(task.recurrence.freq)}</span>` : '';
-  const rem = (task.reminders ?? []).length ? `<span class="chip">🔔 ${digits(task.reminders.length)}</span>` : '';
-  const sub = prog.total ? `<span class="chip">☑ ${digits(prog.done)}/${digits(prog.total)}</span>` : '';
-  const est = task.estimateMinutes ? `<span class="chip">⏱ ${digits(task.estimateMinutes)}${L('minutes')}</span>` : '';
+  const project = task.project ? `<span class="chip">${icon('projects',13)} ${escapeHtml(task.project)}</span>` : '';
+  const due = m ? `<span class="due ${overdue ? 'overdue' : todayDue ? 'today' : ''}">${icon('clock',14)} ${escapeHtml(formatDue(task))}</span>` : '';
+  const recur = task.recurrence ? `<span class="chip">${icon('repeat',13)} ${L(task.recurrence.freq)}</span>` : '';
+  const rem = (task.reminders ?? []).length ? `<span class="chip">${icon('bell',13)} ${digits(task.reminders.length)}</span>` : '';
+  const sub = prog.total ? `<span class="chip">${icon('check',13)} ${digits(prog.done)}/${digits(prog.total)}</span>` : '';
+  const est = task.estimateMinutes ? `<span class="chip">${icon('clock',13)} ${digits(task.estimateMinutes)}${L('minutes')}</span>` : '';
   return `<div class="task ${done ? 'done' : ''} ${task.pinned ? 'pinned' : ''}" data-id="${task.id}">
     <button class="check ${done ? 'on' : ''}" data-action="toggle" data-id="${task.id}" aria-label="toggle">${done ? '✓' : ''}</button>
     <div class="task-body" data-action="edit" data-id="${task.id}">
-      <div class="task-title">${task.pinned ? '📌 ' : ''}${escapeHtml(task.title)} ${prio}</div>
+      <div class="task-title">${task.pinned ? icon('pin',14)+' ' : ''}${escapeHtml(task.title)} ${prio}</div>
       ${task.notes ? `<div class="task-meta">${escapeHtml(task.notes.slice(0, 120))}</div>` : ''}
       <div class="task-meta">${project}${due}${recur}${rem}${sub}${est}${tags}</div>
       ${prog.total ? `<div class="bar"><span style="width:${Math.round(prog.ratio * 100)}%"></span></div>` : ''}
     </div>
     <div class="task-actions">
-      <button class="icon-btn sm" data-action="pin" data-id="${task.id}" title="${L('pin')}">${task.pinned ? '📌' : '📍'}</button>
+      <button class="icon-btn sm" data-action="pin" data-id="${task.id}" title="${L('pin')}">${icon('pin',16)}</button>
       ${trash
-        ? `<button class="btn sm" data-action="restore" data-id="${task.id}">${L('restore')}</button>
-           <button class="btn sm danger" data-action="purge" data-id="${task.id}">${L('delete')}</button>`
-        : `<button class="icon-btn sm" data-action="delete" data-id="${task.id}" title="${L('delete')}">🗑️</button>`}
+        ? `<button class="btn sm" data-action="restore" data-id="${task.id}">${icon('restore',15)} ${L('restore')}</button>
+           <button class="btn sm danger" data-action="purge" data-id="${task.id}">${icon('trash',15)} ${L('delete')}</button>`
+        : `<button class="icon-btn sm" data-action="delete" data-id="${task.id}" title="${L('delete')}">${icon('trash',16)}</button>`}
     </div>
   </div>`;
 }
@@ -376,24 +377,24 @@ function render() {
   const showFilters = !['stats', 'projects', 'tags', 'trash'].includes(state.view);
   appEl.innerHTML = `<div class="app">
     <nav class="sidebar">
-      <div class="brand">✅ ${L('appName')}</div>
+      <div class="brand">${LOGO}<span>${L('appName')}</span></div>
       ${renderNav()}
       <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:12px">
         <button class="btn" data-action="toggleLang">${lang === 'fa' ? 'English' : 'فارسی'}</button>
-        <button class="btn" data-action="toggleTheme">${theme === 'dark' ? '☀️' : '🌙'}</button>
+        <button class="btn" data-action="toggleTheme">${icon(theme === 'dark' ? 'sun' : 'moon', 17)} ${theme === 'dark' ? L('themeLight') : L('themeDark')}</button>
         <button class="btn" data-action="toggleCal">${calSystem() === 'jalali' ? L('calGregorian') : L('calJalali')}</button>
-        <button class="btn" data-action="exportData">⬇️ ${L('exportData')}</button>
-        <label class="btn" style="cursor:pointer">⬆️ ${L('importData')}<input type="file" id="importFile" accept="application/json" hidden /></label>
+        <button class="btn" data-action="exportData">${icon('download',17)} ${L('exportData')}</button>
+        <label class="btn" style="cursor:pointer">${icon('upload',17)} ${L('importData')}<input type="file" id="importFile" accept="application/json" hidden /></label>
       </div>
     </nav>
     <main class="main">
       <div class="topbar">
-        <h1>${ICONS[state.view] ?? ''} ${title}</h1>
-        <button class="btn primary" data-action="newTask">+ ${L('addTask')}</button>
+        <h1>${icon(ICONS[state.view] ?? 'circle', 22)} <span>${title}</span></h1>
+        <button class="btn primary" data-action="newTask">${icon('plus',18)} ${L('addTask')}</button>
       </div>
       <div class="quickadd">
         <input id="quickadd" placeholder="${L('quickAddPlaceholder')}" autocomplete="off" />
-        <button class="btn primary" data-action="quickAdd">+</button>
+        <button class="btn primary" data-action="quickAdd" title="${L('addTask')}">${icon('plus',18)}</button>
       </div>
       ${showFilters ? renderFilters() : ''}
       <div id="content">${main}</div>
@@ -478,7 +479,7 @@ async function checkReminders() {
 function notifyReminder(task) {
   const title = L('notificationTitle');
   const body = task.title + (task.dueAt ? ` — ${formatDue(task)}` : '');
-  toast(`🔔 ${task.title}`);
+  toast(task.title, 3000);
   try {
     if ('Notification' in window && Notification.permission === 'granted') {
       new Notification(title, { body, tag: `yadkar-${task.id}`, lang, silent: !settings().soundEnabled });

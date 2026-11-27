@@ -1,13 +1,14 @@
 /* Yadkar service worker — offline app shell. */
-const CACHE = 'yadkar-v0.0.1';
+const CACHE = 'yadkar-v0.0.3';
 const SHELL = [
   './', './index.html', './css/style.css', './manifest.webmanifest',
   './src/app.js',
+  './css/fonts/vazirmatn-arabic-400-normal.woff2', './css/fonts/vazirmatn-arabic-500-normal.woff2', './css/fonts/vazirmatn-arabic-700-normal.woff2',
   './src/core/store.js', './src/core/model.js', './src/core/recurrence.js',
   './src/core/dates.js', './src/core/jalali.js', './src/core/text.js',
   './src/core/ids.js', './src/core/filters.js', './src/core/stats.js',
   './src/core/quickadd.js', './src/core/reminders.js', './src/core/i18n.js',
-  './src/core/web-storage.js',
+  './src/core/web-storage.js', './src/core/icons.js',
 ];
 
 self.addEventListener('install', (e) => {
@@ -23,15 +24,14 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const { request } = e;
   if (request.method !== 'GET') return;
+  // network-first (always fresh when online), cache fallback (offline)
   e.respondWith(
-    caches.match(request).then((cached) =>
-      cached ?? fetch(request).then((res) => {
-        if (res.ok && new URL(request.url).origin === location.origin) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(request, copy));
-        }
-        return res;
-      }).catch(() => caches.match('./index.html')),
-    ),
+    fetch(request).then((res) => {
+      if (res.ok && new URL(request.url).origin === location.origin) {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(request, copy));
+      }
+      return res;
+    }).catch(() => caches.match(request).then((cached) => cached ?? caches.match('./index.html'))),
   );
 });
