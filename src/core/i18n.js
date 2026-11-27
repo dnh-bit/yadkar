@@ -57,6 +57,7 @@ const STRINGS = {
     minutes: 'دقیقه', hours: 'ساعت', days: 'روز', weeks: 'هفته',
     progress: 'پیشرفت', subtasksProgress: 'زیرکارها', noProject: 'بدون پروژه',
     undo: 'برگردان', done: 'تمام', moveTo: 'انتقال به',
+    updateAvailable: 'نسخهٔ جدید موجود است', updateLatest: 'به‌روز است', updateCheckFailed: 'بررسی به‌روزرسانی ناموفق',
   },
   en: {
     appName: 'Yadkar', tagline: 'Personal reminders & task planner',
@@ -99,6 +100,7 @@ const STRINGS = {
     minutes: 'min', hours: 'hr', days: 'd', weeks: 'w',
     progress: 'Progress', subtasksProgress: 'Subtasks', noProject: 'No project',
     undo: 'Undo', done: 'Done', moveTo: 'Move to',
+    updateAvailable: 'Update available', updateLatest: 'Up to date', updateCheckFailed: 'Update check failed',
   },
 };
 

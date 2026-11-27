@@ -9,6 +9,9 @@ import { computeStats } from './core/stats.js';
 import { t, localizeDigits, direction, weekdayNames } from './core/i18n.js';
 import { escapeHtml } from './core/text.js';
 import { icon, LOGO } from './core/icons.js';
+import { hasNativeBridge, nativeNotify, nativeHasPermission, nativeRequestPermission } from './core/native-bridge.js';
+import { APP_VERSION, UPDATE_CHECK_URL, UPDATE_CHECK_INTERVAL_MS, RELEASES_PAGE } from './core/config.js';
+import { versionFromRelease, shouldUpdate } from './core/update-check.js';
 import { monthGrid, toISODate, isSameDay, startOfDay, addDays, addMonths, diffDays } from './core/dates.js';
 import { toJalaali, toGregorian, JALAALI_MONTH_NAMES_FA, JALAALI_MONTH_NAMES_EN, jalaaliMonthLength, isValidJalaaliDate } from './core/jalali.js';
 
@@ -30,6 +33,7 @@ const state = {
   calMonth: startOfDay(new Date()),
   calMode: null, // jalali|gregorian override
   lastFired: new Set(),
+  updateAvailable: null, // remote version string when newer
 };
 
 let lang = 'fa';
@@ -40,6 +44,30 @@ function digits(s) { return localizeDigits(String(s), lang); }
 function now() { return new Date(); }
 
 function settings() { return state.store.getSettings(); }
+
+function overdueBadgeTopbar() {
+  const n = activeTasks().filter((t) => isOverdue(t, now()) && t.status !== 'done').length;
+  return n ? ` <span class="badge danger">${digits(n)}</span>` : '';
+}
+
+function mobileTabs() {
+  const tabs = [['inbox','inbox'],['today','today'],['calendar','calendar'],['kanban','kanban'],['stats','stats']];
+  return `<nav class="mobile-tabs">${tabs.map(([v, ic]) =>
+    `<button class="${state.view === v ? 'active' : ''}" data-view="${v}">${icon(ic, 20)}<span>${L(v)}</span></button>`).join('')}</nav>`;
+}
+
+function overviewStrip() {
+  const tasks = state.store.getTasks();
+  const n = now();
+  const overdue = tasks.filter((t) => isOverdue(t, n)).length;
+  const today = tasks.filter((t) => { const m = dueMoment(t); return t.status !== 'done' && m && isSameDay(m, n); }).length;
+  const done = tasks.filter((t) => t.status === 'done').length;
+  return `<div class="stat-strip">
+    <button class="strip ${state.view==='today' ? 'on' : ''}" data-view="today"><span class="sv">${digits(today)}</span><span class="sl">${L('today')}</span></button>
+    <button class="strip ${state.view==='overdue' ? 'on danger' : ''}" data-view="overdue"><span class="sv">${digits(overdue)}</span><span class="sl">${L('overdue')}</span></button>
+    <button class="strip" data-view="completed"><span class="sv">${digits(done)}</span><span class="sl">${L('completed')}</span></button>
+  </div>`;
+}
 
 function applyTheme() {
   const th = theme === 'auto'
@@ -376,32 +404,36 @@ function render() {
     }
   })();
   const showFilters = !['stats', 'projects', 'tags', 'trash'].includes(state.view);
+  const showStrip = ['inbox','today','upcoming','overdue','next7'].includes(state.view);
   appEl.innerHTML = `<div class="app">
     <nav class="sidebar">
       <div class="brand"><div class="logo">${LOGO}</div><span>${L('appName')}</span></div>
       ${renderNav()}
-      <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:12px">
-        <button class="btn" data-action="toggleLang">${lang === 'fa' ? 'English' : 'فارسی'}</button>
-        <button class="btn" data-action="toggleTheme">${icon(theme === 'dark' ? 'sun' : 'moon', 17)} ${theme === 'dark' ? L('themeLight') : L('themeDark')}</button>
-        <button class="btn" data-action="toggleCal">${calSystem() === 'jalali' ? L('calGregorian') : L('calJalali')}</button>
-        <button class="btn" data-action="exportData">${icon('download',17)} ${L('exportData')}</button>
-        <label class="btn" style="cursor:pointer">${icon('upload',17)} ${L('importData')}<input type="file" id="importFile" accept="application/json" hidden /></label>
+      <div class="sidebar-foot">
+        <button class="nav-item" data-action="toggleLang">${icon('globe',18)} <span>${lang === 'fa' ? 'English' : 'فارسی'}</span></button>
+        <button class="nav-item" data-action="toggleTheme">${icon(theme === 'dark' ? 'sun' : 'moon',18)} <span>${theme === 'dark' ? L('themeLight') : L('themeDark')}</span></button>
+        <button class="nav-item" data-action="toggleCal">${icon('calendarCheck',18)} <span>${calSystem() === 'jalali' ? L('calGregorian') : L('calJalali')}</span></button>
+        <button class="nav-item" data-action="checkUpdates">${icon('restore',18)} <span>v${APP_VERSION}${state.updateAvailable ? ' → ' + L('updateAvailable') : ''}</span></button>
       </div>
     </nav>
     <main class="main">
       <div class="topbar">
-        <h1>${icon(ICONS[state.view] ?? 'circle', 22)} <span>${title}</span></h1>
+        <h1>${icon(ICONS[state.view] ?? 'circle', 22)} <span>${title}</span>${overdueBadgeTopbar()}</h1>
+        <button class="icon-btn" data-action="exportData" title="${L('exportData')}">${icon('download',18)}</button>
+        <label class="icon-btn" style="cursor:pointer" title="${L('importData')}">${icon('upload',18)}<input type="file" id="importFile" accept="application/json" hidden /></label>
         <button class="btn primary" data-action="newTask">${icon('plus',18)} ${L('addTask')}</button>
       </div>
       <div class="quickadd">
         <input id="quickadd" placeholder="${L('quickAddPlaceholder')}" autocomplete="off" />
         <button class="btn primary" data-action="quickAdd" title="${L('addTask')}">${icon('plus',18)}</button>
       </div>
+      ${showStrip ? overviewStrip() : ''}
       ${showFilters ? renderFilters() : ''}
       <div id="content">${main}</div>
     </main>
   </div>
-  ${state.editingId !== null ? renderEditor() : ''}`;
+  ${state.editingId !== null ? renderEditor() : ''}
+  ${mobileTabs()}`;
 }
 
 /* ---------- actions ---------- */
@@ -481,14 +513,22 @@ function notifyReminder(task) {
   const title = L('notificationTitle');
   const body = task.title + (task.dueAt ? ` — ${formatDue(task)}` : '');
   toast(task.title, 3000);
+  // 1) Native Android bridge (WebView shell) — real system notifications
+  if (hasNativeBridge()) {
+    nativeNotify(task.id, title, body);
+    return;
+  }
+  // 2) Browser Web Notification (PWA)
   try {
     if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification(title, { body, tag: `yadkar-${task.id}`, lang, silent: !settings().soundEnabled });
+      const n = new Notification(title, { body, tag: `yadkar-${task.id}`, lang, silent: !settings().soundEnabled });
+      n.onclick = () => { window.focus(); openEditor(task.id); n.close(); };
     }
   } catch { /* ignore */ }
 }
 
 async function requestNotificationPermission() {
+  if (hasNativeBridge()) { if (!nativeHasPermission()) nativeRequestPermission(); return; }
   if (!('Notification' in window)) return;
   if (Notification.permission === 'default' && !notifyPermissionAsked) {
     notifyPermissionAsked = true;
@@ -526,6 +566,7 @@ document.addEventListener('click', async (e) => {
     case 'toggleLang': lang = lang === 'fa' ? 'en' : 'fa'; state.store.updateSettings({ lang }); applyLang(); render(); break;
     case 'toggleTheme': theme = theme === 'dark' ? 'light' : 'dark'; state.store.updateSettings({ theme }); applyTheme(); render(); break;
     case 'toggleCal': state.calMode = calSystem() === 'jalali' ? 'gregorian' : 'jalali'; render(); break;
+    case 'checkUpdates': if (state.updateAvailable) { window.open(RELEASES_PAGE, '_blank'); } else { checkForUpdates(true); } break;
     case 'exportData': exportData(); break;
     case 'addOnDay': openEditor(''); setTimeout(() => { const d = document.getElementById('fDueDate'); if (d) d.value = el.dataset.day; }, 0); break;
     case 'calPrev': shiftCalendar(-1); break;
@@ -602,6 +643,26 @@ async function importData(file) {
   catch (err) { toast(`${err.message}`); }
 }
 
+/* ---------- update checker (fixed key: GitHub latest release) ---------- */
+async function checkForUpdates(manual = false) {
+  try {
+    const res = await fetch(UPDATE_CHECK_URL, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const remote = versionFromRelease(await res.json());
+    if (remote && shouldUpdate(APP_VERSION, remote)) {
+      state.updateAvailable = remote;
+      render();
+      toast(L('updateAvailable') + ' v' + remote, 5000);
+      return remote;
+    }
+    if (manual) { state.updateAvailable = null; render(); toast(L('updateLatest')); }
+    return null;
+  } catch {
+    if (manual) toast(L('updateCheckFailed'));
+    return null;
+  }
+}
+
 /* ---------- init ---------- */
 async function init() {
   state.store = await createStore(createWebStorageAdapter('yadkar-state'));
@@ -613,6 +674,8 @@ async function init() {
   requestNotificationPermission();
   setInterval(checkReminders, 15000);
   checkReminders();
+  checkForUpdates();
+  setInterval(checkForUpdates, UPDATE_CHECK_INTERVAL_MS);
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }

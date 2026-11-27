@@ -1,6 +1,6 @@
 {
   "name": "yadkar",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "یادکار — برنامهٔ یادآوری و برنامه‌ریزی کارهای شخصی؛ PWA قدرتمند دوزبانهٔ فارسی/انگلیسی با تقویم شمسی",
   "type": "module",
   "private": false,
@@ -10,7 +10,15 @@
     "build": "node scripts/build.mjs",
     "serve": "python3 -m http.server 8080"
   },
-  "keywords": ["reminder", "task-manager", "pwa", "persian", "jalali", "todo", "planner"],
+  "keywords": [
+    "reminder",
+    "task-manager",
+    "pwa",
+    "persian",
+    "jalali",
+    "todo",
+    "planner"
+  ],
   "author": "Alireza Oudi",
   "repository": {
     "type": "git",

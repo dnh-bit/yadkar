@@ -14,7 +14,7 @@ const pkg = JSON.parse(await readFile(`${ROOT}package.json`, 'utf8'));
 await rm(DIST, { recursive: true, force: true });
 await mkdir(DIST, { recursive: true });
 
-const entries = ['index.html', 'css', 'src', 'sw.js', 'manifest.webmanifest', 'README.md', 'LICENSE'];
+const entries = ['index.html', 'css', 'src', 'sw.js', 'manifest.webmanifest', 'assets', 'README.md', 'LICENSE'];
 for (const e of entries) {
   await cp(`${ROOT}${e}`, `${DIST}/${e}`, { recursive: true });
 }

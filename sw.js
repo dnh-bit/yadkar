@@ -1,5 +1,5 @@
 /* Yadkar service worker — offline app shell. */
-const CACHE = 'yadkar-v0.0.4';
+const CACHE = 'yadkar-v0.0.5';
 const SHELL = [
   './', './index.html', './css/style.css', './manifest.webmanifest',
   './src/app.js',
@@ -9,6 +9,8 @@ const SHELL = [
   './src/core/ids.js', './src/core/filters.js', './src/core/stats.js',
   './src/core/quickadd.js', './src/core/reminders.js', './src/core/i18n.js',
   './src/core/web-storage.js', './src/core/icons.js',
+  './src/core/config.js', './src/core/native-bridge.js', './src/core/update-check.js',
+  './assets/icons/icon-192.png', './assets/icons/icon-512.png', './assets/icons/favicon.png',
 ];
 
 self.addEventListener('install', (e) => {
