@@ -15,7 +15,6 @@ import android.webkit.WebView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
@@ -74,7 +73,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void requestPermission() {
             if (Build.VERSION.SDK_INT >= 33 && !hasPermission()) {
-                runOnUiThread(() -> ActivityCompat.requestPermission(MainActivity.this,
+                runOnUiThread(() -> requestPermissions(
                         new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF));
             }
         }
