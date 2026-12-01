@@ -9,3 +9,8 @@ build/
 *.zip
 *.apk
 dist/
+
+# android
+.gradle/
+local.properties
+android/app/build/

@@ -1,14 +1,14 @@
 {
   "name": "yadkar",
-  "version": "0.0.4",
+  "version": "0.1.0",
   "description": "یادکار — برنامهٔ یادآوری و برنامه‌ریزی کارهای شخصی؛ PWA قدرتمند دوزبانهٔ فارسی/انگلیسی با تقویم شمسی",
   "type": "module",
   "private": false,
   "license": "MIT",
   "scripts": {
-    "test": "node --test",
-    "build": "node scripts/build.mjs",
-    "serve": "python3 -m http.server 8080"
+    "test": "node --test web/test/",
+    "build:web": "node scripts/build.mjs",
+    "build:apk": "cd android && gradle assembleDebug --no-daemon"
   },
   "keywords": [
     "reminder",

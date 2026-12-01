@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">یادکار</string>
+    <string name="tab_tasks">کارها</string>
+    <string name="tab_today">امروز</string>
+    <string name="tab_calendar">تقویم</string>
+    <string name="tab_stats">آمار</string>
+    <string name="add_task">کار جدید</string>
+    <string name="search">جستجو…</string>
+    <string name="save">ذخیره</string>
+    <string name="cancel">لغو</string>
+    <string name="delete">حذف</string>
+    <string name="title">عنوان</string>
+    <string name="notes">یادداشت</string>
+    <string name="due_date">سررسید (شمسی)</string>
+    <string name="due_time">ساعت</string>
+    <string name="priority">اولویت</string>
+    <string name="project">پروژه</string>
+    <string name="tags">برچسب‌ها (با | جدا کن)</string>
+    <string name="reminder">یادآوری</string>
+    <string name="all">همه</string>
+    <string name="overdue">عقب‌افتاده</string>
+    <string name="no_tasks">کاری نیست</string>
+    <string name="no_tasks_hint">با دکمهٔ پایین اولین کارت را اضافه کن</string>
+    <string name="delete_confirm">این کار حذف شود؟</string>
+    <string name="notification_channel">یادآوری‌ها</string>
+    <string name="notification_channel_desc">یادآوری سررسید کارها</string>
+    <string name="notif_title">یادآوری یادکار</string>
+    <string name="task_done">انجام شد ✓</string>
+    <string name="perm_needed">برای یادآوری، اجازهٔ اعلان را بده</string>
+</resources>

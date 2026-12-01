@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="14dp">
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/tab_stats" android:textSize="24sp" android:textStyle="bold" android:layout_marginBottom="12dp" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                app:cardCornerRadius="16dp" app:cardElevation="2dp" android:layout_margin="4dp"
+                xmlns:app="http://schemas.android.com/apk/res-auto">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:padding="18dp" android:gravity="center">
+                    <TextView android:id="@+id/statAll" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="32sp" android:textStyle="bold" android:textColor="@color/md_primary" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="کل" android:textSize="12sp" android:alpha="0.7" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                app:cardCornerRadius="16dp" app:cardElevation="2dp" android:layout_margin="4dp"
+                xmlns:app="http://schemas.android.com/apk/res-auto">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:padding="18dp" android:gravity="center">
+                    <TextView android:id="@+id/statDone" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="32sp" android:textStyle="bold" android:textColor="@color/priority_low" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="انجام‌شده" android:textSize="12sp" android:alpha="0.7" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                app:cardCornerRadius="16dp" app:cardElevation="2dp" android:layout_margin="4dp"
+                xmlns:app="http://schemas.android.com/apk/res-auto">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:padding="18dp" android:gravity="center">
+                    <TextView android:id="@+id/statToday" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="32sp" android:textStyle="bold" android:textColor="@color/priority_high" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="امروز" android:textSize="12sp" android:alpha="0.7" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                app:cardCornerRadius="16dp" app:cardElevation="2dp" android:layout_margin="4dp"
+                xmlns:app="http://schemas.android.com/apk/res-auto">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:padding="18dp" android:gravity="center">
+                    <TextView android:id="@+id/statOverdue" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="32sp" android:textStyle="bold" android:textColor="@color/priority_urgent" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="عقب‌افتاده" android:textSize="12sp" android:alpha="0.7" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            app:cardCornerRadius="16dp" app:cardElevation="2dp" android:layout_margin="4dp" android:layout_marginTop="10dp"
+            xmlns:app="http://schemas.android.com/apk/res-auto">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="18dp" android:gravity="center">
+                <TextView android:id="@+id/statPct" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textSize="40sp" android:textStyle="bold" android:textColor="@color/md_secondary" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="نرخ تکمیل" android:textSize="13sp" android:alpha="0.7" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</ScrollView>

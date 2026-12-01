@@ -1,4 +1,3 @@
-// Yadkar Android (WebView shell) project
 pluginManagement {
     repositories {
         google()
