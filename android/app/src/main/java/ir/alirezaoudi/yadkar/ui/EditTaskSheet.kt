@@ -306,7 +306,12 @@ class EditTaskSheet : BottomSheetDialogFragment() {
             if (t.isEmpty()) return@setOnClickListener
             val prio = Priority.entries.toTypedArray()[prioSpin.selectedItemPosition]
             val cal = dueCal
-            val remindAt = if (cal != null && remindOffsetMin != null) cal.timeInMillis - remindOffsetMin!! * 60000L else null
+            val offset = remindOffsetMin
+            val remindAt = if (offset != null) {
+                if (cal != null) cal.timeInMillis - offset * 60000L
+                // No due date: "remind me in N minutes from now" instead of silently dropping the reminder.
+                else System.currentTimeMillis() + offset * 60000L
+            } else null
             val task = (existing ?: Task(title = ""))
                 .copy(
                     title = t,
@@ -321,8 +326,16 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                     repeatRule = repeatRule?.encode(),
                 )
             val saved = if (existing == null) task.copy(id = db.insertTask(task)) else task.also { db.updateTask(it) }
-            if (saved.remindMillis != null) ReminderScheduler.schedule(requireContext(), saved)
-            else ReminderScheduler.cancel(requireContext(), saved.id)
+            if (saved.remindMillis != null) {
+                val outcome = ReminderScheduler.schedule(requireContext(), saved)
+                val msg = when (outcome) {
+                    ir.alirezaoudi.yadkar.reminder.ReminderLogic.ScheduleOutcome.PAST -> R.string.remind_past_hint
+                    ir.alirezaoudi.yadkar.reminder.ReminderLogic.ScheduleOutcome.INEXACT -> R.string.remind_inexact_hint
+                    else -> 0
+                }
+                if (msg != 0) android.widget.Toast.makeText(requireContext(), msg, android.widget.Toast.LENGTH_LONG).show()
+                if (cal == null) android.widget.Toast.makeText(requireContext(), R.string.remind_no_due_hint, android.widget.Toast.LENGTH_LONG).show()
+            } else ReminderScheduler.cancel(requireContext(), saved.id)
             (activity as? Parent)?.onSaved()
             dismiss()
         }
