@@ -211,6 +211,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
             }
             r.freq == RepeatFreq.MONTHLY_DOM -> "هر ${if(r.interval==1) "" else "${r.interval} "}ماه (روز ${r.dayOfMonth})" + endSuffix(r)
             r.freq == RepeatFreq.MONTHLY_NTH -> "هر ${if(r.interval==1) "" else "${r.interval} "}ماه (${r.nth}‌اُم ${wdShort(r.weekday)})" + endSuffix(r)
+            else -> getString(R.string.repeat_none)
         }
         
 

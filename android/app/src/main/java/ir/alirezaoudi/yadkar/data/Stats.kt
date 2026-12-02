@@ -52,13 +52,13 @@ object Stats {
         var cursor = dayStart(nowMillis)
         val todayKey = dayKey(cursor)
         val yesterdayKey = dayKey(cursor - 24*60*60*1000L)
-        var startKey = when {
+        val startKey: String? = when {
             days.contains(todayKey) -> todayKey
             days.contains(yesterdayKey) -> yesterdayKey
             else -> null
         }
         if (startKey != null) {
-            var k = startKey
+            var k: String = startKey
             while (days.contains(k)) {
                 cur++
                 k = prevDayKey(k)
