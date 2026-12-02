@@ -34,10 +34,10 @@ jobs:
         run: |
           set -euo pipefail
           missing=0
-          for n in YADKAR_UPLOAD_KEYSTORE_B64 YADKAR_KEYSTORE_PASSWORD YADKAR_KEY_ALIAS YADKAR_KEY_PASSWORD; do
-            eval v="\${${n}:-}"
-            if [ -z "${!n:-}" ]; then echo "::error::Missing secret $n"; missing=1; fi
-          done
+          if [ -z "${B64:-}" ]; then echo "::error::Missing secret YADKAR_UPLOAD_KEYSTORE_B64"; missing=1; fi
+          if [ -z "${PASS:-}" ]; then echo "::error::Missing secret YADKAR_KEYSTORE_PASSWORD"; missing=1; fi
+          if [ -z "${ALIAS:-}" ]; then echo "::error::Missing secret YADKAR_KEY_ALIAS"; missing=1; fi
+          if [ -z "${KPASS:-}" ]; then echo "::error::Missing secret YADKAR_KEY_PASSWORD"; missing=1; fi
           if [ "$missing" -ne 0 ]; then
             echo "Release signing secrets are not configured. Build skipped intentionally."
             exit 1
