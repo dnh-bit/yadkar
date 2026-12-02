@@ -54,6 +54,9 @@ class TasksFragment : Fragment() {
         recycler.layoutManager = LinearLayoutManager(requireContext())
         recycler.adapter = adapter
 
+        v.findViewById<View>(R.id.btnSettings).setOnClickListener {
+            startActivity(android.content.Intent(requireContext(), SettingsActivity::class.java))
+        }
         val chips = v.findViewById<ChipGroup>(R.id.filterChips)
         chips.setOnCheckedStateChangeListener { _, _ -> reload() }
         searchInput.addTextChangedListener(object : TextWatcher {

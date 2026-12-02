@@ -42,4 +42,19 @@
     <string name="battery_hint_title">یادآوری مطمئن</string>
     <string name="battery_hint_body">برای رسیدن به‌موقع اعلان، «یادکار» را از بهینه‌سازی باتری معاف کن. در برخی گوشی‌ها (سامسونگ/شیائومی/هواوی) باید «اجرای خودکار» و «اجرای پس‌زمینه» هم فعال باشد.</string>
     <string name="open_settings">باز کردن تنظیمات</string>
+    <string name="manage_lists">مدیریت پروژه/برچسب</string>
+    <string name="settings">تنظیمات</string>
+    <string name="projects">پروژه‌ها</string>
+    <string name="tags_label">برچسب‌ها</string>
+    <string name="add">افزودن</string>
+    <string name="rename">تغییر نام</string>
+    <string name="new_project">پروژهٔ جدید</string>
+    <string name="new_tag">برچسب جدید</string>
+    <string name="settings_notif">اعلان و یادآوری</string>
+    <string name="settings_battery">بهینه‌سازی باتری</string>
+    <string name="settings_exact">آلارم دقیق</string>
+    <string name="settings_about">دربارهٔ یادکار</string>
+    <string name="about_body">یادکار — برنامه‌ریزی و یادآوری کارهای شخصی
+نسخهٔ 0.1.x
+آفلاین، فارسی، تقویم جلالی.</string>
 </resources>
