@@ -5,29 +5,23 @@ import path from 'node:path';
 function wrapStmt(stmt) {
   return {
     run(...args) {
-      const a = normalizeArgs(args);
-      const r = a === undefined ? stmt.run() : stmt.run(a);
+      const r = stmt.run(...spreadArgs(args));
       return { changes: Number(r?.changes ?? 0), lastInsertRowid: r?.lastInsertRowid };
     },
-    get(...args) {
-      const a = normalizeArgs(args);
-      return a === undefined ? stmt.get() : stmt.get(a);
-    },
-    all(...args) {
-      const a = normalizeArgs(args);
-      return a === undefined ? stmt.all() : stmt.all(a);
-    },
+    get(...args) { return stmt.get(...spreadArgs(args)); },
+    all(...args) { return stmt.all(...spreadArgs(args)); },
   };
 }
 
-function normalizeArgs(args) {
-  if (args.length === 0) return undefined;
+function spreadArgs(args) {
+  if (args.length === 0) return [];
   if (args.length === 1) {
     const a = args[0];
-    if (a && typeof a === 'object' && !Array.isArray(a)) return a; // named params
+    // named params object (but not array/buffer)
+    if (a && typeof a === 'object' && !Array.isArray(a) && !ArrayBuffer.isView(a)) return [a];
     return [a];
   }
-  return args; // positional
+  return args;
 }
 
 function wrapDb(db) {
