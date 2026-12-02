@@ -66,7 +66,17 @@
                 <TextView android:id="@+id/statPct" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:textSize="40sp" android:textStyle="bold" android:textColor="@color/md_secondary" />
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="نرخ تکمیل" android:textSize="13sp" android:alpha="0.7" />
+                <TextView android:id="@+id/statStreak" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:textSize="14sp" android:alpha="0.85" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="۷ روز اخیر" android:textStyle="bold" android:layout_marginTop="12dp" android:layout_marginStart="4dp"/>
+        <LinearLayout android:id="@+id/weeklyBars" android:layout_width="match_parent" android:layout_height="120dp"
+            android:orientation="horizontal" android:gravity="bottom" android:padding="8dp" android:layout_margin="4dp" />
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="هیت‌مپ ۱۲ هفته" android:textStyle="bold" android:layout_marginTop="8dp" android:layout_marginStart="4dp"/>
+        <GridLayout android:id="@+id/heatmap" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:columnCount="12" android:padding="8dp" android:layout_margin="4dp" />
     </LinearLayout>
 </ScrollView>
