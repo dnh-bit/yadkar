@@ -36,6 +36,10 @@
         android:background="?attr/selectableItemBackground" android:padding="12dp" android:text="@string/reminder"
         android:textColor="@color/md_primary" android:textStyle="bold" android:layout_marginTop="6dp" />
 
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/switchPin" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/pin" android:layout_marginTop="4dp" />
+
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:gravity="end" android:layout_marginTop="14dp">
         <ImageButton android:id="@+id/btnDelete" android:layout_width="40dp" android:layout_height="40dp"

@@ -13,8 +13,8 @@ import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.Spinner
-import android.widget.Switch
 import android.widget.TextView
+import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import ir.alirezaoudi.yadkar.MainActivity
 import ir.alirezaoudi.yadkar.R
@@ -58,10 +58,11 @@ class EditTaskSheet : BottomSheetDialogFragment() {
         val remindBtn = v.findViewById<TextView>(R.id.btnReminder)
         val projectIn = v.findViewById<AutoCompleteTextView>(R.id.inputProject)
         val tagsIn = v.findViewById<EditText>(R.id.inputTags)
+        val pinSwitch = v.findViewById<SwitchMaterial>(R.id.switchPin)
         val save = v.findViewById<TextView>(R.id.btnSave)
         val delete = v.findViewById<ImageButton>(R.id.btnDelete)
 
-        val priorities = listOf("عادی", "پایین", "متوسط", "زیاد", "فوری")
+        val priorities = listOf("بدون اولویت", "کم", "متوسط", "زیاد", "فوری")
         prioSpin.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, priorities)
 
         val projects = (db.allProjects() + listOf("Inbox", "کار", "شخصی", "مطالعه")).distinct()
@@ -133,6 +134,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
             prioSpin.setSelection(it.priority.ordinal)
             projectIn.setText(it.project, false)
             tagsIn.setText(it.tags.joinToString("|"))
+            pinSwitch.isChecked = it.pinned
             it.dueMillis?.let { ms ->
                 dueCal = Calendar.getInstance().apply { timeInMillis = ms }
                 dueBtn.text = fmt(dueCal!!)
@@ -165,6 +167,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                     project = projectIn.text.toString().ifBlank { "Inbox" },
                     tags = tagsIn.text.toString().split("|").map { it.trim() }.filter { it.isNotEmpty() },
                     remindMillis = remindAt,
+                    pinned = pinSwitch.isChecked,
                 )
             val saved = if (existing == null) task.copy(id = db.insertTask(task)) else task.also { db.updateTask(it) }
             if (saved.remindMillis != null) ReminderScheduler.schedule(requireContext(), saved)
@@ -178,7 +181,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                 AlertDialog.Builder(requireContext())
                     .setMessage(getString(R.string.delete_confirm))
                     .setPositiveButton("حذف") { _, _ ->
-                        db.deleteTask(editingId)
+                        db.softDeleteTask(editingId)
                         ReminderScheduler.cancel(requireContext(), editingId)
                         (activity as? Parent)?.onSaved()
                         dismiss()
