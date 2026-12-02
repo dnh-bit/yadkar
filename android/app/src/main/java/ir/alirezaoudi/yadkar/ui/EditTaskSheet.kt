@@ -77,6 +77,75 @@ class EditTaskSheet : BottomSheetDialogFragment() {
             val j = Jalali.toJalali(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH))
             return "${Jalali.MONTHS_FA[j[1]-1]} ${j[2]}، ${j[0]}"
         }
+        fun wdShort(dow: Int): String = when(dow){ Calendar.SATURDAY->"ش"; Calendar.SUNDAY->"ی"; Calendar.MONDAY->"د"; Calendar.TUESDAY->"س"; Calendar.WEDNESDAY->"چ"; Calendar.THURSDAY->"پ"; Calendar.FRIDAY->"ج"; else->"?" }
+        fun endSuffix(r: RecurrenceRule): String = when {
+            r.remaining != null -> " · ${r.remaining} بار"
+            r.endMillis != null -> {
+                val c = Calendar.getInstance().apply{timeInMillis=r.endMillis}
+                val j = Jalali.toJalali(c.get(Calendar.YEAR), c.get(Calendar.MONTH)+1, c.get(Calendar.DAY_OF_MONTH))
+                " · تا ${j[0]}/${j[1]}/${j[2]}"
+            }
+            else -> ""
+        }
+
+        fun showCustomRepeatDialog(base: Calendar, j: IntArray, onPick: (RecurrenceRule)->Unit) {
+            val freqOpts = arrayOf("روزانه","هفتگی","ماهانه (روز ماه)","ماهانه (Nth weekday)")
+            var freqIdx = 0; var interval = 1
+            val days = mutableSetOf(base.get(Calendar.DAY_OF_WEEK))
+            var dom = j[2]; var nth = ((j[2]-1)/7)+1; var weekday = base.get(Calendar.DAY_OF_WEEK)
+
+            fun showDetails() {
+                val cont = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL; setPadding(40,20,40,0) }
+                val etInt = EditText(requireContext()).apply { hint="هر چند؟ (عدد)"; inputType=android.text.InputType.TYPE_CLASS_NUMBER; setText(interval.toString()) }
+                cont.addView(etInt)
+                val extra = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
+                cont.addView(extra)
+                fun rebuildExtra() {
+                    extra.removeAllViews()
+                    when(freqIdx) {
+                        1 -> {
+                            val labels = listOf("ش","ی","د","س","چ","پ","ج")
+                            val vals = listOf(Calendar.SATURDAY,Calendar.SUNDAY,Calendar.MONDAY,Calendar.TUESDAY,Calendar.WEDNESDAY,Calendar.THURSDAY,Calendar.FRIDAY)
+                            val row = LinearLayout(requireContext()).apply { orientation=LinearLayout.HORIZONTAL }
+                            for (i in labels.indices) {
+                                val cb = android.widget.CheckBox(requireContext()).apply { text=labels[i]; isChecked = vals[i] in days
+                                    setOnCheckedChangeListener { _, b -> if(b) days.add(vals[i]) else days.remove(vals[i]) } }
+                                row.addView(cb)
+                            }
+                            extra.addView(row)
+                        }
+                        2 -> {
+                            val et = EditText(requireContext()).apply { hint="روز ماه (1-31)"; inputType=android.text.InputType.TYPE_CLASS_NUMBER; setText(dom.toString()) }
+                            et.tag = "dom"; extra.addView(et)
+                        }
+                        3 -> {
+                            val en = EditText(requireContext()).apply { hint="چندمین (1-4 یا 5=آخر)"; inputType=android.text.InputType.TYPE_CLASS_NUMBER; setText(nth.toString()) }
+                            val ew = EditText(requireContext()).apply { hint="روز هفته 1=یکشنبه..7=شنبه"; inputType=android.text.InputType.TYPE_CLASS_NUMBER; setText(weekday.toString()) }
+                            en.tag="nth"; ew.tag="wd"; extra.addView(en); extra.addView(ew)
+                        }
+                    }
+                }
+                rebuildExtra()
+                AlertDialog.Builder(requireContext()).setTitle("تنظیمات ${freqOpts[freqIdx]}").setView(cont)
+                    .setPositiveButton("ادامه") { _, _ ->
+                        interval = etInt.text.toString().toIntOrNull()?.coerceAtLeast(1) ?: 1
+                        if (freqIdx==2) extra.findViewWithTag<EditText>("dom")?.let { dom = it.text.toString().toIntOrNull()?.coerceIn(1,31) ?: dom }
+                        if (freqIdx==3) {
+                            extra.findViewWithTag<EditText>("nth")?.let { nth = it.text.toString().toIntOrNull()?.coerceIn(1,5) ?: nth }
+                            extra.findViewWithTag<EditText>("wd")?.let { weekday = it.text.toString().toIntOrNull()?.coerceIn(1,7) ?: weekday }
+                        }
+                        val rule = when(freqIdx) {
+                            0 -> RecurrenceRule(RepeatFreq.DAILY, interval)
+                            1 -> RecurrenceRule(RepeatFreq.WEEKLY, interval, daysOfWeek=days.toSet())
+                            2 -> RecurrenceRule(RepeatFreq.MONTHLY_DOM, interval, dayOfMonth=dom)
+                            else -> RecurrenceRule(RepeatFreq.MONTHLY_NTH, interval, nth=nth, weekday=weekday)
+                        }
+                        onPick(rule)
+                    }.setNegativeButton("لغو",null).show()
+            }
+
+            AlertDialog.Builder(requireContext()).setTitle("نوع تکرار سفارشی").setItems(freqOpts) { _, w -> freqIdx = w; showDetails() }.show()
+        }
 
         dueBtn.setOnClickListener {
             val base = dueCal ?: Calendar.getInstance()
@@ -135,37 +204,73 @@ class EditTaskSheet : BottomSheetDialogFragment() {
 
         fun repeatLabel(r: RecurrenceRule?): String = when {
             r == null -> getString(R.string.repeat_none)
-            r.freq == RepeatFreq.DAILY -> if (r.interval==1) "هر روز" else "هر ${r.interval} روز"
-            r.freq == RepeatFreq.WEEKLY -> "هر ${if(r.interval==1) "" else "${r.interval} "}هفته"
-            r.freq == RepeatFreq.MONTHLY_DOM -> "هر ${if(r.interval==1) "" else "${r.interval} "}ماه (روز ${r.dayOfMonth})"
-            r.freq == RepeatFreq.MONTHLY_NTH -> "هر ${if(r.interval==1) "" else "${r.interval} "}ماه (Nth)"
-            else -> getString(R.string.repeat_none)
+            r.freq == RepeatFreq.DAILY -> (if (r.interval==1) "هر روز" else "هر ${r.interval} روز") + endSuffix(r)
+            r.freq == RepeatFreq.WEEKLY -> {
+                val days = if (r.daysOfWeek.isEmpty()) "" else " (" + r.daysOfWeek.sorted().joinToString("،") { wdShort(it) } + ")"
+                "هر ${if(r.interval==1) "" else "${r.interval} "}هفته$days" + endSuffix(r)
+            }
+            r.freq == RepeatFreq.MONTHLY_DOM -> "هر ${if(r.interval==1) "" else "${r.interval} "}ماه (روز ${r.dayOfMonth})" + endSuffix(r)
+            r.freq == RepeatFreq.MONTHLY_NTH -> "هر ${if(r.interval==1) "" else "${r.interval} "}ماه (${r.nth}‌اُم ${wdShort(r.weekday)})" + endSuffix(r)
+        }
+        
+
+        fun askRepeatEnd(onDone: (Long?, Int?)->Unit) {
+            val opts = arrayOf("بدون پایان","تا تاریخ شمسی","تعداد دفعات")
+            AlertDialog.Builder(requireContext()).setTitle("پایان تکرار").setItems(opts) { _, w ->
+                when (w) {
+                    1 -> {
+                        val base = dueCal ?: Calendar.getInstance()
+                        val j = Jalali.toJalali(base.get(Calendar.YEAR), base.get(Calendar.MONTH)+1, base.get(Calendar.DAY_OF_MONTH))
+                        val cont = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
+                        val ey = EditText(requireContext()).apply { hint="سال"; setText(j[0].toString()) }
+                        val em = EditText(requireContext()).apply { hint="ماه"; setText(j[1].toString()) }
+                        val ed = EditText(requireContext()).apply { hint="روز"; setText(j[2].toString()) }
+                        cont.addView(ey); cont.addView(em); cont.addView(ed)
+                        AlertDialog.Builder(requireContext()).setTitle("تاریخ پایان (شمسی)").setView(cont)
+                            .setPositiveButton("تأیید") { _, _ ->
+                                val y=ey.text.toString().toIntOrNull()?:j[0]; val m=em.text.toString().toIntOrNull()?:j[1]; val d=ed.text.toString().toIntOrNull()?:j[2]
+                                val g=Jalali.toGregorian(y,m.coerceIn(1,12),d.coerceIn(1, Jalali.monthLength(y,m.coerceIn(1,12))))
+                                val end=Calendar.getInstance().apply{ set(g[0],g[1]-1,g[2],23,59,59); set(Calendar.MILLISECOND,999)}.timeInMillis
+                                onDone(end, null)
+                            }.setNegativeButton("لغو",null).show()
+                    }
+                    2 -> {
+                        val en = EditText(requireContext()).apply { hint="تعداد"; inputType=android.text.InputType.TYPE_CLASS_NUMBER }
+                        AlertDialog.Builder(requireContext()).setTitle("تعداد دفعات").setView(en)
+                            .setPositiveButton("تأیید") { _, _ -> onDone(null, en.text.toString().toIntOrNull()?.coerceAtLeast(1)) }
+                            .setNegativeButton("لغو",null).show()
+                    }
+                    else -> onDone(null, null)
+                }
+            }.show()
+        }
+
+        fun askRepeatModeAndEnd(baseRule: RecurrenceRule) {
+            val modes = arrayOf("بر اساس سررسید","بر اساس زمان انجام")
+            AlertDialog.Builder(requireContext()).setTitle("مبنای تکرار").setItems(modes) { _, mi ->
+                val withMode = baseRule.copy(mode = if (mi==1) RepeatMode.COMPLETED else RepeatMode.DUE)
+                askRepeatEnd { end, rem ->
+                    repeatRule = withMode.copy(endMillis = end, remaining = rem)
+                    repeatBtn.text = repeatLabel(repeatRule)
+                }
+            }.show()
         }
 
         repeatBtn.setOnClickListener {
-            val opts = listOf("بدون تکرار","هر روز","هر هفته","هر ماه (همین روز)","هر ماه (همین weekday)")
+            val opts = listOf("بدون تکرار","هر روز","هر هفته","هر ماه (همین روز)","هر ماه (همین weekday)","سفارشی…")
             AlertDialog.Builder(requireContext()).setTitle(R.string.repeat).setItems(opts.toTypedArray()) { _, which ->
                 val base = dueCal ?: Calendar.getInstance()
                 val j = Jalali.toJalali(base.get(Calendar.YEAR), base.get(Calendar.MONTH)+1, base.get(Calendar.DAY_OF_MONTH))
-                repeatRule = when(which) {
-                    1 -> RecurrenceRule(RepeatFreq.DAILY,1)
-                    2 -> RecurrenceRule(RepeatFreq.WEEKLY,1, daysOfWeek=setOf(base.get(Calendar.DAY_OF_WEEK)))
-                    3 -> RecurrenceRule(RepeatFreq.MONTHLY_DOM,1, dayOfMonth=j[2])
+                when(which) {
+                    0 -> { repeatRule = null; repeatBtn.text = repeatLabel(null) }
+                    1 -> askRepeatModeAndEnd(RecurrenceRule(RepeatFreq.DAILY,1))
+                    2 -> askRepeatModeAndEnd(RecurrenceRule(RepeatFreq.WEEKLY,1, daysOfWeek=setOf(base.get(Calendar.DAY_OF_WEEK))))
+                    3 -> askRepeatModeAndEnd(RecurrenceRule(RepeatFreq.MONTHLY_DOM,1, dayOfMonth=j[2]))
                     4 -> {
                         val nth = ((j[2]-1)/7)+1
-                        RecurrenceRule(RepeatFreq.MONTHLY_NTH,1, nth=nth.coerceAtMost(4), weekday=base.get(Calendar.DAY_OF_WEEK))
+                        askRepeatModeAndEnd(RecurrenceRule(RepeatFreq.MONTHLY_NTH,1, nth=nth.coerceAtMost(4), weekday=base.get(Calendar.DAY_OF_WEEK)))
                     }
-                    else -> null
-                }
-                if (repeatRule != null) {
-                    // ask mode
-                    val modes = arrayOf("بر اساس سررسید","بر اساس زمان انجام")
-                    AlertDialog.Builder(requireContext()).setTitle("مبنای تکرار").setItems(modes) { _, mi ->
-                        repeatRule = repeatRule?.copy(mode = if (mi==1) RepeatMode.COMPLETED else RepeatMode.DUE)
-                        repeatBtn.text = repeatLabel(repeatRule)
-                    }.show()
-                } else {
-                    repeatBtn.text = repeatLabel(null)
+                    5 -> showCustomRepeatDialog(base, j) { r -> askRepeatModeAndEnd(r) }
                 }
             }.show()
         }
