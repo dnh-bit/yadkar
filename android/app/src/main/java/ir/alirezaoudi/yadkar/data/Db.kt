@@ -70,7 +70,17 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 1) {
         writableDatabase.update("tasks", cv, "id=?", arrayOf(t.id.toString()))
     }
 
-    fun deleteTask(id: Long) { writableDatabase.delete("tasks", "id=?", arrayOf(id.toString())) }
+    fun softDeleteTask(id: Long) {
+        val cv = ContentValues().apply { put("deleted", 1); put("updatedAt", System.currentTimeMillis()) }
+        writableDatabase.update("tasks", cv, "id=?", arrayOf(id.toString()))
+    }
+
+    fun restoreTask(id: Long) {
+        val cv = ContentValues().apply { put("deleted", 0); put("updatedAt", System.currentTimeMillis()) }
+        writableDatabase.update("tasks", cv, "id=?", arrayOf(id.toString()))
+    }
+
+    fun hardDeleteTask(id: Long) { writableDatabase.delete("tasks", "id=?", arrayOf(id.toString())) }
 
     private fun cursorToTask(row: android.database.Cursor): Task {
         val tagsStr = row.getString(row.getColumnIndexOrThrow("tags")) ?: ""
@@ -105,6 +115,15 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 1) {
             while (c.moveToNext()) out.add(cursorToTask(c))
         }
         return out
+    }
+
+    fun search(q: String, includeDone: Boolean = false): List<Task> {
+        val like = "%${q.trim()}%"
+        val doneClause = if (includeDone) "" else " AND done=0"
+        return query(
+            "deleted=0 AND archived=0$doneClause AND (title LIKE ? OR notes LIKE ? OR project LIKE ? OR tags LIKE ?)",
+            arrayOf(like, like, like, like)
+        )
     }
 
     fun getTask(id: Long): Task? =
