@@ -64,11 +64,35 @@ class MainActivity : AppCompatActivity(), EditTaskSheet.Parent {
         }
 
         fab.setOnClickListener { EditTaskSheet().show(supportFragmentManager, "edit") }
+        handleNotificationIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleNotificationIntent(intent)
+    }
+
+    /** Tapping a reminder opens the task that fired instead of just the app. */
+    private fun handleNotificationIntent(intent: Intent?) {
+        val i = intent ?: return
+        val id = i.getLongExtra(ir.alirezaoudi.yadkar.reminder.ReminderLogic.EXTRA_TASK_ID, 0L)
+        if (id <= 0L) return
+        i.removeExtra(ir.alirezaoudi.yadkar.reminder.ReminderLogic.EXTRA_TASK_ID)
+        pager.setCurrentItem(0, false)
+        bottomNav.selectedItemId = R.id.nav_tasks
+        pager.post {
+            if (isFinishing || isDestroyed) return@post
+            if (supportFragmentManager.findFragmentByTag("edit") != null) return@post
+            EditTaskSheet.newInstance(id).show(supportFragmentManager, "edit")
+        }
     }
 
     override fun onResume() {
         super.onResume()
         AutoBackup.maybeRun(this)
+        // Notification actions (done/snooze) write to the DB while the app is in background.
+        if (::pager.isInitialized) onSaved()
     }
 
     override fun onSaved() {
@@ -78,10 +102,14 @@ class MainActivity : AppCompatActivity(), EditTaskSheet.Parent {
     }
 
     private fun requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT >= 33) {
-            val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-            if (!granted) ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
-        }
+        if (Build.VERSION.SDK_INT < 33) return
+        val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (granted) return
+        val prefs = getSharedPreferences("yadkar", MODE_PRIVATE)
+        // Ask once per install; afterwards the reminder-health screen offers a fix button.
+        if (prefs.getBoolean("notif_perm_asked", false)) return
+        prefs.edit().putBoolean("notif_perm_asked", true).apply()
+        ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
