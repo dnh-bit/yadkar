@@ -162,4 +162,19 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 2) {
     }
 
     fun deleteSubtasksOf(taskId: Long) { writableDatabase.delete("subtasks", "taskId=?", arrayOf(taskId.toString())) }
+
+    fun allTasksForBackup(): List<Task> = query("1=1", null, "id ASC")
+
+    fun replaceAllTasks(tasks: List<Task>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("subtasks", null, null)
+            db.delete("tasks", null, null)
+            for (t in tasks) insertTask(t.copy(id = 0))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
 }
