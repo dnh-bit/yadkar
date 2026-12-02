@@ -149,9 +149,20 @@ class TasksFragment : Fragment() {
             h.alarm.visibility = if (t.remindMillis != null) View.VISIBLE else View.GONE
 
             h.check.setOnClickListener {
-                val nt = t.copy(done = !t.done, doneAt = if (!t.done) System.currentTimeMillis() else null)
+                val now = System.currentTimeMillis()
+                val nt = t.copy(done = !t.done, doneAt = if (!t.done) now else null)
                 db.updateTask(nt)
-                if (nt.done && t.remindMillis != null) ReminderScheduler.cancel(requireContext(), nt.id)
+                if (nt.done) {
+                    if (t.remindMillis != null) ReminderScheduler.cancel(requireContext(), nt.id)
+                    val rule = t.recurrence()
+                    if (rule != null && t.dueMillis != null) {
+                        val (next, _) = ir.alirezaoudi.yadkar.data.Recurrence.onComplete(t, now)
+                        if (next != null) {
+                            val nid = db.insertTask(next)
+                            if (next.remindMillis != null) ReminderScheduler.schedule(requireContext(), next.copy(id = nid))
+                        }
+                    }
+                }
                 reload()
             }
             h.itemView.setOnClickListener {
@@ -160,10 +171,20 @@ class TasksFragment : Fragment() {
             h.itemView.setOnLongClickListener {
                 PopupMenu(requireContext(), h.itemView).apply {
                     menu.add(0, 2, 0, if (t.pinned) getString(R.string.unpin) else getString(R.string.pin))
-                    menu.add(0, 1, 1, getString(R.string.delete))
+                    if (t.recurrence() != null && !t.done) menu.add(0, 3, 1, getString(R.string.skip_occurrence))
+                    menu.add(0, 1, 2, getString(R.string.delete))
                     setOnMenuItemClickListener { mi ->
                         when (mi.itemId) {
                             2 -> { db.updateTask(t.copy(pinned = !t.pinned)); reload() }
+                            3 -> {
+                                val (next, _) = ir.alirezaoudi.yadkar.data.Recurrence.skip(t)
+                                if (next != null) {
+                                    db.updateTask(next)
+                                    if (next.remindMillis != null) ReminderScheduler.schedule(requireContext(), next)
+                                    else ReminderScheduler.cancel(requireContext(), next.id)
+                                }
+                                reload()
+                            }
                             1 -> {
                                 db.softDeleteTask(t.id)
                                 ReminderScheduler.cancel(requireContext(), t.id)

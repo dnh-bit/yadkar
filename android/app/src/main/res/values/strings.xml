@@ -13,6 +13,9 @@
     <string name="unpin">برداشتن سنجاق</string>
     <string name="undo">برگردان</string>
     <string name="task_deleted">کار حذف شد</string>
+    <string name="skip_occurrence">رد کردن این نوبت</string>
+    <string name="repeat">تکرار</string>
+    <string name="repeat_none">بدون تکرار</string>
     <string name="title">عنوان</string>
     <string name="notes">یادداشت</string>
     <string name="due_date">سررسید (شمسی)</string>
