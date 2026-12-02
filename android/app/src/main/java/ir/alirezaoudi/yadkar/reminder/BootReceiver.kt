@@ -6,7 +6,7 @@ import android.content.Intent
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+        if (ReminderLogic.shouldRescheduleOnBoot(intent.action)) {
             ReminderScheduler.createChannel(ctx)
             ReminderScheduler.rescheduleAll(ctx)
         }

@@ -35,4 +35,11 @@
     <string name="notif_title">یادآوری یادکار</string>
     <string name="task_done">انجام شد ✓</string>
     <string name="perm_needed">برای یادآوری، اجازهٔ اعلان را بده</string>
+    <string name="notif_action_done">انجام شد</string>
+    <string name="notif_action_snooze">۱۰ دقیقه بعد</string>
+    <string name="notif_perm_denied">اجازهٔ اعلان داده نشد؛ یادآوری‌ها ممکن است نمایش داده نشوند.</string>
+    <string name="exact_alarm_hint">برای یادآوری دقیق، اجازهٔ آلارم دقیق را فعال کنید.</string>
+    <string name="battery_hint_title">یادآوری مطمئن</string>
+    <string name="battery_hint_body">برای رسیدن به‌موقع اعلان، «یادکار» را از بهینه‌سازی باتری معاف کن. در برخی گوشی‌ها (سامسونگ/شیائومی/هواوی) باید «اجرای خودکار» و «اجرای پس‌زمینه» هم فعال باشد.</string>
+    <string name="open_settings">باز کردن تنظیمات</string>
 </resources>
