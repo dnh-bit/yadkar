@@ -1,0 +1,111 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Yadkar Agent API",
+    "version": "1.0.0",
+    "description": "Versioned REST API for Yadkar personal task/reminder sync and AI-agent integrations. Auth: Bearer API key."
+  },
+  "servers": [{ "url": "/v1" }],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "API Key" }
+    },
+    "schemas": {
+      "Task": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "notes": { "type": "string" },
+          "dueMillis": { "type": ["integer","null"] },
+          "hasTime": { "type": "boolean" },
+          "priority": { "type": "string" },
+          "project": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "remindMillis": { "type": ["integer","null"] },
+          "done": { "type": "boolean" },
+          "doneAt": { "type": ["integer","null"] },
+          "pinned": { "type": "boolean" },
+          "archived": { "type": "boolean" },
+          "deletedAt": { "type": ["integer","null"] },
+          "createdAt": { "type": "integer" },
+          "updatedAt": { "type": "integer" },
+          "repeatRule": { "type": ["string","null"] }
+        }
+      },
+      "Page": {
+        "type": "object",
+        "properties": {
+          "limit": { "type": "integer" },
+          "offset": { "type": "integer" },
+          "total": { "type": "integer" },
+          "has_more": { "type": "boolean" }
+        }
+      }
+    }
+  },
+  "security": [{ "bearerAuth": [] }],
+  "paths": {
+    "/healthz": { "get": { "security": [], "summary": "Health check", "responses": { "200": { "description": "ok" } } } },
+    "/bootstrap": {
+      "post": {
+        "security": [],
+        "summary": "Create user/device/API key for first run (guard with YADKAR_ADMIN_TOKEN)",
+        "responses": { "200": { "description": "bootstrap result" } }
+      }
+    },
+    "/me": { "get": { "summary": "Current auth context", "responses": { "200": { "description": "me" } } } },
+    "/tasks": {
+      "get": {
+        "summary": "List tasks with pagination/filters",
+        "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer" } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer" } },
+          { "name": "since", "in": "query", "schema": { "type": "integer" } },
+          { "name": "from", "in": "query", "schema": { "type": "integer" } },
+          { "name": "to", "in": "query", "schema": { "type": "integer" } },
+          { "name": "done", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "overdue", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "include_deleted", "in": "query", "schema": { "type": "boolean" } }
+        ],
+        "responses": { "200": { "description": "tasks page" } }
+      },
+      "post": {
+        "summary": "Create task",
+        "parameters": [{ "name": "Idempotency-Key", "in": "header", "schema": { "type": "string" } }],
+        "responses": { "201": { "description": "created" } }
+      }
+    },
+    "/tasks/today": { "get": { "summary": "Tasks due today (local server day)", "responses": { "200": { "description": "tasks page" } } } },
+    "/tasks/overdue": { "get": { "summary": "Overdue incomplete tasks", "responses": { "200": { "description": "tasks page" } } } },
+    "/tasks/{id}": {
+      "get": { "summary": "Get task", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "task" } } },
+      "put": { "summary": "Update task", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }, { "name": "Idempotency-Key", "in": "header", "schema": { "type": "string" } }], "responses": { "200": { "description": "updated" } } },
+      "delete": { "summary": "Delete task (tombstone)", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }, { "name": "Idempotency-Key", "in": "header", "schema": { "type": "string" } }], "responses": { "200": { "description": "deleted" } } }
+    },
+    "/tasks/bulk": {
+      "post": {
+        "summary": "Bulk operations: upsert/delete/complete",
+        "parameters": [{ "name": "Idempotency-Key", "in": "header", "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "results" } }
+      }
+    },
+    "/reminders": {
+      "post": {
+        "summary": "Create reminder (task with remindMillis)",
+        "parameters": [{ "name": "Idempotency-Key", "in": "header", "schema": { "type": "string" } }],
+        "responses": { "201": { "description": "created" } }
+      }
+    },
+    "/sync/push": { "post": { "summary": "Sync push (LWW)", "parameters": [{ "name": "Idempotency-Key", "in": "header", "schema": { "type": "string" } }], "responses": { "200": { "description": "results" } } } },
+    "/sync/pull": { "post": { "summary": "Sync pull since cursor", "responses": { "200": { "description": "tasks" } } } },
+    "/sync/status": { "get": { "summary": "Sync status", "responses": { "200": { "description": "status" } } } },
+    "/api-keys": {
+      "get": { "summary": "List API keys (no raw key)", "responses": { "200": { "description": "keys" } } },
+      "post": { "summary": "Create API key (raw returned once)", "parameters": [{ "name": "Idempotency-Key", "in": "header", "schema": { "type": "string" } }], "responses": { "201": { "description": "key" } } }
+    },
+    "/api-keys/{id}": {
+      "delete": { "summary": "Revoke API key", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }, { "name": "Idempotency-Key", "in": "header", "schema": { "type": "string" } }], "responses": { "200": { "description": "revoked" } } }
+    }
+  }
+}
