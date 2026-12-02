@@ -8,9 +8,15 @@ build/
 # build artifacts
 *.zip
 *.apk
+*.aab
 dist/
 
 # android
 .gradle/
 local.properties
 android/app/build/
+android/build/
+android/.gradle/
+android/keystore.properties
+*.jks
+*.keystore
