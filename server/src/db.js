@@ -1,10 +1,62 @@
-import Database from 'better-sqlite3';
+import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 
+function wrapStmt(stmt) {
+  return {
+    run(...args) {
+      const a = normalizeArgs(args);
+      const r = a === undefined ? stmt.run() : stmt.run(a);
+      return { changes: Number(r?.changes ?? 0), lastInsertRowid: r?.lastInsertRowid };
+    },
+    get(...args) {
+      const a = normalizeArgs(args);
+      return a === undefined ? stmt.get() : stmt.get(a);
+    },
+    all(...args) {
+      const a = normalizeArgs(args);
+      return a === undefined ? stmt.all() : stmt.all(a);
+    },
+  };
+}
+
+function normalizeArgs(args) {
+  if (args.length === 0) return undefined;
+  if (args.length === 1) {
+    const a = args[0];
+    if (a && typeof a === 'object' && !Array.isArray(a)) return a; // named params
+    return [a];
+  }
+  return args; // positional
+}
+
+function wrapDb(db) {
+  return {
+    exec(sql) { db.exec(sql); },
+    pragma(p) { try { return db.prepare(`PRAGMA ${p}`).all(); } catch { return []; } },
+    prepare(sql) { return wrapStmt(db.prepare(sql)); },
+    transaction(fn) {
+      return (...args) => {
+        db.exec('BEGIN');
+        try {
+          const res = fn(...args);
+          db.exec('COMMIT');
+          return res;
+        } catch (e) {
+          try { db.exec('ROLLBACK'); } catch {}
+          throw e;
+        }
+      };
+    },
+    close() { db.close(); },
+    _raw: db,
+  };
+}
+
 export function openDb(dbPath) {
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-  const db = new Database(dbPath);
+  const raw = new DatabaseSync(dbPath);
+  const db = wrapDb(raw);
   db.pragma('journal_mode = WAL');
   db.pragma('synchronous = NORMAL');
   db.pragma('foreign_keys = ON');
