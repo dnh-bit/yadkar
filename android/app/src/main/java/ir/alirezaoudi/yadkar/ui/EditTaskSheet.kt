@@ -21,6 +21,9 @@ import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Db
 import ir.alirezaoudi.yadkar.data.Jalali
 import ir.alirezaoudi.yadkar.data.Priority
+import ir.alirezaoudi.yadkar.data.RecurrenceRule
+import ir.alirezaoudi.yadkar.data.RepeatFreq
+import ir.alirezaoudi.yadkar.data.RepeatMode
 import ir.alirezaoudi.yadkar.data.Task
 import ir.alirezaoudi.yadkar.reminder.ReminderScheduler
 import java.util.Calendar
@@ -33,6 +36,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
     private var editingId: Long = 0
     private var dueCal: Calendar? = null
     private var remindOffsetMin: Int? = null
+    private var repeatRule: RecurrenceRule? = null
 
     companion object {
         fun newInstance(taskId: Long) = EditTaskSheet().apply { arguments = Bundle().apply { putLong("id", taskId) } }
@@ -58,6 +62,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
         val remindBtn = v.findViewById<TextView>(R.id.btnReminder)
         val projectIn = v.findViewById<AutoCompleteTextView>(R.id.inputProject)
         val tagsIn = v.findViewById<EditText>(R.id.inputTags)
+        val repeatBtn = v.findViewById<TextView>(R.id.btnRepeat)
         val pinSwitch = v.findViewById<SwitchMaterial>(R.id.switchPin)
         val save = v.findViewById<TextView>(R.id.btnSave)
         val delete = v.findViewById<ImageButton>(R.id.btnDelete)
@@ -128,6 +133,43 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                 }.show()
         }
 
+        fun repeatLabel(r: RecurrenceRule?): String = when {
+            r == null -> getString(R.string.repeat_none)
+            r.freq == RepeatFreq.DAILY -> if (r.interval==1) "هر روز" else "هر ${r.interval} روز"
+            r.freq == RepeatFreq.WEEKLY -> "هر ${if(r.interval==1) "" else "${r.interval} "}هفته"
+            r.freq == RepeatFreq.MONTHLY_DOM -> "هر ${if(r.interval==1) "" else "${r.interval} "}ماه (روز ${r.dayOfMonth})"
+            r.freq == RepeatFreq.MONTHLY_NTH -> "هر ${if(r.interval==1) "" else "${r.interval} "}ماه (Nth)"
+            else -> getString(R.string.repeat_none)
+        }
+
+        repeatBtn.setOnClickListener {
+            val opts = listOf("بدون تکرار","هر روز","هر هفته","هر ماه (همین روز)","هر ماه (همین weekday)")
+            AlertDialog.Builder(requireContext()).setTitle(R.string.repeat).setItems(opts.toTypedArray()) { _, which ->
+                val base = dueCal ?: Calendar.getInstance()
+                val j = Jalali.toJalali(base.get(Calendar.YEAR), base.get(Calendar.MONTH)+1, base.get(Calendar.DAY_OF_MONTH))
+                repeatRule = when(which) {
+                    1 -> RecurrenceRule(RepeatFreq.DAILY,1)
+                    2 -> RecurrenceRule(RepeatFreq.WEEKLY,1, daysOfWeek=setOf(base.get(Calendar.DAY_OF_WEEK)))
+                    3 -> RecurrenceRule(RepeatFreq.MONTHLY_DOM,1, dayOfMonth=j[2])
+                    4 -> {
+                        val nth = ((j[2]-1)/7)+1
+                        RecurrenceRule(RepeatFreq.MONTHLY_NTH,1, nth=nth.coerceAtMost(4), weekday=base.get(Calendar.DAY_OF_WEEK))
+                    }
+                    else -> null
+                }
+                if (repeatRule != null) {
+                    // ask mode
+                    val modes = arrayOf("بر اساس سررسید","بر اساس زمان انجام")
+                    AlertDialog.Builder(requireContext()).setTitle("مبنای تکرار").setItems(modes) { _, mi ->
+                        repeatRule = repeatRule?.copy(mode = if (mi==1) RepeatMode.COMPLETED else RepeatMode.DUE)
+                        repeatBtn.text = repeatLabel(repeatRule)
+                    }.show()
+                } else {
+                    repeatBtn.text = repeatLabel(null)
+                }
+            }.show()
+        }
+
         existing?.let {
             title.setText(it.title)
             notes.setText(it.notes)
@@ -135,6 +177,8 @@ class EditTaskSheet : BottomSheetDialogFragment() {
             projectIn.setText(it.project, false)
             tagsIn.setText(it.tags.joinToString("|"))
             pinSwitch.isChecked = it.pinned
+            repeatRule = it.recurrence()
+            repeatBtn.text = repeatLabel(repeatRule)
             it.dueMillis?.let { ms ->
                 dueCal = Calendar.getInstance().apply { timeInMillis = ms }
                 dueBtn.text = fmt(dueCal!!)
@@ -168,6 +212,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                     tags = tagsIn.text.toString().split("|").map { it.trim() }.filter { it.isNotEmpty() },
                     remindMillis = remindAt,
                     pinned = pinSwitch.isChecked,
+                    repeatRule = repeatRule?.encode(),
                 )
             val saved = if (existing == null) task.copy(id = db.insertTask(task)) else task.also { db.updateTask(it) }
             if (saved.remindMillis != null) ReminderScheduler.schedule(requireContext(), saved)
