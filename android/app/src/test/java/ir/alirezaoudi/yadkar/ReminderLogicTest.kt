@@ -127,4 +127,24 @@ class ReminderLogicTest {
         assertNotEquals(ReminderLogic.dayKey(beforeMidnight), ReminderLogic.dayKey(afterMidnight))
         assertNotEquals(ReminderLogic.nudgeStampKey(1), ReminderLogic.nudgeStampKey(2))
     }
+
+    @Test fun relative_delay_switches_unit_by_distance() {
+        val now = 1_700_000_000_000L
+        val soon = ReminderLogic.relativeDelay(now + 25 * 60_000L, now)
+        assertEquals(ReminderLogic.RelativeUnit.MINUTES, soon.unit)
+        assertEquals(25, soon.value)
+
+        val hours = ReminderLogic.relativeDelay(now + 5 * 3_600_000L, now)
+        assertEquals(ReminderLogic.RelativeUnit.HOURS, hours.unit)
+        assertEquals(5, hours.value)
+
+        val days = ReminderLogic.relativeDelay(now + 3 * 24 * 3_600_000L, now)
+        assertEquals(ReminderLogic.RelativeUnit.DAYS, days.unit)
+        assertEquals(3, days.value)
+
+        // A target in the past still reads as "1 minute", never zero or negative.
+        val past = ReminderLogic.relativeDelay(now - 600_000L, now)
+        assertEquals(ReminderLogic.RelativeUnit.MINUTES, past.unit)
+        assertEquals(1, past.value)
+    }
 }

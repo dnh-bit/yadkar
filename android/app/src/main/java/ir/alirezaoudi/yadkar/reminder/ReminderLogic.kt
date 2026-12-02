@@ -82,6 +82,19 @@ object ReminderLogic {
 
     fun notificationId(taskId: Long): Int = if (taskId == TEST_TASK_ID) TEST_NOTIFICATION_ID else (taskId % 100_000L).toInt()
 
+    enum class RelativeUnit { MINUTES, HOURS, DAYS }
+    data class RelativeDelay(val value: Int, val unit: RelativeUnit)
+
+    /** Human label data for "the alarm fires in ..." shown in the reminder-health list. */
+    fun relativeDelay(targetMillis: Long, nowMillis: Long): RelativeDelay {
+        val minutes = ((targetMillis - nowMillis) / 60_000L).coerceAtLeast(1)
+        return when {
+            minutes < 60 -> RelativeDelay(minutes.toInt(), RelativeUnit.MINUTES)
+            minutes < 24 * 60 -> RelativeDelay((minutes / 60).toInt(), RelativeUnit.HOURS)
+            else -> RelativeDelay((minutes / (24 * 60)).toInt(), RelativeUnit.DAYS)
+        }
+    }
+
     fun overdueNudgeAt(nowMillis: Long, hour: Int = 9, minute: Int = 0): Long {
         val c = Calendar.getInstance().apply { timeInMillis = nowMillis }
         c.set(Calendar.HOUR_OF_DAY, hour); c.set(Calendar.MINUTE, minute); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0)
