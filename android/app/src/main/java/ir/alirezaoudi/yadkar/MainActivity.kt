@@ -1,9 +1,18 @@
 package ir.alirezaoudi.yadkar
 
+import android.Manifest
+import android.app.AlertDialog
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentActivity
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -17,11 +26,14 @@ import ir.alirezaoudi.yadkar.ui.TasksFragment
 class MainActivity : AppCompatActivity(), EditTaskSheet.Parent {
     private lateinit var pager: ViewPager2
     private lateinit var bottomNav: BottomNavigationView
+    private val REQ_NOTIF = 1001
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ReminderScheduler.createChannel(this)
         setContentView(R.layout.activity_main)
+        requestNotificationPermissionIfNeeded()
+        maybeShowBatteryHint()
 
         pager = findViewById(R.id.pager)
         bottomNav = findViewById(R.id.bottomNav)
@@ -56,5 +68,47 @@ class MainActivity : AppCompatActivity(), EditTaskSheet.Parent {
         (supportFragmentManager.fragments.getOrNull(pager.currentItem) as? TasksFragment)?.reload()
         (supportFragmentManager.fragments.getOrNull(2) as? CalendarFragment)?.reload()
         (supportFragmentManager.fragments.getOrNull(3) as? StatsFragment)?.reload()
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            if (!granted) ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_NOTIF && grantResults.isNotEmpty() && grantResults[0] != PackageManager.PERMISSION_GRANTED) {
+            AlertDialog.Builder(this)
+                .setMessage(R.string.notif_perm_denied)
+                .setPositiveButton(R.string.open_settings) { _, _ ->
+                    val i = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    startActivity(i)
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+    }
+
+    private fun maybeShowBatteryHint() {
+        val pm = getSystemService(POWER_SERVICE) as PowerManager
+        if (pm.isIgnoringBatteryOptimizations(packageName)) return
+        val prefs = getSharedPreferences("yadkar", MODE_PRIVATE)
+        if (prefs.getBoolean("battery_hint_shown", false)) return
+        prefs.edit().putBoolean("battery_hint_shown", true).apply()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.battery_hint_title)
+            .setMessage(R.string.battery_hint_body)
+            .setPositiveButton(R.string.open_settings) { _, _ ->
+                try {
+                    startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+                } catch (_: Exception) {
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 }
