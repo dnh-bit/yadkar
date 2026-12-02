@@ -16,6 +16,20 @@
             android:text="←" android:textSize="22sp" android:padding="10dp" android:background="?attr/selectableItemBackgroundBorderless" />
     </LinearLayout>
 
-    <GridView android:id="@+id/grid" android:layout_width="match_parent" android:layout_height="match_parent"
+    <com.google.android.material.chip.ChipGroup android:id="@+id/calMode" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        xmlns:app="http://schemas.android.com/apk/res-auto" app:singleSelection="true" app:selectionRequired="true" android:layout_marginBottom="6dp">
+        <com.google.android.material.chip.Chip android:id="@+id/chipMonth" style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ماه" android:checked="true"/>
+        <com.google.android.material.chip.Chip android:id="@+id/chipWeek" style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="هفته"/>
+    </com.google.android.material.chip.ChipGroup>
+
+    <GridView android:id="@+id/grid" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:numColumns="7" android:verticalSpacing="4dp" android:horizontalSpacing="4dp" />
+
+    <TextView android:id="@+id/agendaLabel" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textStyle="bold" android:layout_marginTop="10dp" android:layout_marginBottom="4dp" />
+
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/agendaList"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
 </LinearLayout>
