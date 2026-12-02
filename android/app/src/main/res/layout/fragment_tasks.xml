@@ -10,20 +10,30 @@
         android:text="@string/tab_tasks" android:textSize="24sp" android:textStyle="bold"
         android:textColor="@color/md_on_surface" android:layout_marginBottom="10dp" />
 
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/filterChips"
+    <EditText
+        android:id="@+id/searchInput"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        app:singleSelection="true" app:selectionRequired="true"
-        android:layout_marginBottom="8dp">
-        <com.google.android.material.chip.Chip android:id="@+id/chipAll" style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/all" android:checked="true" />
-        <com.google.android.material.chip.Chip android:id="@+id/chipToday" style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tab_today" />
-        <com.google.android.material.chip.Chip android:id="@+id/chipOverdue" style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/overdue" />
-        <com.google.android.material.chip.Chip android:id="@+id/chipDone" style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tab_stats" />
-    </com.google.android.material.chip.ChipGroup>
+        android:hint="@string/search" android:singleLine="true"
+        android:imeOptions="actionSearch" android:inputType="text"
+        android:drawableStart="@android:drawable/ic_menu_search"
+        android:layout_marginBottom="6dp" />
+
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:scrollbars="none" android:layout_marginBottom="8dp">
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/filterChips"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            app:singleSelection="true" app:selectionRequired="true">
+            <com.google.android.material.chip.Chip android:id="@+id/chipAll" style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/all" android:checked="true" />
+            <com.google.android.material.chip.Chip android:id="@+id/chipToday" style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tab_today" />
+            <com.google.android.material.chip.Chip android:id="@+id/chipOverdue" style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/overdue" />
+            <com.google.android.material.chip.Chip android:id="@+id/chipDone" style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/done_filter" />
+        </com.google.android.material.chip.ChipGroup>
+    </HorizontalScrollView>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recycler"

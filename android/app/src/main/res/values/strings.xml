@@ -9,6 +9,10 @@
     <string name="save">ذخیره</string>
     <string name="cancel">لغو</string>
     <string name="delete">حذف</string>
+    <string name="pin">سنجاق</string>
+    <string name="unpin">برداشتن سنجاق</string>
+    <string name="undo">برگردان</string>
+    <string name="task_deleted">کار حذف شد</string>
     <string name="title">عنوان</string>
     <string name="notes">یادداشت</string>
     <string name="due_date">سررسید (شمسی)</string>
@@ -19,6 +23,7 @@
     <string name="reminder">یادآوری</string>
     <string name="all">همه</string>
     <string name="overdue">عقب‌افتاده</string>
+    <string name="done_filter">انجام‌شده</string>
     <string name="no_tasks">کاری نیست</string>
     <string name="no_tasks_hint">با دکمهٔ پایین اولین کارت را اضافه کن</string>
     <string name="delete_confirm">این کار حذف شود؟</string>

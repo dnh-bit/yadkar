@@ -1,9 +1,12 @@
 package ir.alirezaoudi.yadkar.ui
 
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.widget.PopupMenu
@@ -12,6 +15,7 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.chip.ChipGroup
+import com.google.android.material.snackbar.Snackbar
 import ir.alirezaoudi.yadkar.MainActivity
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Db
@@ -27,7 +31,9 @@ class TasksFragment : Fragment() {
     private lateinit var adapter: TaskAdapter
     private lateinit var recycler: RecyclerView
     private lateinit var empty: View
+    private lateinit var searchInput: EditText
     private var filter = "all"
+    private var searchQuery = ""
 
     companion object { fun newInstance(f: String) = TasksFragment().apply { arguments = Bundle().apply { putString("filter", f) } } }
 
@@ -43,26 +49,35 @@ class TasksFragment : Fragment() {
         db = Db(requireContext())
         recycler = v.findViewById(R.id.recycler)
         empty = v.findViewById(R.id.empty)
+        searchInput = v.findViewById(R.id.searchInput)
         adapter = TaskAdapter()
         recycler.layoutManager = LinearLayoutManager(requireContext())
         recycler.adapter = adapter
 
         val chips = v.findViewById<ChipGroup>(R.id.filterChips)
         chips.setOnCheckedStateChangeListener { _, _ -> reload() }
+        searchInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                searchQuery = s?.toString().orEmpty()
+                reload()
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
         reload()
     }
 
     fun reload() {
         val view = view ?: return
         val chips = view.findViewById<ChipGroup>(R.id.filterChips)
-        val checked = chips.checkedChipId
-        val sel = when (checked) {
+        val sel = when (chips.checkedChipId) {
             R.id.chipToday -> "today"
             R.id.chipOverdue -> "overdue"
             R.id.chipDone -> "done"
             else -> "all"
         }
-        val tasks = db.query().filter { t ->
+        val base = if (searchQuery.isNotBlank()) db.search(searchQuery, includeDone = sel == "done") else db.query()
+        val tasks = base.filter { t ->
             when (sel) {
                 "today" -> t.dueMillis != null && !t.done && isSameDay(t.dueMillis)
                 "overdue" -> t.isOverdue
@@ -104,7 +119,7 @@ class TasksFragment : Fragment() {
 
         override fun onBindViewHolder(h: VH, pos: Int) {
             val t = items[pos]
-            h.title.text = t.title
+            h.title.text = (if (t.pinned) "📌 " else "") + t.title
             h.title.paintFlags = if (t.done) h.title.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
                                 else h.title.paintFlags and android.graphics.Paint.STRIKE_THRU_TEXT_FLAG.inv()
             val j = t.dueInJalali()
@@ -144,11 +159,22 @@ class TasksFragment : Fragment() {
             }
             h.itemView.setOnLongClickListener {
                 PopupMenu(requireContext(), h.itemView).apply {
-                    menu.add(0, 1, 0, getString(R.string.delete))
-                    setOnMenuItemClickListener {
-                        db.deleteTask(t.id)
-                        ReminderScheduler.cancel(requireContext(), t.id)
-                        reload(); true
+                    menu.add(0, 2, 0, if (t.pinned) getString(R.string.unpin) else getString(R.string.pin))
+                    menu.add(0, 1, 1, getString(R.string.delete))
+                    setOnMenuItemClickListener { mi ->
+                        when (mi.itemId) {
+                            2 -> { db.updateTask(t.copy(pinned = !t.pinned)); reload() }
+                            1 -> {
+                                db.softDeleteTask(t.id)
+                                ReminderScheduler.cancel(requireContext(), t.id)
+                                reload()
+                                val root = requireActivity().findViewById<View>(android.R.id.content)
+                                Snackbar.make(root, R.string.task_deleted, Snackbar.LENGTH_LONG)
+                                    .setAction(R.string.undo) { db.restoreTask(t.id); reload() }
+                                    .show()
+                            }
+                        }
+                        true
                     }
                 }.show()
                 true
