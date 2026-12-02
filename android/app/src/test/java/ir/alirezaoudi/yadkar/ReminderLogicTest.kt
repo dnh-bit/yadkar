@@ -102,6 +102,7 @@ class ReminderLogicTest {
         assertFalse(ReminderLogic.shouldFire(valid.copy(done = true), now))               // completed elsewhere
         assertFalse(ReminderLogic.shouldFire(valid.copy(deleted = true), now))            // deleted
         assertFalse(ReminderLogic.shouldFire(valid.copy(remindMillis = now + 3_600_000), now)) // rescheduled forward
+        assertFalse(ReminderLogic.shouldFire(valid.copy(remindMillis = now + 5 * 60_000L), now)) // snoozed 5 minutes ahead
     }
 
     @Test fun notification_ids_are_stable_and_never_collide_with_test() {

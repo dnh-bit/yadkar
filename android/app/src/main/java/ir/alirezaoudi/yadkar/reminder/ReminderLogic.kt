@@ -25,8 +25,12 @@ object ReminderLogic {
     const val TEST_TASK_ID = -2L
     const val TEST_NOTIFICATION_ID = -2
 
-    /** How late an alarm is still considered "the reminder we scheduled" (inexact fallback can drift). */
-    const val FIRE_SLACK_MILLIS = 60 * 60 * 1000L
+    /**
+     * How early a fired alarm is still considered "the reminder we scheduled".
+     * Inexact delivery drifts *late* (always accepted); this only absorbs a small early window
+     * so a reminder that was moved forward by minutes is not re-fired from a stale alarm.
+     */
+    const val FIRE_SLACK_MILLIS = 60_000L
 
     enum class ScheduleOutcome { EXACT, INEXACT, PAST, NONE }
 
