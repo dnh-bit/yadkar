@@ -17,6 +17,7 @@ import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import ir.alirezaoudi.yadkar.data.AutoBackup
 import ir.alirezaoudi.yadkar.reminder.ReminderScheduler
 import ir.alirezaoudi.yadkar.ui.CalendarFragment
 import ir.alirezaoudi.yadkar.ui.EditTaskSheet
@@ -62,6 +63,11 @@ class MainActivity : AppCompatActivity(), EditTaskSheet.Parent {
         }
 
         fab.setOnClickListener { EditTaskSheet().show(supportFragmentManager, "edit") }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AutoBackup.maybeRun(this)
     }
 
     override fun onSaved() {
