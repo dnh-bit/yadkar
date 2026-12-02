@@ -35,6 +35,7 @@ class MainActivity : AppCompatActivity(), EditTaskSheet.Parent {
         setContentView(R.layout.activity_main)
         requestNotificationPermissionIfNeeded()
         maybeShowBatteryHint()
+        maybeAutoRegisterAgent()
 
         pager = findViewById(R.id.pager)
         bottomNav = findViewById(R.id.bottomNav)
@@ -116,5 +117,18 @@ class MainActivity : AppCompatActivity(), EditTaskSheet.Parent {
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    private fun maybeAutoRegisterAgent() {
+        val base = ir.alirezaoudi.yadkar.data.AgentApi.serverUrl(this)
+        if (base.isBlank()) return
+        if (ir.alirezaoudi.yadkar.data.AgentApi.isRegistered(this)) return
+        val prefs = getSharedPreferences("yadkar", MODE_PRIVATE)
+        if (prefs.getBoolean("agent_auto_tried", false)) return
+        prefs.edit().putBoolean("agent_auto_tried", true).apply()
+        kotlin.concurrent.thread {
+            runCatching { ir.alirezaoudi.yadkar.data.AgentApi.bootstrap(this, base) }
+                .onSuccess { ir.alirezaoudi.yadkar.data.AgentApi.saveKey(this, it) }
+        }
     }
 }
