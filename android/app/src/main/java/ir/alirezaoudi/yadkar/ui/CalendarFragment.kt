@@ -63,21 +63,23 @@ class CalendarFragment : Fragment() {
 
     fun reload() { if (view != null) render() }
 
+    private data class DayCell(val jy: Int, val jm: Int, val jd: Int, val inMonth: Boolean)
+
     private fun render() {
         val v = view ?: return
         v.findViewById<TextView>(R.id.monthLabel).text = "${Jalali.MONTHS_FA[jm-1]} $jy"
-        val days = daysToShow()
+        val cellsData = daysToShow()
         val todayJ = todayJalali()
-        val dueDays = db.query("deleted=0 AND archived=0 AND dueMillis IS NOT NULL").mapNotNull { t ->
-            t.dueInJalali()?.takeIf { it[0]==jy && it[1]==jm }?.let { it[2] to t.done }
+        val dueMap = db.query("deleted=0 AND archived=0 AND dueMillis IS NOT NULL").mapNotNull { t ->
+            t.dueInJalali()?.let { Triple(it[0], it[1], it[2]) to t.done }
         }
-        val hasDue = dueDays.filter { !it.second }.map { it.first }.toSet()
-        val hasDone = dueDays.filter { it.second }.map { it.first }.toSet()
+        val hasDue = dueMap.filter { !it.second }.map { it.first }.toSet()
+        val hasDone = dueMap.filter { it.second }.map { it.first }.toSet()
 
         val grid = v.findViewById<GridView>(R.id.grid)
-        val cells: List<Int?> = buildList {
-            addAll(List(7) { null }) // weekday headers marker
-            for (d in days) add(d)
+        val cells: List<Any?> = buildList {
+            addAll(List(7) { null as Any? }) // headers
+            for (d in cellsData) add(d)
         }
         grid.adapter = object : BaseAdapter() {
             override fun getCount() = cells.size
@@ -87,20 +89,22 @@ class CalendarFragment : Fragment() {
                 val tv = (conv as? TextView) ?: TextView(requireContext()).apply {
                     gravity = android.view.Gravity.CENTER; textSize = 14f; setPadding(0,18,0,18)
                 }
-                val d = cells[pos]
+                val item = cells[pos]
                 if (pos < 7) {
                     tv.text = Jalali.WEEKDAYS_FA[pos].take(1); tv.alpha = 0.55f; tv.setBackgroundColor(Color.TRANSPARENT); tv.setTextColor(Color.DKGRAY)
-                } else if (d == null) {
+                } else if (item !is DayCell) {
                     tv.text = ""; tv.setBackgroundColor(Color.TRANSPARENT)
                 } else {
-                    tv.text = d.toString(); tv.alpha = 1f
-                    val isToday = todayJ[0]==jy && todayJ[1]==jm && todayJ[2]==d
-                    val isSel = d == selectedDay
+                    val d = item
+                    tv.text = d.jd.toString(); tv.alpha = if (d.inMonth) 1f else 0.35f
+                    val key = Triple(d.jy, d.jm, d.jd)
+                    val isToday = todayJ[0]==d.jy && todayJ[1]==d.jm && todayJ[2]==d.jd
+                    val isSel = d.jy==jy && d.jm==jm && d.jd==selectedDay
                     when {
                         isSel -> { tv.setBackgroundColor(Color.parseColor("#7C5CFF")); tv.setTextColor(Color.WHITE) }
                         isToday -> { tv.setBackgroundColor(Color.parseColor("#E9E3FF")); tv.setTextColor(Color.parseColor("#5B3FD1")) }
-                        d in hasDue -> { tv.setBackgroundColor(Color.TRANSPARENT); tv.setTextColor(Color.parseColor("#DC2626")) }
-                        d in hasDone -> { tv.setBackgroundColor(Color.TRANSPARENT); tv.setTextColor(Color.parseColor("#16A34A")) }
+                        key in hasDue -> { tv.setBackgroundColor(Color.TRANSPARENT); tv.setTextColor(Color.parseColor("#DC2626")) }
+                        key in hasDone -> { tv.setBackgroundColor(Color.TRANSPARENT); tv.setTextColor(Color.parseColor("#16A34A")) }
                         else -> { tv.setBackgroundColor(Color.TRANSPARENT); tv.setTextColor(Color.parseColor("#1B1B21")) }
                     }
                 }
@@ -108,26 +112,26 @@ class CalendarFragment : Fragment() {
             }
         }
         grid.setOnItemClickListener { _, _, pos, _ ->
-            val d = cells.getOrNull(pos) ?: return@setOnItemClickListener
-            selectedDay = d; render()
+            val item = cells.getOrNull(pos) as? DayCell ?: return@setOnItemClickListener
+            jy = item.jy; jm = item.jm; selectedDay = item.jd
+            render()
         }
         renderAgenda(v)
     }
 
-    private fun daysToShow(): List<Int> {
+    private fun daysToShow(): List<DayCell> {
         val len = Jalali.monthLength(jy, jm)
-        if (!weekMode) return (1..len).toList()
+        if (!weekMode) return (1..len).map { DayCell(jy, jm, it, true) }
         val g = Jalali.toGregorian(jy, jm, selectedDay.coerceIn(1,len))
         val c = Calendar.getInstance().apply { set(g[0],g[1]-1,g[2]) }
-        val dow = c.get(Calendar.DAY_OF_WEEK) // Sat=7 in J calendar? We'll align by weekday
-        // week starting Saturday (Jalali week)
+        val dow = c.get(Calendar.DAY_OF_WEEK)
         val satOffset = when (dow) { Calendar.SATURDAY -> 0; Calendar.SUNDAY -> 1; Calendar.MONDAY -> 2; Calendar.TUESDAY -> 3; Calendar.WEDNESDAY -> 4; Calendar.THURSDAY -> 5; else -> 6 }
         c.add(Calendar.DAY_OF_YEAR, -satOffset)
         return (0..6).map {
             val cc = Calendar.getInstance().apply { timeInMillis = c.timeInMillis; add(Calendar.DAY_OF_YEAR, it) }
             val jj = Jalali.toJalali(cc.get(Calendar.YEAR), cc.get(Calendar.MONTH)+1, cc.get(Calendar.DAY_OF_MONTH))
-            if (jj[0]==jy && jj[1]==jm) jj[2] else -1
-        }.filter { it > 0 }
+            DayCell(jj[0], jj[1], jj[2], jj[0]==jy && jj[1]==jm)
+        }
     }
 
     private fun renderAgenda(v: View) {
