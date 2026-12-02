@@ -57,38 +57,58 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         title = getString(R.string.settings)
-        val items = listOf(
-            getString(R.string.backup_export),
-            getString(R.string.backup_import),
-            getString(R.string.backup_auto),
-            getString(R.string.agent_api),
-            getString(R.string.settings_notif),
-            getString(R.string.settings_exact),
-            getString(R.string.settings_battery),
-            getString(R.string.manage_lists) + " - " + getString(R.string.projects),
-            getString(R.string.manage_lists) + " - " + getString(R.string.tags_label),
-            getString(R.string.settings_about)
-        )
-        val lv = ListView(this)
-        lv.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, items)
-        lv.setOnItemClickListener { _, _, pos, _ ->
-            when (pos) {
-                0 -> exportLauncher.launch("yadkar-backup.json")
-                1 -> importLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
-                2 -> showAutoBackupDialog()
-                3 -> showAgentApiDialog()
-                4 -> startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
-                5 -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
-                6 -> try { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }
-                     catch (_: Exception) { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
-                7 -> startActivity(Intent(this, ManageListsActivity::class.java).putExtra("mode","projects"))
-                8 -> startActivity(Intent(this, ManageListsActivity::class.java).putExtra("mode","tags"))
-                9 -> AlertDialog.Builder(this).setTitle(R.string.settings_about).setMessage(R.string.about_body)
+        val entries = listOf(
+            Entry(getString(R.string.reminder_health)) {
+                startActivity(Intent(this, ReminderHealthActivity::class.java))
+            },
+            Entry(getString(R.string.backup_export)) { exportLauncher.launch("yadkar-backup.json") },
+            Entry(getString(R.string.backup_import)) { importLauncher.launch(arrayOf("application/json", "text/*", "*/*")) },
+            Entry(getString(R.string.backup_auto)) { showAutoBackupDialog() },
+            Entry(getString(R.string.agent_api)) { showAgentApiDialog() },
+            Entry(getString(R.string.settings_notif)) {
+                startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                )
+            },
+            Entry(getString(R.string.settings_exact)) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    try {
+                        startActivity(
+                            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName"))
+                        )
+                    } catch (_: Exception) {
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                    }
+                }
+            },
+            Entry(getString(R.string.settings_battery)) {
+                try {
+                    startActivity(
+                        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
+                    )
+                } catch (_: Exception) {
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                }
+            },
+            Entry(getString(R.string.manage_lists) + " - " + getString(R.string.projects)) {
+                startActivity(Intent(this, ManageListsActivity::class.java).putExtra("mode", "projects"))
+            },
+            Entry(getString(R.string.manage_lists) + " - " + getString(R.string.tags_label)) {
+                startActivity(Intent(this, ManageListsActivity::class.java).putExtra("mode", "tags"))
+            },
+            Entry(getString(R.string.settings_about)) {
+                AlertDialog.Builder(this).setTitle(R.string.settings_about).setMessage(R.string.about_body)
                     .setPositiveButton("باشه", null).show()
             }
-        }
+        )
+        val lv = ListView(this)
+        lv.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, entries.map { it.label })
+        lv.setOnItemClickListener { _, _, pos, _ -> entries.getOrNull(pos)?.onClick?.invoke() }
         setContentView(lv)
     }
+
+    private class Entry(val label: String, val onClick: () -> Unit)
 
     private fun showAutoBackupDialog() {
         val prefs = getSharedPreferences("yadkar", MODE_PRIVATE)
