@@ -118,7 +118,7 @@ object Stats {
     fun summary(tasks: List<Task>, nowMillis: Long = System.currentTimeMillis()): Summary {
         val active = tasks.filter { !it.deleted && !it.archived }
         val done = active.count { it.done }
-        val overdue = active.count { it.isOverdue }
+        val overdue = active.count { !it.done && it.dueMillis != null && it.dueMillis < nowMillis }
         val todayStart = dayStart(nowMillis); val todayEnd = dayEnd(nowMillis)
         val today = active.count { !it.done && it.dueMillis != null && it.dueMillis in todayStart..todayEnd }
         val (cur, best) = streaks(completionEvents(tasks), nowMillis)
