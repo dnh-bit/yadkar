@@ -14,7 +14,10 @@ class StatsFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, saved: Bundle?): View =
         inflater.inflate(R.layout.fragment_stats, container, false)
 
-    override fun onViewCreated(v: View, saved: Bundle?) {
+    override fun onViewCreated(v: View, saved: Bundle?) { reload() }
+
+    fun reload() {
+        val v = view ?: return
         val db = Db(requireContext())
         val all = db.query("deleted=0 AND archived=0")
         val done = all.count { it.done }
