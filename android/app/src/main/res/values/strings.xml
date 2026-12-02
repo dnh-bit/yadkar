@@ -69,4 +69,25 @@
     <string name="backup_restore">بازیابی</string>
     <string name="backup_import_ok">%1$d تسک بازیابی شد</string>
     <string name="backup_import_fail">فایل بک‌آپ نامعتبر است</string>
+    <string name="agent_api">اتصال ایجنت (API)</string>
+    <string name="agent_api_desc">کلید API برای اتصال ایجنت‌های هوش مصنوعی</string>
+    <string name="agent_server_url">آدرس سرور</string>
+    <string name="agent_server_url_hint">https://example.com</string>
+    <string name="agent_register">ثبت دستگاه و ساخت کلید</string>
+    <string name="agent_registering">در حال ثبت…</string>
+    <string name="agent_key_created">کلید ساخته شد (فقط همین یک‌بار نمایش داده می‌شود)</string>
+    <string name="agent_key_label">کلید API</string>
+    <string name="agent_copy">کپی</string>
+    <string name="agent_copied">کپی شد</string>
+    <string name="agent_show">نمایش</string>
+    <string name="agent_hide">مخفی</string>
+    <string name="agent_revoke">باطل‌کردن کلید</string>
+    <string name="agent_revoked">کلید باطل شد</string>
+    <string name="agent_new_key">ساخت کلید جدید</string>
+    <string name="agent_no_key">کلیدی ثبت نشده</string>
+    <string name="agent_error">خطا در ارتباط با سرور</string>
+    <string name="agent_saved">ذخیره شد</string>
+    <string name="agent_status">وضعیت</string>
+    <string name="agent_registered">ثبت‌شده</string>
+    <string name="agent_not_registered">ثبت‌نشده</string>
 </resources>
