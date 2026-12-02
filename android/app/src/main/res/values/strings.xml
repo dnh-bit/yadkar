@@ -57,4 +57,16 @@
     <string name="about_body">یادکار — برنامه‌ریزی و یادآوری کارهای شخصی
 نسخهٔ 0.1.x
 آفلاین، فارسی، تقویم جلالی.</string>
+    <string name="backup_export">خروجی بک‌آپ (JSON)</string>
+    <string name="backup_import">بازیابی از بک‌آپ</string>
+    <string name="backup_auto">بک‌آپ خودکار</string>
+    <string name="backup_auto_off">خاموش</string>
+    <string name="backup_auto_daily">روزانه</string>
+    <string name="backup_auto_weekly">هفتگی</string>
+    <string name="backup_export_ok">بک‌آپ ذخیره شد</string>
+    <string name="backup_import_confirm_title">بازیابی بک‌آپ</string>
+    <string name="backup_import_confirm_body">%1$d تسک از نسخهٔ اسکیما %2$d بازیابی شود؟ داده‌های فعلی جایگزین می‌شوند.</string>
+    <string name="backup_restore">بازیابی</string>
+    <string name="backup_import_ok">%1$d تسک بازیابی شد</string>
+    <string name="backup_import_fail">فایل بک‌آپ نامعتبر است</string>
 </resources>
