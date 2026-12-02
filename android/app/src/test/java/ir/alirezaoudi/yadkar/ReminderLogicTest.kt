@@ -13,10 +13,14 @@ class ReminderLogicTest {
         assertTrue(ReminderLogic.canScheduleExact(34, true))
     }
 
-    @Test fun reschedule_on_boot_and_package_replaced() {
+    @Test fun reschedule_on_boot_time_change_and_package_replaced() {
         assertTrue(ReminderLogic.shouldRescheduleOnBoot("android.intent.action.BOOT_COMPLETED"))
         assertTrue(ReminderLogic.shouldRescheduleOnBoot("android.intent.action.MY_PACKAGE_REPLACED"))
-        assertFalse(ReminderLogic.shouldRescheduleOnBoot("android.intent.action.TIME_SET"))
+        assertTrue(ReminderLogic.shouldRescheduleOnBoot("android.intent.action.TIME_SET"))
+        assertTrue(ReminderLogic.shouldRescheduleOnBoot("android.intent.action.TIMEZONE_CHANGED"))
+        assertTrue(ReminderLogic.shouldRescheduleOnBoot("android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"))
+        assertFalse(ReminderLogic.shouldRescheduleOnBoot("android.intent.action.BATTERY_LOW"))
+        assertFalse(ReminderLogic.shouldRescheduleOnBoot(null))
     }
 
     @Test fun snooze_target_adds_minutes() {
@@ -51,5 +55,76 @@ class ReminderLogicTest {
         )
         val out = ReminderLogic.tasksToReschedule(tasks, now)
         assertEquals(listOf(1L), out.map { it.id })
+    }
+
+    @Test fun upcoming_alarms_is_sorted_and_skips_dead_tasks() {
+        val now = 1_000_000L
+        val tasks = listOf(
+            Task(id=1, title="late", remindMillis = now + 90_000),
+            Task(id=2, title="soon", remindMillis = now + 30_000),
+            Task(id=3, title="done", remindMillis = now + 10_000, done = true),
+            Task(id=4, title="deleted", remindMillis = now + 10_000, deleted = true),
+            Task(id=5, title="past", remindMillis = now - 10_000),
+            Task(id=6, title="none"),
+        )
+        val out = ReminderLogic.upcomingAlarms(tasks, now)
+        assertEquals(listOf(2L, 1L), out.map { it.id })
+        assertEquals(now + 30_000, out.first().remindMillis)
+    }
+
+    @Test fun remind_at_before_due_date() {
+        val due = 1_000_000_000_000L
+        val now = 900_000_000_000L
+        assertEquals(due - 60 * 60_000L, ReminderLogic.computeRemindAt(due, 60, false, now))
+        assertEquals(due - 24 * 60 * 60_000L, ReminderLogic.computeRemindAt(due, 60 * 24, false, now))
+    }
+
+    @Test fun remind_without_due_date_uses_now() {
+        val now = 1_000_000L
+        assertEquals(now + 10 * 60_000L, ReminderLogic.computeRemindAt(null, 10, false, now))
+        assertEquals(now + 60 * 60_000L, ReminderLogic.computeRemindAt(null, 60, true, now))
+        assertNull(ReminderLogic.computeRemindAt(null, null, false, now))
+    }
+
+    @Test fun schedule_outcome_covers_past_exact_and_inexact() {
+        val now = 5_000L
+        assertEquals(ReminderLogic.ScheduleOutcome.PAST, ReminderLogic.outcomeFor(4_000, now, true))
+        assertEquals(ReminderLogic.ScheduleOutcome.EXACT, ReminderLogic.outcomeFor(9_000, now, true))
+        assertEquals(ReminderLogic.ScheduleOutcome.INEXACT, ReminderLogic.outcomeFor(9_000, now, false))
+        assertEquals(ReminderLogic.ScheduleOutcome.NONE, ReminderLogic.outcomeFor(null, now, true))
+    }
+
+    @Test fun stale_alarm_is_not_fired() {
+        val now = 10_000_000L
+        val valid = Task(id = 1, title = "t", remindMillis = now - 1_000)
+        assertTrue(ReminderLogic.shouldFire(valid, now))
+        assertFalse(ReminderLogic.shouldFire(valid.copy(remindMillis = null), now))       // reminder cleared
+        assertFalse(ReminderLogic.shouldFire(valid.copy(done = true), now))               // completed elsewhere
+        assertFalse(ReminderLogic.shouldFire(valid.copy(deleted = true), now))            // deleted
+        assertFalse(ReminderLogic.shouldFire(valid.copy(remindMillis = now + 3_600_000), now)) // rescheduled forward
+    }
+
+    @Test fun notification_ids_are_stable_and_never_collide_with_test() {
+        assertTrue(ReminderLogic.notificationId(1) > 0)
+        assertEquals(ReminderLogic.notificationId(42), ReminderLogic.notificationId(42))
+        assertEquals(ReminderLogic.TEST_NOTIFICATION_ID, ReminderLogic.notificationId(ReminderLogic.TEST_TASK_ID))
+    }
+
+    @Test fun test_reminder_is_one_minute_ahead_and_not_persisted() {
+        val now = 1_700_000_000_000L
+        val t = ReminderLogic.testTask(now, 1)
+        assertEquals(ReminderLogic.TEST_TASK_ID, t.id)
+        assertEquals(now + 60_000L, t.remindMillis)
+        assertFalse(t.done)
+        assertTrue(t.title.isNotBlank())
+    }
+
+    @Test fun day_key_is_stable_per_day_and_changes_at_midnight() {
+        val cal = Calendar.getInstance().apply { set(2026, Calendar.NOVEMBER, 27, 23, 59, 0); set(Calendar.MILLISECOND, 0) }
+        val beforeMidnight = cal.timeInMillis
+        val afterMidnight = beforeMidnight + 2 * 60_000L
+        assertEquals(ReminderLogic.dayKey(beforeMidnight), ReminderLogic.dayKey(beforeMidnight + 1))
+        assertNotEquals(ReminderLogic.dayKey(beforeMidnight), ReminderLogic.dayKey(afterMidnight))
+        assertNotEquals(ReminderLogic.nudgeStampKey(1), ReminderLogic.nudgeStampKey(2))
     }
 }
