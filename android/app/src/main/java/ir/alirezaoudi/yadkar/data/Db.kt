@@ -5,7 +5,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 1) {
+class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""
             CREATE TABLE tasks(
@@ -26,6 +26,7 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 1) {
               createdAt INTEGER,
               updatedAt INTEGER,
               repeatDays INTEGER DEFAULT 0,
+              repeatRule TEXT,
               sortOrder INTEGER DEFAULT 0
             )""")
         db.execSQL("""
@@ -40,7 +41,11 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 1) {
         db.execSQL("CREATE INDEX idx_tasks_done ON tasks(done)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldV: Int, newV: Int) { /* v1 */ }
+    override fun onUpgrade(db: SQLiteDatabase, oldV: Int, newV: Int) {
+        if (oldV < 2) {
+            db.execSQL("ALTER TABLE tasks ADD COLUMN repeatRule TEXT")
+        }
+    }
 
     fun insertTask(t: Task): Long {
         val cv = ContentValues().apply {
@@ -51,7 +56,7 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 1) {
             put("done", t.done); put("doneAt", t.doneAt)
             put("pinned", t.pinned); put("archived", t.archived); put("deleted", t.deleted)
             put("createdAt", t.createdAt); put("updatedAt", t.updatedAt)
-            put("repeatDays", t.repeatDays); put("sortOrder", t.sortOrder)
+            put("repeatDays", t.repeatDays); put("repeatRule", t.repeatRule); put("sortOrder", t.sortOrder)
         }
         return writableDatabase.insert("tasks", null, cv)
     }
@@ -65,7 +70,7 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 1) {
             put("done", t.done); put("doneAt", t.doneAt)
             put("pinned", t.pinned); put("archived", t.archived); put("deleted", t.deleted)
             put("updatedAt", System.currentTimeMillis())
-            put("repeatDays", t.repeatDays); put("sortOrder", t.sortOrder)
+            put("repeatDays", t.repeatDays); put("repeatRule", t.repeatRule); put("sortOrder", t.sortOrder)
         }
         writableDatabase.update("tasks", cv, "id=?", arrayOf(t.id.toString()))
     }
@@ -105,6 +110,7 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 1) {
             createdAt = row.getLong(row.getColumnIndexOrThrow("createdAt")),
             updatedAt = row.getLong(row.getColumnIndexOrThrow("updatedAt")),
             repeatDays = row.getInt(row.getColumnIndexOrThrow("repeatDays")),
+            repeatRule = row.getString(row.getColumnIndexOrThrow("repeatRule")),
             sortOrder = row.getInt(row.getColumnIndexOrThrow("sortOrder")),
         )
     }

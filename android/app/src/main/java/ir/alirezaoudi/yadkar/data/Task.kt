@@ -29,9 +29,17 @@ data class Task(
     val deleted: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
-    val repeatDays: Int = 0,           // 0=none, 1=daily, 7=weekly, 30=monthly ... every N days
+    val repeatDays: Int = 0,           // legacy simple repeat; prefer repeatRule
+    val repeatRule: String? = null,    // encoded RecurrenceRule
     val sortOrder: Int = 0,
 ) {
+    fun recurrence(): RecurrenceRule? = RecurrenceRule.parse(repeatRule) ?: legacyRecurrence()
+    private fun legacyRecurrence(): RecurrenceRule? = when (repeatDays) {
+        1 -> RecurrenceRule(RepeatFreq.DAILY, 1)
+        7 -> RecurrenceRule(RepeatFreq.WEEKLY, 1, daysOfWeek = emptySet())
+        30 -> RecurrenceRule(RepeatFreq.MONTHLY_DOM, 1)
+        else -> if (repeatDays > 1) RecurrenceRule(RepeatFreq.DAILY, repeatDays) else null
+    }
     val isOverdue: Boolean
         get() = dueMillis != null && !done && dueMillis < System.currentTimeMillis()
 
