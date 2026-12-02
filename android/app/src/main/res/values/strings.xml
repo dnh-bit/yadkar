@@ -28,7 +28,7 @@
     <string name="overdue">عقب‌افتاده</string>
     <string name="done_filter">انجام‌شده</string>
     <string name="no_tasks">کاری نیست</string>
-    <string name="no_tasks_hint">با دکمهٔ پایین اولین کارت را اضافه کن</string>
+    <string name="no_tasks_hint">با دکمهٔ + پایین اولین کار را اضافه کن</string>
     <string name="delete_confirm">این کار حذف شود؟</string>
     <string name="notification_channel">یادآوری‌ها</string>
     <string name="notification_channel_desc">یادآوری سررسید کارها</string>
@@ -55,7 +55,7 @@
     <string name="settings_exact">آلارم دقیق</string>
     <string name="settings_about">دربارهٔ یادکار</string>
     <string name="about_body">یادکار — برنامه‌ریزی و یادآوری کارهای شخصی
-نسخهٔ 0.1.x
+نسخهٔ ۰.۱.۰
 آفلاین، فارسی، تقویم جلالی.</string>
     <string name="backup_export">خروجی بک‌آپ (JSON)</string>
     <string name="backup_import">بازیابی از بک‌آپ</string>
