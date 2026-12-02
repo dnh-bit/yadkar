@@ -1,22 +1,51 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
 import { authPreHandler, requireScope, createApiKey } from './auth.js';
 import { applyTaskPush, pullTasks, rowToTask } from './sync.js';
+import { createRateLimiter, ensureIdempotencyTable, getIdempotent, storeIdempotent } from './middleware.js';
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
 const DB_PATH = process.env.YADKAR_DB || './data/yadkar.db';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+function parseIntQ(v, def, min = 0, max = Number.MAX_SAFE_INTEGER) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return def;
+  return Math.max(min, Math.min(max, Math.floor(n)));
+}
+
+function paged(items, limit, offset) {
+  const total = items.length;
+  const slice = items.slice(offset, offset + limit);
+  return { items: slice, page: { limit, offset, total, has_more: offset + slice.length < total } };
+}
 
 export function buildServer(opts = {}) {
   const db = opts.db || openDb(opts.dbPath || DB_PATH);
+  ensureIdempotencyTable(db);
   const app = Fastify({ logger: opts.logger ?? false });
   app.register(cors, { origin: true });
 
+  const rateLimit = createRateLimiter({
+    windowMs: Number(opts.rateWindowMs || process.env.YADKAR_RATE_WINDOW_MS || 60_000),
+    max: Number(opts.rateMax || process.env.YADKAR_RATE_MAX || 180),
+  });
+
   app.get('/healthz', async () => ({ ok: true }));
 
-  // Bootstrap: create user+device+api key (for first run / self-host). In production put behind admin secret.
+  app.get('/v1/openapi.json', async (_req, reply) => {
+    const p = path.join(__dirname, '..', 'openapi.json');
+    const spec = JSON.parse(fs.readFileSync(p, 'utf8'));
+    reply.type('application/json').send(spec);
+  });
+
+  // Bootstrap: first-run self-host. In production guard with YADKAR_ADMIN_TOKEN.
   app.post('/v1/bootstrap', async (req, reply) => {
     const admin = process.env.YADKAR_ADMIN_TOKEN;
     if (admin) {
@@ -35,74 +64,227 @@ export function buildServer(opts = {}) {
   });
 
   const auth = authPreHandler(db);
+  const pre = [auth, rateLimit];
 
-  app.get('/v1/me', { preHandler: auth }, async (req) => ({ user_id: req.auth.userId, device_id: req.auth.deviceId, scopes: req.auth.scopes }));
+  // idempotency wrapper for mutating endpoints
+  async function withIdempotency(req, reply, handler) {
+    const key = req.headers['idempotency-key'];
+    if (key) {
+      const cached = getIdempotent(db, req.auth.userId, key);
+      if (cached) {
+        reply.code(Number(cached.status_code));
+        return JSON.parse(cached.response_body);
+      }
+    }
+    const result = await handler();
+    if (key) storeIdempotent(db, req.auth.userId, key, req.method, req.routerPath || req.url, reply.statusCode || 200, result);
+    return result;
+  }
 
-  app.get('/v1/tasks', { preHandler: auth }, async (req, reply) => {
+  app.get('/v1/me', { preHandler: pre }, async (req) => ({ user_id: req.auth.userId, device_id: req.auth.deviceId, scopes: req.auth.scopes }));
+
+  function listTasks(req, { since = 0, includeDeleted = false, overdue = false, from = null, to = null, done = null } = {}) {
+    let rows = pullTasks(db, req.auth.userId, since, 5000);
+    if (!includeDeleted) rows = rows.filter(t => !t.deletedAt);
+    if (done === true) rows = rows.filter(t => t.done);
+    if (done === false) rows = rows.filter(t => !t.done);
+    const now = Date.now();
+    if (overdue) rows = rows.filter(t => !t.done && !t.deletedAt && t.dueMillis && t.dueMillis < now);
+    if (from !== null) rows = rows.filter(t => t.dueMillis !== null && t.dueMillis >= from);
+    if (to !== null) rows = rows.filter(t => t.dueMillis !== null && t.dueMillis < to);
+    return rows;
+  }
+
+  app.get('/v1/tasks', { preHandler: pre }, async (req, reply) => {
     if (!requireScope(req, reply, 'read')) return;
-    const since = Number(req.query.since || 0);
+    const limit = parseIntQ(req.query.limit, 100, 1, 500);
+    const offset = parseIntQ(req.query.offset, 0, 0, 1_000_000);
+    const since = parseIntQ(req.query.since, 0, 0);
     const includeDeleted = req.query.include_deleted === 'true';
-    const rows = pullTasks(db, req.auth.userId, since, Number(req.query.limit || 500));
-    return { tasks: includeDeleted ? rows : rows.filter(t => !t.deletedAt), server_time: Date.now() };
+    const done = req.query.done === 'true' ? true : req.query.done === 'false' ? false : null;
+    const from = req.query.from ? parseIntQ(req.query.from, null, 0) : null;
+    const to = req.query.to ? parseIntQ(req.query.to, null, 0) : null;
+    const overdue = req.query.overdue === 'true';
+    const rows = listTasks(req, { since, includeDeleted, overdue, from, to, done });
+    const p = paged(rows, limit, offset);
+    return { tasks: p.items, page: p.page, server_time: Date.now() };
   });
 
-  app.post('/v1/sync/push', { preHandler: auth }, async (req, reply) => {
-    if (!requireScope(req, reply, 'write')) return;
-    const tasks = Array.isArray(req.body?.tasks) ? req.body.tasks : [];
-    const results = [];
-    const tx = db.transaction(() => {
-      for (const t of tasks) results.push(applyTaskPush(db, req.auth.userId, t));
-    });
-    tx();
-    return { results, server_time: Date.now() };
-  });
-
-  app.post('/v1/sync/pull', { preHandler: auth }, async (req, reply) => {
+  app.get('/v1/tasks/today', { preHandler: pre }, async (req, reply) => {
     if (!requireScope(req, reply, 'read')) return;
-    const since = Number(req.body?.since || 0);
-    const limit = Number(req.body?.limit || 500);
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const end = start + 24 * 3600 * 1000;
+    const limit = parseIntQ(req.query.limit, 100, 1, 500);
+    const offset = parseIntQ(req.query.offset, 0, 0, 1_000_000);
+    const rows = listTasks(req, { from: start, to: end, done: false });
+    const p = paged(rows, limit, offset);
+    return { tasks: p.items, page: p.page, range: { from: start, to: end }, server_time: Date.now() };
+  });
+
+  app.get('/v1/tasks/overdue', { preHandler: pre }, async (req, reply) => {
+    if (!requireScope(req, reply, 'read')) return;
+    const limit = parseIntQ(req.query.limit, 100, 1, 500);
+    const offset = parseIntQ(req.query.offset, 0, 0, 1_000_000);
+    const rows = listTasks(req, { overdue: true });
+    const p = paged(rows, limit, offset);
+    return { tasks: p.items, page: p.page, server_time: Date.now() };
+  });
+
+  app.post('/v1/tasks', { preHandler: pre }, async (req, reply) => {
+    if (!requireScope(req, reply, 'write')) return;
+    return withIdempotency(req, reply, async () => {
+      const body = req.body || {};
+      const id = String(body.id || crypto.randomUUID());
+      const now = Date.now();
+      const task = { ...body, id, createdAt: body.createdAt ?? body.created_at ?? now, updatedAt: body.updatedAt ?? body.updated_at ?? now };
+      const r = applyTaskPush(db, req.auth.userId, task);
+      const row = db.prepare('SELECT * FROM tasks WHERE id=? AND user_id=?').get(id, req.auth.userId);
+      reply.code(201);
+      return { ...r, task: row ? rowToTask(row) : null };
+    });
+  });
+
+  app.get('/v1/tasks/:id', { preHandler: pre }, async (req, reply) => {
+    if (!requireScope(req, reply, 'read')) return;
+    const row = db.prepare('SELECT * FROM tasks WHERE id=? AND user_id=?').get(String(req.params.id), req.auth.userId);
+    if (!row || row.deleted_at) return reply.code(404).send({ error: 'not_found' });
+    return { task: rowToTask(row) };
+  });
+
+  app.put('/v1/tasks/:id', { preHandler: pre }, async (req, reply) => {
+    if (!requireScope(req, reply, 'write')) return;
+    return withIdempotency(req, reply, async () => {
+      const id = String(req.params.id);
+      const body = req.body || {};
+      const existing = db.prepare('SELECT * FROM tasks WHERE id=? AND user_id=?').get(id, req.auth.userId);
+      const merged = existing ? { ...rowToTask(existing), ...body, id } : { ...body, id };
+      merged.updatedAt = body.updatedAt ?? body.updated_at ?? Date.now();
+      const r = applyTaskPush(db, req.auth.userId, merged);
+      const row = db.prepare('SELECT * FROM tasks WHERE id=? AND user_id=?').get(id, req.auth.userId);
+      return { ...r, task: row ? rowToTask(row) : null };
+    });
+  });
+
+  app.delete('/v1/tasks/:id', { preHandler: pre }, async (req, reply) => {
+    if (!requireScope(req, reply, 'write')) return;
+    return withIdempotency(req, reply, async () => {
+      const id = String(req.params.id);
+      const now = Date.now();
+      const existing = db.prepare('SELECT * FROM tasks WHERE id=? AND user_id=?').get(id, req.auth.userId);
+      if (!existing) return reply.code(404).send({ error: 'not_found' });
+      const r = applyTaskPush(db, req.auth.userId, { ...rowToTask(existing), id, deletedAt: now, updatedAt: now });
+      return r;
+    });
+  });
+
+  app.post('/v1/tasks/bulk', { preHandler: pre }, async (req, reply) => {
+    if (!requireScope(req, reply, 'write')) return;
+    return withIdempotency(req, reply, async () => {
+      const ops = Array.isArray(req.body?.operations) ? req.body.operations : [];
+      const results = [];
+      const tx = db.transaction(() => {
+        for (const op of ops) {
+          const type = String(op?.op || op?.type || '').toLowerCase();
+          if (type === 'upsert') {
+            const t = op.task || op;
+            const id = String(t.id || crypto.randomUUID());
+            results.push(applyTaskPush(db, req.auth.userId, { ...t, id, updatedAt: t.updatedAt ?? t.updated_at ?? Date.now() }));
+          } else if (type === 'delete') {
+            const id = String(op.id || op.task?.id || '');
+            const existing = db.prepare('SELECT * FROM tasks WHERE id=? AND user_id=?').get(id, req.auth.userId);
+            if (!existing) { results.push({ id, applied: false, reason: 'not_found' }); continue; }
+            const now = Date.now();
+            results.push(applyTaskPush(db, req.auth.userId, { ...rowToTask(existing), id, deletedAt: now, updatedAt: now }));
+          } else if (type === 'complete') {
+            const id = String(op.id || '');
+            const existing = db.prepare('SELECT * FROM tasks WHERE id=? AND user_id=?').get(id, req.auth.userId);
+            if (!existing) { results.push({ id, applied: false, reason: 'not_found' }); continue; }
+            const now = Date.now();
+            results.push(applyTaskPush(db, req.auth.userId, { ...rowToTask(existing), id, done: true, doneAt: now, updatedAt: now }));
+          } else {
+            results.push({ applied: false, reason: 'unknown_op' });
+          }
+        }
+      });
+      tx();
+      return { results, server_time: Date.now() };
+    });
+  });
+
+  app.post('/v1/reminders', { preHandler: pre }, async (req, reply) => {
+    if (!requireScope(req, reply, 'write')) return;
+    return withIdempotency(req, reply, async () => {
+      const body = req.body || {};
+      const now = Date.now();
+      const id = String(body.id || crypto.randomUUID());
+      const remindAt = Number(body.remind_at ?? body.remindAt ?? body.remind_millis ?? body.remindMillis);
+      if (!Number.isFinite(remindAt)) return reply.code(400).send({ error: 'invalid_remind_at' });
+      const task = {
+        id,
+        title: String(body.title || 'یادآوری'),
+        notes: String(body.notes || ''),
+        dueMillis: body.due_millis ?? body.dueMillis ?? remindAt,
+        hasTime: body.has_time ?? body.hasTime ?? true,
+        remindMillis: remindAt,
+        priority: body.priority || 'MEDIUM',
+        project: body.project || 'Inbox',
+        tags: Array.isArray(body.tags) ? body.tags : [],
+        createdAt: now,
+        updatedAt: now,
+      };
+      const r = applyTaskPush(db, req.auth.userId, task);
+      const row = db.prepare('SELECT * FROM tasks WHERE id=? AND user_id=?').get(id, req.auth.userId);
+      reply.code(201);
+      return { ...r, task: row ? rowToTask(row) : null };
+    });
+  });
+
+  app.post('/v1/sync/push', { preHandler: pre }, async (req, reply) => {
+    if (!requireScope(req, reply, 'write')) return;
+    return withIdempotency(req, reply, async () => {
+      const tasks = Array.isArray(req.body?.tasks) ? req.body.tasks : [];
+      const results = [];
+      const tx = db.transaction(() => {
+        for (const t of tasks) results.push(applyTaskPush(db, req.auth.userId, t));
+      });
+      tx();
+      return { results, server_time: Date.now() };
+    });
+  });
+
+  app.post('/v1/sync/pull', { preHandler: pre }, async (req, reply) => {
+    if (!requireScope(req, reply, 'read')) return;
+    const since = parseIntQ(req.body?.since, 0, 0);
+    const limit = parseIntQ(req.body?.limit, 500, 1, 1000);
     return { tasks: pullTasks(db, req.auth.userId, since, limit), server_time: Date.now() };
   });
 
-  app.put('/v1/tasks/:id', { preHandler: auth }, async (req, reply) => {
+  app.post('/v1/api-keys', { preHandler: pre }, async (req, reply) => {
     if (!requireScope(req, reply, 'write')) return;
-    const id = String(req.params.id);
-    const body = req.body || {};
-    const task = { ...body, id, updated_at: body.updated_at ?? body.updatedAt ?? Date.now() };
-    const r = applyTaskPush(db, req.auth.userId, task);
-    return r;
+    return withIdempotency(req, reply, async () => {
+      const scopes = String(req.body?.scopes || 'read,write');
+      const key = createApiKey(db, { userId: req.auth.userId, deviceId: req.auth.deviceId, scopes });
+      reply.code(201);
+      return { id: key.id, api_key: key.raw, prefix: key.prefix, scopes: key.scopes };
+    });
   });
 
-  app.delete('/v1/tasks/:id', { preHandler: auth }, async (req, reply) => {
-    if (!requireScope(req, reply, 'write')) return;
-    const id = String(req.params.id);
-    const now = Date.now();
-    const existing = db.prepare('SELECT * FROM tasks WHERE id=? AND user_id=?').get(id, req.auth.userId);
-    if (!existing) return reply.code(404).send({ error: 'not_found' });
-    const r = applyTaskPush(db, req.auth.userId, { ...rowToTask(existing), id, deletedAt: now, updatedAt: now });
-    return r;
-  });
-
-  app.post('/v1/api-keys', { preHandler: auth }, async (req, reply) => {
-    if (!requireScope(req, reply, 'write')) return;
-    const scopes = String(req.body?.scopes || 'read,write');
-    const key = createApiKey(db, { userId: req.auth.userId, deviceId: req.auth.deviceId, scopes });
-    return { id: key.id, api_key: key.raw, prefix: key.prefix, scopes: key.scopes };
-  });
-
-  app.get('/v1/api-keys', { preHandler: auth }, async (req, reply) => {
+  app.get('/v1/api-keys', { preHandler: pre }, async (req, reply) => {
     if (!requireScope(req, reply, 'read')) return;
     const rows = db.prepare('SELECT id,key_prefix,scopes,created_at,last_used_at,revoked_at FROM api_keys WHERE user_id=? ORDER BY created_at DESC').all(req.auth.userId);
     return { keys: rows };
   });
 
-  app.delete('/v1/api-keys/:id', { preHandler: auth }, async (req, reply) => {
+  app.delete('/v1/api-keys/:id', { preHandler: pre }, async (req, reply) => {
     if (!requireScope(req, reply, 'write')) return;
-    const info = db.prepare('UPDATE api_keys SET revoked_at=? WHERE id=? AND user_id=? AND revoked_at IS NULL').run(Date.now(), String(req.params.id), req.auth.userId);
-    return { revoked: info.changes > 0 };
+    return withIdempotency(req, reply, async () => {
+      const info = db.prepare('UPDATE api_keys SET revoked_at=? WHERE id=? AND user_id=? AND revoked_at IS NULL').run(Date.now(), String(req.params.id), req.auth.userId);
+      return { revoked: info.changes > 0 };
+    });
   });
 
-  app.get('/v1/sync/status', { preHandler: auth }, async (req) => {
+  app.get('/v1/sync/status', { preHandler: pre }, async (req) => {
     const count = db.prepare('SELECT COUNT(*) c FROM tasks WHERE user_id=? AND deleted_at IS NULL').get(req.auth.userId).c;
     const last = db.prepare('SELECT MAX(updated_at) m FROM tasks WHERE user_id=?').get(req.auth.userId).m || 0;
     return { tasks: count, last_updated_at: last, server_time: Date.now() };
