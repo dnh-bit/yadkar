@@ -1,0 +1,89 @@
+package ir.alirezaoudi.yadkar.ui
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.util.AttributeSet
+import android.view.View
+import androidx.core.content.ContextCompat
+import ir.alirezaoudi.yadkar.R
+import kotlin.math.max
+
+/**
+ * Rounded weekly bar chart with value labels. Drawn in code so it always matches the
+ * brand palette (light and dark).
+ */
+class BarChartView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0,
+) : View(context, attrs, defStyleAttr) {
+
+    private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        textSize = 11f * resources.displayMetrics.scaledDensity
+        color = ContextCompat.getColor(context, R.color.md_on_surface_variant)
+    }
+    private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        textSize = 11f * resources.displayMetrics.scaledDensity
+        color = ContextCompat.getColor(context, R.color.md_on_surface)
+        isFakeBoldText = true
+    }
+
+    private var labels: List<String> = emptyList()
+    private var values: List<Int> = emptyList()
+
+    init {
+        barPaint.color = ContextCompat.getColor(context, R.color.chart_bar)
+        trackPaint.color = ContextCompat.getColor(context, R.color.chart_track)
+    }
+
+    fun submit(newLabels: List<String>, newValues: List<Int>) {
+        labels = newLabels
+        values = newValues
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        if (values.isEmpty()) return
+
+        val labelHeight = textPaint.textSize * 1.8f
+        val chartTop = 6f
+        val chartBottom = height - labelHeight
+        val count = values.size
+        val slot = width.toFloat() / max(count, 1)
+        val barWidth = minOf(slot * 0.42f, 22f * resources.displayMetrics.density)
+        val maxValue = max(values.maxOrNull() ?: 0, 1)
+
+        values.forEachIndexed { index, value ->
+            val centerX = slot * index + slot / 2f
+            val left = centerX - barWidth / 2f
+            val right = centerX + barWidth / 2f
+
+            val track = RectF(left, chartTop, right, chartBottom)
+            canvas.drawRoundRect(track, barWidth / 2f, barWidth / 2f, trackPaint)
+
+            val ratio = value.toFloat() / maxValue
+            val barTop = chartBottom - (chartBottom - chartTop) * ratio
+            if (value > 0) {
+                val bar = RectF(left, barTop, right, chartBottom)
+                canvas.drawRoundRect(bar, barWidth / 2f, barWidth / 2f, barPaint)
+                canvas.drawText(
+                    Format.fa(value),
+                    centerX,
+                    barTop - 6f,
+                    valuePaint
+                )
+            }
+
+
+            val label = labels.getOrNull(index).orEmpty()
+            canvas.drawText(label, centerX, height - 4f, textPaint)
+        }
+    }
+}

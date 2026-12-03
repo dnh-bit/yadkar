@@ -1,88 +1,95 @@
 package ir.alirezaoudi.yadkar.ui
 
-import android.graphics.Color
 import android.os.Bundle
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.GridLayout
-import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Db
+import ir.alirezaoudi.yadkar.data.Jalali
 import ir.alirezaoudi.yadkar.data.Stats
+import ir.alirezaoudi.yadkar.data.Task
+import java.util.Calendar
 
+/**
+ * Stats screen: brand stat cards + weekly bars + 12-week heatmap.
+ * Read-only presentation of [Stats]; no data is written here.
+ */
 class StatsFragment : Fragment() {
+
+    private lateinit var statPct: TextView
+    private lateinit var statAll: TextView
+    private lateinit var statDone: TextView
+    private lateinit var statOverdue: TextView
+    private lateinit var statToday: TextView
+    private lateinit var statStreak: TextView
+    private lateinit var subtitle: TextView
+    private lateinit var emptyHint: TextView
+    private lateinit var bars: BarChartView
+    private lateinit var heatmap: HeatmapView
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, saved: Bundle?): View =
         inflater.inflate(R.layout.fragment_stats, container, false)
 
-    override fun onViewCreated(v: View, saved: Bundle?) { reload() }
+    override fun onViewCreated(v: View, saved: Bundle?) {
+        statPct = v.findViewById(R.id.statPct)
+        statAll = v.findViewById(R.id.statAll)
+        statDone = v.findViewById(R.id.statDone)
+        statOverdue = v.findViewById(R.id.statOverdue)
+        statToday = v.findViewById(R.id.statToday)
+        statStreak = v.findViewById(R.id.statStreak)
+        subtitle = v.findViewById(R.id.statsSubtitle)
+        emptyHint = v.findViewById(R.id.statsEmptyHint)
+        bars = v.findViewById(R.id.weeklyBars)
+        heatmap = v.findViewById(R.id.heatmap)
+        reload()
+    }
 
     fun reload() {
-        val v = view ?: return
+        if (!isAdded) return
         val db = Db(requireContext())
-        val tasks = db.query("deleted=0 AND archived=0")
+        val tasks: List<Task> = try {
+            db.query("deleted=0 AND archived=0")
+        } finally {
+            db.close()
+        }
         val s = Stats.summary(tasks)
-        fun fa(n: Int) = n.toString().map { faDigits[it - '0'] }.joinToString("")
 
-        v.findViewById<TextView>(R.id.statAll).text = fa(s.total)
-        v.findViewById<TextView>(R.id.statDone).text = fa(s.done)
-        v.findViewById<TextView>(R.id.statToday).text = fa(s.today)
-        v.findViewById<TextView>(R.id.statOverdue).text = fa(s.overdue)
-        v.findViewById<TextView>(R.id.statPct).text = "٪${fa(s.completionRate)}"
-        v.findViewById<TextView>(R.id.statStreak).text = "استریک فعلی: ${fa(s.currentStreak)} روز · بهترین: ${fa(s.bestStreak)}"
+        statPct.text = Format.fa("${s.completionRate}٪")
+        statAll.text = Format.fa(s.total)
+        statDone.text = Format.fa(s.done)
+        statOverdue.text = Format.fa(s.overdue)
+        statToday.text = Format.fa(s.today)
+        statStreak.text = Format.fa("${s.currentStreak} ${getString(R.string.stats_day_unit)}")
 
-        renderWeekly(v, tasks)
-        renderHeatmap(v, tasks)
+        subtitle.text = Format.fa(getString(R.string.stats_subtitle, s.total, s.bestStreak))
+        emptyHint.visibility = if (s.total == 0) View.VISIBLE else View.GONE
+
+        renderWeekly(tasks)
+        renderHeatmap(tasks)
     }
 
-    private fun renderWeekly(v: View, tasks: List<ir.alirezaoudi.yadkar.data.Task>) {
-        val bars = v.findViewById<LinearLayout>(R.id.weeklyBars)
-        bars.removeAllViews()
+    private fun renderWeekly(tasks: List<Task>) {
         val data = Stats.weeklyBars(tasks, weeks = 7)
-        val max = (data.maxOfOrNull { it.count } ?: 1).coerceAtLeast(1)
-        val density = resources.displayMetrics.density
-        for (d in data) {
-            val col = LinearLayout(requireContext()).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
-            }
-            val h = (80 * density * (d.count.toFloat() / max)).toInt().coerceAtLeast((4*density).toInt())
-            val bar = View(requireContext()).apply {
-                layoutParams = LinearLayout.LayoutParams((16*density).toInt(), h)
-                setBackgroundColor(Color.parseColor("#7C5CFF"))
-            }
-            val lbl = TextView(requireContext()).apply {
-                text = d.count.toString(); textSize = 10f; gravity = Gravity.CENTER
-            }
-            col.addView(bar); col.addView(lbl); bars.addView(col)
-        }
+        val labels = data.map { weekLabel(it.key) }
+        bars.submit(labels, data.map { it.count })
     }
 
-    private fun renderHeatmap(v: View, tasks: List<ir.alirezaoudi.yadkar.data.Task>) {
-        val grid = v.findViewById<GridLayout>(R.id.heatmap)
-        grid.removeAllViews()
-        val data = Stats.heatmap(tasks, days = 84)
-        val density = resources.displayMetrics.density
-        val size = (18 * density).toInt()
-        val pad = (2 * density).toInt()
-        grid.columnCount = 12
-        for (d in data) {
-            val cell = View(requireContext())
-            val lp = GridLayout.LayoutParams().apply { width = size; height = size; setMargins(pad,pad,pad,pad) }
-            cell.layoutParams = lp
-            val color = when {
-                d.count <= 0 -> "#E5E7EB"
-                d.count == 1 -> "#C4B5FD"
-                d.count == 2 -> "#A78BFA"
-                else -> "#7C5CFF"
-            }
-            cell.setBackgroundColor(Color.parseColor(color))
-            grid.addView(cell)
-        }
+    private fun renderHeatmap(tasks: List<Task>) {
+        heatmap.submit(Stats.heatmap(tasks, days = 84).map { it.count })
     }
 
-    private val faDigits = listOf('۰','۱','۲','۳','۴','۵','۶','۷','۸','۹')
+    /** Day-of-month of the week start, in Persian digits. */
+    private fun weekLabel(dayKey: String): String {
+        val parts = dayKey.split('-').mapNotNull { it.toIntOrNull() }
+        if (parts.size != 3) return ""
+        val c = Calendar.getInstance().apply {
+            set(parts[0], parts[1] - 1, parts[2], 12, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val j = Jalali.toJalali(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
+        return Format.fa(j[2])
+    }
 }
