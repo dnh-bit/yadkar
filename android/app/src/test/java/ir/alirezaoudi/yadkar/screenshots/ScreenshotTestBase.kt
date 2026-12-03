@@ -20,7 +20,8 @@ import org.junit.Rule
  * [ir.alirezaoudi.yadkar.data.Db] or touch system services that LayoutLib does not have.
  *
  * Paparazzi's default handler files each PNG under `build/reports/paparazzi/<variant>/images/` by
- * content hash and keeps the snapshot names in `runs/*.js`; the Screenshots workflow maps the two
+ * content hash and keeps the snapshot names in the generated run scripts; the Screenshots
+ * workflow maps the two
  * back to readable names, so the artifact needs no HTML report.
  */
 abstract class ScreenshotTestBase {
