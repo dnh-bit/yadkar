@@ -189,8 +189,10 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
                 jdn == selectedJdn -> {
                     number.setBackgroundResource(R.drawable.bg_day_selected)
                     number.setTextColor(ContextCompat.getColor(ctx, R.color.md_on_primary))
+                    // The dot sits below the circle now, so it keeps the accent colour and
+                    // stays visible instead of blending into the filled day.
                     dot.backgroundTintList = android.content.res.ColorStateList.valueOf(
-                        ContextCompat.getColor(ctx, R.color.md_on_primary)
+                        ContextCompat.getColor(ctx, R.color.md_primary)
                     )
                 }
                 jdn == todayJdn -> {
