@@ -165,13 +165,28 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Reminder + repeat rows -->
+        <!--
+            Reminder + repeat rows.
+
+            They used to be a bare horizontal LinearLayout with a wrap-content label and a
+            weighted value carrying its own 48dp minHeight. Horizontal LinearLayout aligns text
+            children by their *first baseline* by default, so the taller value box was baseline
+            matched against the label and the value ended up ~12dp above the label line on a real
+            phone. The rows below pin one fixed height, turn baseline alignment off, drop the
+            minHeight from the value (the clickable row owns the 56dp touch target), and set
+            centre gravity + includeFontPadding=false on every child, so label and value can no
+            longer drift apart at any font scale.
+        -->
         <LinearLayout
+            android:id="@+id/rowReminder"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="56dp"
             android:layout_marginTop="@dimen/space_2"
             android:background="@drawable/bg_row_field"
-            android:minHeight="@dimen/touch_target"
+            android:baselineAligned="false"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="@dimen/space_3"
             android:paddingEnd="@dimen/space_3">
@@ -190,6 +205,8 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
                 android:layout_marginStart="@dimen/space_2"
+                android:includeFontPadding="false"
+                android:maxLines="1"
                 android:text="@string/reminder"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -201,11 +218,11 @@
                 android:layout_gravity="center_vertical"
                 android:layout_marginStart="@dimen/space_2"
                 android:layout_weight="1"
-                android:gravity="end"
-                android:minHeight="@dimen/touch_target"
-                android:paddingStart="@dimen/space_2"
-                android:paddingEnd="@dimen/space_2"
-                android:text="@string/reminder"
+                android:ellipsize="end"
+                android:gravity="end|center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/reminder_none"
                 android:textColor="?attr/colorPrimary"
                 android:textStyle="bold" />
 
@@ -213,17 +230,22 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:layout_gravity="center_vertical"
+                android:layout_marginStart="@dimen/space_2"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_chevron"
                 app:tint="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/rowRepeat"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="56dp"
             android:layout_marginTop="@dimen/space_2"
             android:background="@drawable/bg_row_field"
-            android:minHeight="@dimen/touch_target"
+            android:baselineAligned="false"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="@dimen/space_3"
             android:paddingEnd="@dimen/space_3">
@@ -233,7 +255,7 @@
                 android:layout_height="20dp"
                 android:layout_gravity="center_vertical"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_clock"
+                android:src="@drawable/ic_repeat"
                 app:tint="?attr/colorPrimary" />
 
             <TextView
@@ -242,6 +264,8 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
                 android:layout_marginStart="@dimen/space_2"
+                android:includeFontPadding="false"
+                android:maxLines="1"
                 android:text="@string/repeat"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -253,10 +277,10 @@
                 android:layout_gravity="center_vertical"
                 android:layout_marginStart="@dimen/space_2"
                 android:layout_weight="1"
-                android:gravity="end"
-                android:minHeight="@dimen/touch_target"
-                android:paddingStart="@dimen/space_2"
-                android:paddingEnd="@dimen/space_2"
+                android:ellipsize="end"
+                android:gravity="end|center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
                 android:text="@string/repeat_none"
                 android:textColor="?attr/colorPrimary"
                 android:textStyle="bold" />
@@ -265,6 +289,7 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:layout_gravity="center_vertical"
+                android:layout_marginStart="@dimen/space_2"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_chevron"
                 app:tint="?attr/colorOnSurfaceVariant" />
