@@ -55,8 +55,10 @@
     <string name="settings_exact">آلارم دقیق</string>
     <string name="settings_about">دربارهٔ یادکار</string>
     <string name="about_body">یادکار — برنامه‌ریزی و یادآوری کارهای شخصی
-نسخهٔ ۰.۱.۰
-آفلاین، فارسی، تقویم جلالی.</string>
+آفلاین، فارسی، با تقویم جلالی.
+
+ساختهٔ علیرضا عودی
+Alirezaoudi@cfu.ac.ir</string>
     <string name="backup_export">خروجی بک‌آپ (JSON)</string>
     <string name="backup_import">بازیابی از بک‌آپ</string>
     <string name="backup_auto">بک‌آپ خودکار</string>
