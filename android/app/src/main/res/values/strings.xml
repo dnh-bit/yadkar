@@ -228,4 +228,7 @@
     <string name="sheet_pick_time">انتخاب ساعت</string>
     <string name="sheet_edit_title">ویرایش کار</string>
     <string name="reminder_none">بدون یادآوری</string>
+    <string name="lists_hint">نام‌ها از روی کارها ساخته می‌شوند؛ برای تغییر نام روی هر ردیف بزنید.</string>
+    <string name="lists_add_project_hint">پروژه هنگام ذخیرهٔ کار ساخته می‌شود</string>
+    <string name="lists_add_tag_hint">برچسب هنگام ذخیرهٔ کار ساخته می‌شود</string>
 </resources>
