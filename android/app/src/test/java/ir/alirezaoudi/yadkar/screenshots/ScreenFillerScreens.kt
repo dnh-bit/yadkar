@@ -16,10 +16,13 @@ import ir.alirezaoudi.yadkar.data.Jalali
 import ir.alirezaoudi.yadkar.data.Stats
 import ir.alirezaoudi.yadkar.data.Task
 import ir.alirezaoudi.yadkar.ui.BarChartView
+import ir.alirezaoudi.yadkar.ui.DateGrid
 import ir.alirezaoudi.yadkar.ui.Format
 import ir.alirezaoudi.yadkar.ui.HeatmapView
+import ir.alirezaoudi.yadkar.ui.ReminderPresets
 import ir.alirezaoudi.yadkar.ui.TaskCardAdapter
 import java.util.Calendar
+import java.util.Locale
 
 /**
  * Calendar, stats, settings, reminder-health and edit-sheet screens.
@@ -413,8 +416,13 @@ object ScreenFillerScreens {
             if (task?.hasTime == true) Format.fa(Format.clock(due)) else ctx.getString(R.string.time_no_time)
 
         val remindAt = task?.remindMillis
+        val dueMs = task?.dueMillis
         root.findViewById<TextView>(R.id.btnReminder).text =
-            if (remindAt != null) Format.fa(Format.clock(remindAt)) else ctx.getString(R.string.reminder_none)
+            when {
+                remindAt == null -> ctx.getString(R.string.reminder_none)
+                dueMs != null -> ReminderPresets.labelFor(ctx, ((dueMs - remindAt) / 60000L).toInt())
+                else -> ctx.getString(R.string.reminder_active)
+            }
         root.findViewById<TextView>(R.id.btnRepeat).text = ctx.getString(R.string.repeat_none)
         root.findViewById<TextView>(R.id.inputProject).text = task?.project ?: "Inbox"
         root.findViewById<TextView>(R.id.inputTags).text = task?.tags?.joinToString("، ") ?: ""
@@ -434,7 +442,69 @@ object ScreenFillerScreens {
         priority.setSelection(task?.priority?.rank ?: 2, false)
     }
 
+    // ---------------------------------------------------------------- picker sheets
+
+    /**
+     * Jalali date picker, filled through the very same [DateGrid] the app uses, so the screenshot
+     * cannot drift from the real view tree. The month shown is the month of `jdn`.
+     */
+    fun datePickerSheet(root: View, jdn: Int, todayJdn: Int = DateGrid.jdnOf(System.currentTimeMillis())): View {
+        val j = Jalali.d2j(jdn)
+        root.findViewById<TextView>(R.id.tvMonth).text = DateGrid.monthTitle(j[0], j[1])
+        DateGrid.fillWeekHeader(root.findViewById<LinearLayout>(R.id.weekHeader))
+        DateGrid.render(
+            grid = root.findViewById<GridLayout>(R.id.grid),
+            jy = j[0],
+            jm = j[1],
+            selectedJdn = jdn,
+            todayJdn = todayJdn,
+        ) { }
+        return frameBottom(root)
+    }
+
+    /** Branded time picker; the readout is filled the way TimePickerSheet.render() fills it. */
+    fun timePickerSheet(root: View, hour: Int, minute: Int): View {
+        root.findViewById<TextView>(R.id.tvHour).text = Format.fa(String.format(Locale.US, "%02d", hour))
+        root.findViewById<TextView>(R.id.tvMinute).text = Format.fa(String.format(Locale.US, "%02d", minute))
+        root.findViewById<TextView>(R.id.tvTime).text =
+            Format.fa(String.format(Locale.US, "%02d:%02d", hour, minute))
+        return frameBottom(root)
+    }
+
+    /** Reminder preset sheet, with the row for [selectedOffset] ticked. */
+    fun reminderSheet(root: View, selectedOffset: Int?, hasDue: Boolean = true): View {
+        val ctx = root.context
+        val list = root.findViewById<LinearLayout>(R.id.presetList)
+        list.removeAllViews()
+        root.findViewById<View>(R.id.tvHint).visibility = if (hasDue) View.GONE else View.VISIBLE
+        val inflater = LayoutInflater.from(ctx)
+        val rows = ReminderPresets.presets(ctx) + (ctx.getString(R.string.remind_custom) to null)
+        for ((label, offset) in rows) {
+            val row = inflater.inflate(R.layout.item_preset_row, list, false)
+            row.findViewById<TextView>(R.id.tvPreset).text = label
+            row.findViewById<View>(R.id.ivCheck).visibility =
+                if (offset != null && offset == selectedOffset) View.VISIBLE else View.INVISIBLE
+            list.addView(row)
+        }
+        return frameBottom(root)
+    }
+
     // -------------------------------------------------------------------- helpers
+
+    /** Wraps a sheet layout in the same dimmed backdrop a bottom sheet sits on. */
+    private fun frameBottom(root: View): View {
+        val ctx = root.context
+        val frame = android.widget.FrameLayout(ctx).apply { setBackgroundColor(0x66000000) }
+        frame.addView(
+            root,
+            android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM,
+            ),
+        )
+        return frame
+    }
 
     private fun jalaliOf(ms: Long): IntArray {
         val c = Calendar.getInstance().apply { timeInMillis = ms }
