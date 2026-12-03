@@ -1,0 +1,121 @@
+package ir.alirezaoudi.yadkar.ui
+
+import android.content.Context
+import android.content.res.ColorStateList
+import androidx.core.content.ContextCompat
+import com.google.android.material.chip.Chip
+import ir.alirezaoudi.yadkar.R
+import ir.alirezaoudi.yadkar.data.Jalali
+import ir.alirezaoudi.yadkar.data.Priority
+import ir.alirezaoudi.yadkar.data.Stats
+import ir.alirezaoudi.yadkar.data.Task
+import java.util.Calendar
+
+/**
+ * Presentation helpers: Persian digits, Jalali labels and the brand colour mapping.
+ * Pure display code — no scheduling or persistence here.
+ */
+object Format {
+
+    private const val FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹"
+
+    fun fa(value: String): String {
+        val sb = StringBuilder(value.length)
+        for (ch in value) {
+            sb.append(if (ch in '0'..'9') FA_DIGITS[ch - '0'] else ch)
+        }
+        return sb.toString()
+    }
+
+    fun fa(value: Int): String = fa(value.toString())
+
+    fun priorityColor(ctx: Context, p: Priority): Int = ContextCompat.getColor(
+        ctx,
+        when (p) {
+            Priority.NONE -> R.color.priority_none
+            Priority.LOW -> R.color.priority_low
+            Priority.MEDIUM -> R.color.priority_medium
+            Priority.HIGH -> R.color.priority_high
+            Priority.URGENT -> R.color.priority_urgent
+        }
+    )
+
+    fun priorityContainer(ctx: Context, p: Priority): Int = ContextCompat.getColor(
+        ctx,
+        when (p) {
+            Priority.NONE -> R.color.priority_none_container
+            Priority.LOW -> R.color.priority_low_container
+            Priority.MEDIUM -> R.color.priority_medium_container
+            Priority.HIGH -> R.color.priority_high_container
+            Priority.URGENT -> R.color.priority_urgent_container
+        }
+    )
+
+    fun priorityLabel(ctx: Context, p: Priority): String? = when (p) {
+        Priority.NONE -> null
+        Priority.LOW -> ctx.getString(R.string.priority_low)
+        Priority.MEDIUM -> ctx.getString(R.string.priority_medium)
+        Priority.HIGH -> ctx.getString(R.string.priority_high)
+        Priority.URGENT -> ctx.getString(R.string.priority_urgent)
+    }
+
+    private fun cal(ms: Long): Calendar = Calendar.getInstance().apply { timeInMillis = ms }
+
+    fun isSameDay(a: Long, b: Long): Boolean = Stats.dayKey(a) == Stats.dayKey(b)
+
+    /** "۱۲ آذر" */
+    fun jalaliShort(ms: Long): String {
+        val c = cal(ms)
+        val j = Jalali.toJalali(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
+        return fa("${j[2]} ${Jalali.MONTHS_FA[j[1] - 1]}")
+    }
+
+    /** "چهارشنبه ۱۲ آذر" */
+    fun jalaliLong(ms: Long): String {
+        val c = cal(ms)
+        val j = Jalali.toJalali(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
+        // Calendar.SATURDAY == 7 in the default week; Jalali weeks start on Saturday.
+        val weekday = c.get(Calendar.DAY_OF_WEEK) % 7
+        return fa("${Jalali.WEEKDAYS_FA[weekday]} ${j[2]} ${Jalali.MONTHS_FA[j[1] - 1]}")
+    }
+
+    /** "آذر ۱۴۰۵" */
+    fun jalaliMonthTitle(jy: Int, jm: Int): String = fa("${Jalali.MONTHS_FA[jm - 1]} $jy")
+
+    /** "۱۴:۳۰" */
+    fun clock(ms: Long): String {
+        val c = cal(ms)
+        val h = c.get(Calendar.HOUR_OF_DAY)
+        val m = c.get(Calendar.MINUTE)
+        return fa(if (m == 0) "$h" else "%02d:%02d".format(h, m))
+    }
+
+    /** Due-date pill text: امروز / فردا / ۱۲ آذر */
+    fun dueDateLabel(ctx: Context, task: Task, now: Long = System.currentTimeMillis()): String? {
+        val due = task.dueMillis ?: return null
+        return when {
+            isSameDay(due, now) -> ctx.getString(R.string.date_today)
+            isSameDay(due, now + 24 * 60 * 60 * 1000L) -> ctx.getString(R.string.date_tomorrow)
+            else -> jalaliShort(due)
+        }
+    }
+
+    fun dueTint(ctx: Context, task: Task, now: Long = System.currentTimeMillis()): Pair<Int, Int> {
+        val due = task.dueMillis ?: return pair(ctx, R.color.priority_none_container, R.color.priority_none)
+        return when {
+            task.done -> pair(ctx, R.color.priority_low_container, R.color.status_done)
+            task.isOverdue -> pair(ctx, R.color.priority_urgent_container, R.color.priority_urgent)
+            isSameDay(due, now) -> pair(ctx, R.color.md_primary_container, R.color.md_primary)
+            else -> pair(ctx, R.color.priority_none_container, R.color.priority_none)
+        }
+    }
+
+    private fun pair(ctx: Context, bg: Int, fg: Int): Pair<Int, Int> =
+        ContextCompat.getColor(ctx, bg) to ContextCompat.getColor(ctx, fg)
+
+    fun applyChip(chip: Chip, background: Int, foreground: Int) {
+        chip.chipBackgroundColor = ColorStateList.valueOf(background)
+        chip.setTextColor(foreground)
+        chip.chipStrokeWidth = 0f
+    }
+}

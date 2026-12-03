@@ -1,0 +1,48 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="176dp"
+    android:height="132dp"
+    android:viewportWidth="176"
+    android:viewportHeight="132">
+    <!-- soft backdrop -->
+    <path
+        android:fillColor="?attr/colorSurfaceContainer"
+        android:pathData="M28,66a40,40 0 1,0 80,0a40,40 0 1,0 -80,0z" />
+    <path
+        android:fillColor="?attr/colorPrimaryContainer"
+        android:pathData="M118,40a14,14 0 1,0 28,0a14,14 0 1,0 -28,0z" />
+    <path
+        android:fillColor="?attr/colorSecondaryContainer"
+        android:pathData="M24,104a10,10 0 1,0 20,0a10,10 0 1,0 -20,0z" />
+    <!-- card -->
+    <path
+        android:fillColor="?attr/colorSurface"
+        android:strokeColor="?attr/colorOutlineVariant"
+        android:strokeWidth="1.5"
+        android:pathData="M52,40h44a8,8 0 0 1 8,8v36a8,8 0 0 1 -8,8h-44a8,8 0 0 1 -8,-8v-36a8,8 0 0 1 8,-8z" />
+    <!-- list rows -->
+    <path
+        android:fillColor="?attr/colorPrimary"
+        android:pathData="M54,54h6v6h-6z" />
+    <path
+        android:fillColor="?attr/colorOutline"
+        android:pathData="M66,56h28a2,2 0 0 1 0,4h-28a2,2 0 0 1 0,-4z" />
+    <path
+        android:fillColor="?attr/colorOutlineVariant"
+        android:pathData="M54,68h6v6h-6z" />
+    <path
+        android:fillColor="?attr/colorOutline"
+        android:pathData="M66,70h20a2,2 0 0 1 0,4h-20a2,2 0 0 1 0,-4z" />
+    <path
+        android:fillColor="?attr/colorOutlineVariant"
+        android:pathData="M54,82h6v6h-6z" />
+    <path
+        android:fillColor="?attr/colorOutline"
+        android:pathData="M66,84h24a2,2 0 0 1 0,4h-24a2,2 0 0 1 0,-4z" />
+    <!-- check badge -->
+    <path
+        android:fillColor="?attr/colorPrimary"
+        android:pathData="M104,84a16,16 0 1,0 32,0a16,16 0 1,0 -32,0z" />
+    <path
+        android:fillColor="?attr/colorOnPrimary"
+        android:pathData="M116.4,92.6l-4.6,-4.6l-1.7,1.7l6.3,6.3l11.5,-11.5l-1.7,-1.7z" />
+</vector>
