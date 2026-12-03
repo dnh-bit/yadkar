@@ -7,6 +7,7 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import ir.alirezaoudi.yadkar.R
 import kotlin.math.max
 
@@ -22,15 +23,23 @@ class BarChartView @JvmOverloads constructor(
 
     private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val regularTypeface =
+        ResourcesCompat.getFont(context, R.font.vazirmatn_regular)
+    private val mediumTypeface =
+        ResourcesCompat.getFont(context, R.font.vazirmatn_medium)
+
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = 11f * resources.displayMetrics.scaledDensity
         color = ContextCompat.getColor(context, R.color.md_on_surface_variant)
+        // Canvas text does not pick up the theme font, so the chart asks for Vazirmatn itself.
+        typeface = regularTypeface
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = 11f * resources.displayMetrics.scaledDensity
         color = ContextCompat.getColor(context, R.color.md_on_surface)
+        typeface = mediumTypeface
         isFakeBoldText = true
     }
 

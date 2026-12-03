@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <!-- ===== Shape system ===== -->
     <style name="ShapeAppearance.Yadkar.Small" parent="">
@@ -31,37 +31,62 @@
         <item name="android:textSize">30sp</item>
         <item name="android:letterSpacing">0</item>
         <item name="android:textStyle">bold</item>
-        <item name="fontFamily">sans-serif</item>
+        <item name="android:textFontWeight" tools:targetApi="28">700</item>
+        <item name="fontFamily">@font/vazirmatn</item>
+        <item name="android:fontFamily">@font/vazirmatn</item>
     </style>
     <style name="TextAppearance.Yadkar.H1" parent="TextAppearance.Material3.HeadlineSmall">
         <item name="android:textSize">24sp</item>
         <item name="android:letterSpacing">0</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight" tools:targetApi="28">700</item>
+        <item name="fontFamily">@font/vazirmatn</item>
+        <item name="android:fontFamily">@font/vazirmatn</item>
     </style>
     <style name="TextAppearance.Yadkar.H2" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textSize">19sp</item>
         <item name="android:letterSpacing">0</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight" tools:targetApi="28">700</item>
+        <item name="fontFamily">@font/vazirmatn</item>
+        <item name="android:fontFamily">@font/vazirmatn</item>
     </style>
     <style name="TextAppearance.Yadkar.Section" parent="TextAppearance.Material3.TitleMedium">
         <item name="android:textSize">15sp</item>
         <item name="android:letterSpacing">0</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight" tools:targetApi="28">700</item>
+        <item name="fontFamily">@font/vazirmatn</item>
+        <item name="android:fontFamily">@font/vazirmatn</item>
+    </style>
+    <!-- Buttons sit at Medium so they read as controls, not as headings. -->
+    <style name="TextAppearance.Yadkar.Button" parent="TextAppearance.Yadkar.Section">
+        <item name="android:textStyle">normal</item>
+        <item name="android:textFontWeight" tools:targetApi="28">500</item>
+        <item name="fontFamily">@font/vazirmatn_medium</item>
+        <item name="android:fontFamily">@font/vazirmatn_medium</item>
     </style>
     <style name="TextAppearance.Yadkar.Body" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:textSize">14sp</item>
         <item name="android:letterSpacing">0</item>
         <item name="android:lineSpacingMultiplier">1.35</item>
+        <item name="fontFamily">@font/vazirmatn</item>
+        <item name="android:fontFamily">@font/vazirmatn</item>
     </style>
     <style name="TextAppearance.Yadkar.BodySmall" parent="TextAppearance.Material3.BodySmall">
         <item name="android:textSize">12sp</item>
         <item name="android:letterSpacing">0</item>
         <item name="android:lineSpacingMultiplier">1.3</item>
+        <item name="fontFamily">@font/vazirmatn</item>
+        <item name="android:fontFamily">@font/vazirmatn</item>
     </style>
+    <!-- Chips and nav labels: Medium keeps them legible without shouting. -->
     <style name="TextAppearance.Yadkar.Label" parent="TextAppearance.Material3.LabelMedium">
         <item name="android:textSize">12sp</item>
         <item name="android:letterSpacing">0</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight" tools:targetApi="28">500</item>
+        <item name="fontFamily">@font/vazirmatn_medium</item>
+        <item name="android:fontFamily">@font/vazirmatn_medium</item>
     </style>
 
     <!-- ===== Cards ===== -->
@@ -91,24 +116,24 @@
     <!-- ===== Buttons ===== -->
     <style name="Widget.Yadkar.Button" parent="Widget.Material3.Button">
         <item name="android:minHeight">52dp</item>
-        <item name="android:textAppearance">@style/TextAppearance.Yadkar.Section</item>
+        <item name="android:textAppearance">@style/TextAppearance.Yadkar.Button</item>
         <item name="cornerRadius">@dimen/radius_md</item>
         <item name="iconPadding">@dimen/space_2</item>
     </style>
     <style name="Widget.Yadkar.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:minHeight">52dp</item>
-        <item name="android:textAppearance">@style/TextAppearance.Yadkar.Section</item>
+        <item name="android:textAppearance">@style/TextAppearance.Yadkar.Button</item>
         <item name="cornerRadius">@dimen/radius_md</item>
         <item name="strokeColor">?attr/colorOutline</item>
     </style>
     <style name="Widget.Yadkar.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
         <item name="android:minHeight">52dp</item>
-        <item name="android:textAppearance">@style/TextAppearance.Yadkar.Section</item>
+        <item name="android:textAppearance">@style/TextAppearance.Yadkar.Button</item>
         <item name="cornerRadius">@dimen/radius_md</item>
     </style>
     <style name="Widget.Yadkar.Button.Text" parent="Widget.Material3.Button.TextButton">
         <item name="android:minHeight">48dp</item>
-        <item name="android:textAppearance">@style/TextAppearance.Yadkar.Section</item>
+        <item name="android:textAppearance">@style/TextAppearance.Yadkar.Button</item>
     </style>
     <style name="Widget.Yadkar.Button.Icon" parent="Widget.Material3.Button.IconButton">
         <item name="android:minWidth">@dimen/touch_target</item>
@@ -198,7 +223,9 @@
         <item name="android:clickable">false</item>
         <item name="android:focusable">false</item>
         <item name="android:textSize">11sp</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:textFontWeight" tools:targetApi="28">500</item>
+        <item name="fontFamily">@font/vazirmatn_medium</item>
+        <item name="android:fontFamily">@font/vazirmatn_medium</item>
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
     <style name="Widget.Yadkar.Field" parent="">

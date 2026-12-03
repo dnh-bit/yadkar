@@ -46,7 +46,8 @@
         <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
         <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
         <item name="elevationOverlayEnabled">false</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">@font/vazirmatn</item>
+        <item name="android:fontFamily">@font/vazirmatn</item>
 
         <!-- Components -->
         <item name="materialCardViewStyle">@style/Widget.Yadkar.Card</item>
