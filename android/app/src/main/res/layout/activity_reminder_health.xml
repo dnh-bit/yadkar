@@ -1,214 +1,277 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/md_background"
-    android:fillViewport="true">
+    android:background="?android:attr/colorBackground"
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:scrollbars="none">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="16dp"
-        android:paddingTop="16dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="28dp">
+        android:paddingStart="@dimen/screen_padding"
+        android:paddingTop="@dimen/space_4"
+        android:paddingEnd="@dimen/screen_padding"
+        android:paddingBottom="@dimen/space_8">
 
         <TextView
-            android:layout_width="match_parent"
+            style="@style/TextAppearance.Yadkar.Display"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:includeFontPadding="false"
             android:text="@string/reminder_health"
-            android:textColor="@color/md_on_surface"
-            android:textSize="24sp"
-            android:textStyle="bold" />
+            android:textColor="?attr/colorOnSurface" />
 
         <TextView
+            style="@style/TextAppearance.Yadkar.BodySmall"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="14dp"
+            android:layout_marginTop="2dp"
             android:text="@string/reminder_health_desc"
-            android:textColor="@color/md_on_surface"
-            android:textSize="13sp" />
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
+        <!-- Notifications -->
         <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Yadkar.Card.Flat"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/priority_none"
+            android:layout_marginTop="@dimen/space_4"
+            app:cardCornerRadius="@dimen/radius_lg"
+            app:strokeColor="?attr/colorOutlineVariant"
             app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="@dimen/space_4">
 
-                <TextView
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/health_notif_title"
-                    android:textColor="@color/md_on_surface"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_circle_soft"
+                        android:backgroundTint="?attr/colorPrimaryContainer"
+                        android:contentDescription="@null"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_bell"
+                        app:tint="?attr/colorPrimary" />
+
+                    <TextView
+                        style="@style/TextAppearance.Yadkar.Section"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_3"
+                        android:layout_weight="1"
+                        android:text="@string/health_notif_title"
+                        android:textColor="?attr/colorOnSurface" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvNotifStatus"
+                    style="@style/TextAppearance.Yadkar.Body"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textColor="@color/md_on_surface"
-                    android:textSize="14sp" />
+                    android:layout_marginTop="@dimen/space_2"
+                    tools:text="اعلان‌ها فعال است" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnNotifFix"
-                    style="?attr/materialButtonOutlinedStyle"
+                    style="@style/Widget.Yadkar.Button.Tonal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="@dimen/space_2"
                     android:text="@string/health_fix" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Exact alarms -->
         <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Yadkar.Card.Flat"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/priority_none"
+            android:layout_marginTop="@dimen/space_2"
+            app:cardCornerRadius="@dimen/radius_lg"
+            app:strokeColor="?attr/colorOutlineVariant"
             app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="@dimen/space_4">
 
-                <TextView
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/health_exact_title"
-                    android:textColor="@color/md_on_surface"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_circle_soft"
+                        android:backgroundTint="@color/priority_medium_container"
+                        android:contentDescription="@null"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_alarm"
+                        app:tint="@color/priority_medium" />
+
+                    <TextView
+                        style="@style/TextAppearance.Yadkar.Section"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_3"
+                        android:layout_weight="1"
+                        android:text="@string/health_exact_title"
+                        android:textColor="?attr/colorOnSurface" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvExactStatus"
+                    style="@style/TextAppearance.Yadkar.Body"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textColor="@color/md_on_surface"
-                    android:textSize="14sp" />
+                    android:layout_marginTop="@dimen/space_2"
+                    tools:text="آلارم دقیق مجاز است" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnExactFix"
-                    style="?attr/materialButtonOutlinedStyle"
+                    style="@style/Widget.Yadkar.Button.Tonal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="@dimen/space_2"
                     android:text="@string/health_fix" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Battery -->
         <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Yadkar.Card.Flat"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/priority_none"
+            android:layout_marginTop="@dimen/space_2"
+            app:cardCornerRadius="@dimen/radius_lg"
+            app:strokeColor="?attr/colorOutlineVariant"
             app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="@dimen/space_4">
 
-                <TextView
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/health_battery_title"
-                    android:textColor="@color/md_on_surface"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_circle_soft"
+                        android:backgroundTint="@color/priority_low_container"
+                        android:contentDescription="@null"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_check"
+                        app:tint="@color/status_done" />
+
+                    <TextView
+                        style="@style/TextAppearance.Yadkar.Section"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_3"
+                        android:layout_weight="1"
+                        android:text="@string/health_battery_title"
+                        android:textColor="?attr/colorOnSurface" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvBatteryStatus"
+                    style="@style/TextAppearance.Yadkar.Body"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textColor="@color/md_on_surface"
-                    android:textSize="14sp" />
+                    android:layout_marginTop="@dimen/space_2"
+                    tools:text="از بهینه‌سازی باتری معاف است" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnBatteryFix"
-                    style="?attr/materialButtonOutlinedStyle"
+                    style="@style/Widget.Yadkar.Button.Tonal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="@dimen/space_2"
                     android:text="@string/health_fix" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Tests -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTestNotification"
+            style="@style/Widget.Yadkar.Button"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_height="52dp"
+            android:layout_marginTop="@dimen/space_4"
             android:text="@string/health_test_notification" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTestReminder"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.Yadkar.Button.Outlined"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_height="52dp"
+            android:layout_marginTop="@dimen/space_2"
             android:text="@string/health_test_reminder" />
 
+        <!-- Scheduled alarms -->
         <TextView
+            style="@style/TextAppearance.Yadkar.Section"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_5"
+            android:text="@string/health_alarms_title"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:id="@+id/tvAlarmsEmpty"
+            style="@style/TextAppearance.Yadkar.Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:text="@string/health_alarms_title"
-            android:textColor="@color/md_on_surface"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="@dimen/space_2"
+            android:text="@string/health_alarms_empty"
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
         <LinearLayout
             android:id="@+id/layoutAlarms"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="@dimen/space_2"
             android:orientation="vertical" />
 
         <TextView
-            android:id="@+id/tvAlarmsEmpty"
+            style="@style/TextAppearance.Yadkar.BodySmall"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="@string/health_alarms_empty"
-            android:textColor="@color/md_on_surface"
-            android:textSize="14sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="@dimen/space_4"
+            android:lineSpacingExtra="2dp"
             android:text="@string/health_alarms_note"
-            android:textColor="@color/priority_none"
-            android:textSize="12sp" />
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
         <TextView
+            style="@style/TextAppearance.Yadkar.BodySmall"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="@dimen/space_2"
+            android:lineSpacingExtra="2dp"
             android:text="@string/health_battery_note"
-            android:textColor="@color/priority_none"
-            android:textSize="12sp" />
+            android:textColor="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

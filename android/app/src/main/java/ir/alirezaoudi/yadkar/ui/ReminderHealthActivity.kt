@@ -126,12 +126,9 @@ class ReminderHealthActivity : AppCompatActivity() {
             if (upcoming.isEmpty()) View.VISIBLE else View.GONE
         for (task in upcoming) {
             val at = task.remindMillis ?: continue
-            val row = TextView(this).apply {
-                text = getString(R.string.health_alarms_row, task.title, formatAlarm(at, now))
-                textSize = 14f
-                setTextColor(ContextCompat.getColor(this@ReminderHealthActivity, R.color.md_on_surface))
-                setPadding(0, dp(8), 0, dp(8))
-            }
+            val row = layoutInflater.inflate(R.layout.item_alarm_row, container, false)
+            row.findViewById<TextView>(R.id.alarmTitle).text = task.title
+            row.findViewById<TextView>(R.id.alarmWhen).text = formatAlarm(at, now)
             container.addView(row)
         }
     }
