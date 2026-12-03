@@ -1,103 +1,134 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/md_background"
-    android:orientation="vertical"
-    android:paddingStart="16dp"
-    android:paddingTop="12dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="8dp">
+    android:background="?android:attr/colorBackground">
 
     <TextView
-        android:layout_width="wrap_content"
+        android:id="@+id/monthLabel"
+        style="@style/TextAppearance.Yadkar.Display"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="10dp"
-        android:text="@string/tab_calendar"
-        android:textColor="@color/md_on_surface"
-        android:textSize="28sp"
-        android:textStyle="bold" />
+        android:layout_marginStart="@dimen/screen_padding"
+        android:layout_marginTop="@dimen/space_4"
+        android:includeFontPadding="false"
+        android:textColor="?attr/colorOnSurface"
+        app:layout_constraintEnd_toStartOf="@id/btnPrev"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="آذر ۱۴۰۵" />
+
+    <ImageView
+        android:id="@+id/btnPrev"
+        android:layout_width="@dimen/touch_target"
+        android:layout_height="@dimen/touch_target"
+        android:layout_marginTop="@dimen/space_2"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/cd_prev_month"
+        android:padding="12dp"
+        android:scaleX="-1"
+        android:src="@drawable/ic_chevron"
+        app:layout_constraintEnd_toStartOf="@id/calMode"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/calMode"
+        style="@style/TextAppearance.Yadkar.Label"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_pill"
+        android:backgroundTint="?attr/colorPrimaryContainer"
+        android:gravity="center"
+        android:paddingStart="@dimen/space_3"
+        android:paddingEnd="@dimen/space_3"
+        android:text="@string/cal_today"
+        android:textColor="?attr/colorOnPrimaryContainer" />
+
+    <ImageView
+        android:id="@+id/btnNext"
+        android:layout_width="@dimen/touch_target"
+        android:layout_height="@dimen/touch_target"
+        android:layout_marginTop="@dimen/space_2"
+        android:layout_marginEnd="@dimen/space_2"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/cd_next_month"
+        android:padding="12dp"
+        android:src="@drawable/ic_chevron"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <LinearLayout
-        android:layout_width="match_parent"
+        android:id="@+id/weekHeader"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-        <TextView
-            android:id="@+id/btnPrev"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:gravity="center"
-            android:text="›"
-            android:textColor="@color/md_on_surface"
-            android:textSize="28sp" />
-        <TextView
-            android:id="@+id/monthLabel"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:textColor="@color/md_on_surface"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-        <TextView
-            android:id="@+id/btnNext"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:gravity="center"
-            android:text="‹"
-            android:textColor="@color/md_on_surface"
-            android:textSize="28sp" />
-    </LinearLayout>
+        android:layout_marginStart="@dimen/space_3"
+        android:layout_marginTop="@dimen/space_4"
+        android:layout_marginEnd="@dimen/space_3"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/monthLabel" />
 
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/calMode"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="6dp"
-        app:selectionRequired="true"
-        app:singleSelection="true">
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipMonth"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="ماه" />
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chipWeek"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="هفته" />
-    </com.google.android.material.chip.ChipGroup>
-
-    <GridView
+    <GridLayout
         android:id="@+id/grid"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:horizontalSpacing="4dp"
-        android:numColumns="7"
-        android:verticalSpacing="4dp" />
+        android:layout_marginStart="@dimen/space_3"
+        android:layout_marginTop="@dimen/space_1"
+        android:layout_marginEnd="@dimen/space_3"
+        android:columnCount="7"
+        android:rowCount="7"
+        android:useDefaultMargins="false"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/weekHeader" />
 
     <TextView
         android:id="@+id/agendaLabel"
-        android:layout_width="match_parent"
+        style="@style/TextAppearance.Yadkar.Section"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:layout_marginBottom="4dp"
-        android:textColor="@color/md_on_surface"
-        android:textStyle="bold" />
+        android:layout_marginStart="@dimen/screen_padding"
+        android:layout_marginTop="@dimen/space_4"
+        android:layout_marginEnd="@dimen/screen_padding"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/grid"
+        tools:text="چهارشنبه ۱۲ آذر · ۳ کار" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/agendaList"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_marginTop="@dimen/space_2"
         android:clipToPadding="false"
-        android:paddingBottom="88dp" />
-</LinearLayout>
+        android:paddingStart="@dimen/screen_padding"
+        android:paddingEnd="@dimen/screen_padding"
+        android:paddingBottom="@dimen/content_bottom_inset"
+        android:scrollbars="none"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/agendaLabel" />
+
+    <TextView
+        android:id="@+id/agendaEmpty"
+        style="@style/TextAppearance.Yadkar.Body"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_8"
+        android:layout_marginEnd="@dimen/space_8"
+        android:gravity="center"
+        android:text="@string/cal_no_tasks"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/agendaList"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/agendaList" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
