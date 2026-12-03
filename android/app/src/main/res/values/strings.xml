@@ -231,4 +231,5 @@
     <string name="lists_hint">نام‌ها از روی کارها ساخته می‌شوند؛ برای تغییر نام روی هر ردیف بزنید.</string>
     <string name="lists_add_project_hint">پروژه هنگام ذخیرهٔ کار ساخته می‌شود</string>
     <string name="lists_add_tag_hint">برچسب هنگام ذخیرهٔ کار ساخته می‌شود</string>
+    <string name="stats_empty_title">هنوز آماری نیست</string>
 </resources>

@@ -26,7 +26,7 @@ class StatsFragment : Fragment() {
     private lateinit var statToday: TextView
     private lateinit var statStreak: TextView
     private lateinit var subtitle: TextView
-    private lateinit var emptyHint: TextView
+    private lateinit var emptyBlock: android.view.View
     private lateinit var bars: BarChartView
     private lateinit var heatmap: HeatmapView
 
@@ -41,7 +41,7 @@ class StatsFragment : Fragment() {
         statToday = v.findViewById(R.id.statToday)
         statStreak = v.findViewById(R.id.statStreak)
         subtitle = v.findViewById(R.id.statsSubtitle)
-        emptyHint = v.findViewById(R.id.statsEmptyHint)
+        emptyBlock = v.findViewById(R.id.statsEmpty)
         bars = v.findViewById(R.id.weeklyBars)
         heatmap = v.findViewById(R.id.heatmap)
         reload()
@@ -65,7 +65,7 @@ class StatsFragment : Fragment() {
         statStreak.text = Format.fa("${s.currentStreak} ${getString(R.string.stats_day_unit)}")
 
         subtitle.text = Format.fa(getString(R.string.stats_subtitle, s.total, s.bestStreak))
-        emptyHint.visibility = if (s.total == 0) View.VISIBLE else View.GONE
+        emptyBlock.visibility = if (s.total == 0) View.VISIBLE else View.GONE
 
         renderWeekly(tasks)
         renderHeatmap(tasks)

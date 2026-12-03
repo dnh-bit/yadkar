@@ -60,8 +60,11 @@ class BarChartView @JvmOverloads constructor(
         val barWidth = minOf(slot * 0.42f, 22f * resources.displayMetrics.density)
         val maxValue = max(values.maxOrNull() ?: 0, 1)
 
+        val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
         values.forEachIndexed { index, value ->
-            val centerX = slot * index + slot / 2f
+            // In RTL the oldest week sits on the right, so the axis reads like the rest of the app.
+            val visual = if (rtl) count - 1 - index else index
+            val centerX = slot * visual + slot / 2f
             val left = centerX - barWidth / 2f
             val right = centerX + barWidth / 2f
 

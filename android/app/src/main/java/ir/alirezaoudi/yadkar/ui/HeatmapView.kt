@@ -47,7 +47,9 @@ class HeatmapView @JvmOverloads constructor(
         for (i in 0 until minOf(cells.size, days)) {
             val col = i / rows
             val row = i % rows
-            val left = col * (cell + gap)
+            // Oldest week first in LTR, first-from-the-right in RTL.
+            val visualCol = if (layoutDirection == View.LAYOUT_DIRECTION_RTL) columns - 1 - col else col
+            val left = visualCol * (cell + gap)
             val top = topOffset + row * (cell + gap)
             paint.color = when {
                 cells[i] <= 0 -> emptyColor
