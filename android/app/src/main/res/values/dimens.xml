@@ -10,6 +10,8 @@
     <dimen name="space_10">40dp</dimen>
 
     <dimen name="screen_padding">16dp</dimen>
+    <!-- icon 24dp + its inner padding; keeps hint text clear of a TextInputLayout start icon -->
+    <dimen name="search_icon_gutter">44dp</dimen>
     <dimen name="item_gap">8dp</dimen>
     <dimen name="touch_target">48dp</dimen>
 
