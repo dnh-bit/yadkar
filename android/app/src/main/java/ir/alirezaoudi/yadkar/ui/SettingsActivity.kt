@@ -237,8 +237,11 @@ class SettingsActivity : AppCompatActivity() {
             }
             showBtn.setText(if (revealed) R.string.agent_hide else R.string.agent_show)
 
+            // Right after creation the raw key box already carries its own copy button, so the
+            // show/copy row stays hidden until the fresh key is dismissed.
+            val freshVisible = freshGroup.visibility == View.VISIBLE
             register.visibility = if (hasKey) View.GONE else View.VISIBLE
-            rowKeyActions.visibility = if (hasKey) View.VISIBLE else View.GONE
+            rowKeyActions.visibility = if (hasKey && !freshVisible) View.VISIBLE else View.GONE
             newKeyBtn.visibility = if (hasKey) View.VISIBLE else View.GONE
             revokeBtn.visibility = if (hasKey) View.VISIBLE else View.GONE
         }

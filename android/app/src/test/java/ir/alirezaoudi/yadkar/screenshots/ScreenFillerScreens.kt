@@ -257,8 +257,9 @@ object ScreenFillerScreens {
 
         root.findViewById<View>(R.id.btnAgentRegister).visibility =
             if (hasKey) View.GONE else View.VISIBLE
+        // After a fresh key the raw box owns its own copy button, so the show/copy row is hidden.
         root.findViewById<View>(R.id.rowKeyActions).visibility =
-            if (hasKey) View.VISIBLE else View.GONE
+            if (hasKey && !freshKey) View.VISIBLE else View.GONE
         root.findViewById<View>(R.id.btnAgentNewKey).visibility =
             if (hasKey) View.VISIBLE else View.GONE
         root.findViewById<View>(R.id.btnAgentRevoke).visibility =
