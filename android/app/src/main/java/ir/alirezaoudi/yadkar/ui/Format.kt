@@ -83,6 +83,15 @@ object Format {
     fun jalaliMonthTitle(jy: Int, jm: Int): String = fa("${Jalali.MONTHS_FA[jm - 1]} $jy")
 
     /** "۱۴:۳۰" */
+    /**
+     * Always "HH:MM" in Persian digits. [clock] drops the minutes when they are zero, which is
+     * fine next to a "Time" label but reads as a bare mystery number on a task card chip.
+     */
+    fun clockWithMinutes(ms: Long): String {
+        val c = cal(ms)
+        return fa("%02d:%02d".format(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE)))
+    }
+
     fun clock(ms: Long): String {
         val c = cal(ms)
         val h = c.get(Calendar.HOUR_OF_DAY)

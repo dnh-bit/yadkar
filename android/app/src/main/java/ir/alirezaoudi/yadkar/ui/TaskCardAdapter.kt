@@ -115,8 +115,10 @@ class TaskCardAdapter(
             }
 
             if (t.hasTime && t.dueMillis != null) {
+                // The date chip already carries the day, so a bare "۱۸" here reads like a
+                // mystery number. Spell the clock out: "۱۸:۰۰".
                 timeChip.visibility = View.VISIBLE
-                timeChip.text = Format.clock(t.dueMillis!!)
+                timeChip.text = Format.clockWithMinutes(t.dueMillis!!)
                 Format.applyChip(
                     timeChip,
                     ContextCompat.getColor(ctx, R.color.priority_none_container),
