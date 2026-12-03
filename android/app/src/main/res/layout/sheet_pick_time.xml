@@ -108,7 +108,7 @@
                     android:contentDescription="@string/pick_hour_down"
                     android:padding="12dp"
                     android:src="@drawable/ic_chevron_down"
-                    app:tint="?attr/colorOnSurfaceVariant" />
+                    app:tint="?attr/colorPrimary" />
             </LinearLayout>
         </LinearLayout>
 
@@ -166,7 +166,7 @@
                     android:contentDescription="@string/pick_minute_down"
                     android:padding="12dp"
                     android:src="@drawable/ic_chevron_down"
-                    app:tint="?attr/colorOnSurfaceVariant" />
+                    app:tint="?attr/colorPrimary" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
