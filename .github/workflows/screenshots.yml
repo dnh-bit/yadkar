@@ -1,0 +1,52 @@
+name: Screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'android/**'
+      - '.github/workflows/screenshots.yml'
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-34 build-tools;34.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Render screenshots (Paparazzi / LayoutLib)
+        run: |
+          cd android
+          gradle testDebugUnitTest -Pyadkar.screenshots=true --no-daemon --stacktrace
+      - name: Collect PNGs
+        if: always()
+        run: |
+          mkdir -p screenshots
+          find android/app/build/screenshots -name '*.png' -exec cp {} screenshots/ \; 2>/dev/null || true
+          echo "--- generated ---"
+          ls -1 screenshots || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots/*.png
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot-reports
+          path: |
+            android/app/build/reports/paparazzi/**
+            android/app/build/reports/tests/testDebugUnitTest/**
+          if-no-files-found: ignore
