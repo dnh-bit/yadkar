@@ -33,4 +33,7 @@
     <dimen name="priority_bar_width">4dp</dimen>
     <dimen name="progress_height">8dp</dimen>
     <dimen name="heatmap_cell">16dp</dimen>
+
+    <!-- Pickers -->
+    <dimen name="pick_day_height">44dp</dimen>
 </resources>

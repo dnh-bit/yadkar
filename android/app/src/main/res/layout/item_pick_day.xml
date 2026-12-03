@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One day cell of the Jalali picker grid; the number is centred and the whole cell is tappable. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="0dp"
+    android:layout_height="@dimen/pick_day_height"
+    android:layout_columnWeight="1"
+    android:layout_margin="1dp">
+
+    <TextView
+        android:id="@+id/dayNumber"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_gravity="center"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="13sp"
+        tools:text="۱۲" />
+</FrameLayout>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Reminder preset sheet. Replaces the three-item alert dialog with the presets the app actually
+    supports, plus «زمان سفارشی» which chains into the branded time picker.
+
+    The list itself is filled in code (it is data, not layout) so the preset minutes and the
+    remindMillis arithmetic stay in one place — EditTaskSheet.offsetForPreset().
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/space_4"
+    android:paddingTop="@dimen/space_3"
+    android:paddingEnd="@dimen/space_4"
+    android:paddingBottom="@dimen/space_2">
+
+    <View
+        android:layout_width="36dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:background="@drawable/bg_sheet_handle" />
+
+    <TextView
+        style="@style/TextAppearance.Yadkar.Section"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_3"
+        android:layout_marginBottom="@dimen/space_2"
+        android:includeFontPadding="false"
+        android:text="@string/reminder"
+        android:textColor="?attr/colorOnSurface" />
+
+    <LinearLayout
+        android:id="@+id/presetList"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <TextView
+        android:id="@+id/tvHint"
+        style="@style/TextAppearance.Yadkar.BodySmall"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_2"
+        android:layout_marginBottom="@dimen/space_1"
+        android:text="@string/remind_no_due_hint"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        tools:visibility="visible" />
+</LinearLayout>
