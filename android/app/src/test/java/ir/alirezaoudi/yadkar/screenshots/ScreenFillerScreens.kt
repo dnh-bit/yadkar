@@ -253,13 +253,13 @@ object ScreenFillerScreens {
 
         val container = root.findViewById<LinearLayout>(R.id.layoutAlarms)
         container.removeAllViews()
-        val upcoming = tasks.filter { it.remindMillis != null && it.remindMillis > now }
-            .sortedBy { it.remindMillis }
+        val upcoming = tasks.mapNotNull { t -> t.remindMillis?.let { t to it } }
+            .filter { (_, at) -> at > now }
+            .sortedBy { (_, at) -> at }
         root.findViewById<View>(R.id.tvAlarmsEmpty).visibility =
             if (upcoming.isEmpty()) View.VISIBLE else View.GONE
 
-        upcoming.forEach { task ->
-            val at = task.remindMillis ?: return@forEach
+        upcoming.forEach { (task, at) ->
             val row = LayoutInflater.from(ctx).inflate(R.layout.item_alarm_row, container, false)
             row.findViewById<TextView>(R.id.alarmTitle).text = task.title
             row.findViewById<TextView>(R.id.alarmWhen).text = alarmWhen(ctx, at, now)
@@ -283,9 +283,9 @@ object ScreenFillerScreens {
         val date = "$weekday ${Format.fa(j[2])} ${Jalali.MONTHS_FA[j[1] - 1]}، ${Format.fa(clock)}"
         val minutes = ((at - now) / 60_000L).coerceAtLeast(1)
         val relative = when {
-            minutes < 60 -> ctx.getString(R.string.health_in_minutes, Format.fa(minutes))
-            minutes < 24 * 60 -> ctx.getString(R.string.health_in_hours, Format.fa(minutes / 60))
-            else -> ctx.getString(R.string.health_in_days, Format.fa(minutes / (24 * 60)))
+            minutes < 60 -> ctx.getString(R.string.health_in_minutes, Format.fa(minutes.toString()))
+            minutes < 24 * 60 -> ctx.getString(R.string.health_in_hours, Format.fa((minutes / 60).toString()))
+            else -> ctx.getString(R.string.health_in_days, Format.fa((minutes / (24 * 60)).toString()))
         }
         return "$date · $relative"
     }
@@ -331,8 +331,9 @@ object ScreenFillerScreens {
         root.findViewById<TextView>(R.id.tvDueTime).text =
             if (task?.hasTime == true) Format.fa(Format.clock(due)) else ctx.getString(R.string.time_no_time)
 
+        val remindAt = task?.remindMillis
         root.findViewById<TextView>(R.id.btnReminder).text =
-            if (task?.remindMillis != null) Format.fa(Format.clock(task.remindMillis)) else ctx.getString(R.string.reminder_none)
+            if (remindAt != null) Format.fa(Format.clock(remindAt)) else ctx.getString(R.string.reminder_none)
         root.findViewById<TextView>(R.id.btnRepeat).text = ctx.getString(R.string.repeat_none)
         root.findViewById<TextView>(R.id.inputProject).text = task?.project ?: "Inbox"
         root.findViewById<TextView>(R.id.inputTags).text = task?.tags?.joinToString("، ") ?: ""

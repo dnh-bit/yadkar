@@ -5,15 +5,10 @@ import android.view.View
 import android.view.ViewGroup
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
-import app.cash.paparazzi.Snapshot
-import app.cash.paparazzi.SnapshotHandler
 import com.android.resources.LayoutDirection
 import com.android.resources.NightMode
 import org.junit.Assume
 import org.junit.Rule
-import java.awt.image.BufferedImage
-import java.io.File
-import javax.imageio.ImageIO
 
 /**
  * Shared scaffolding for the visual-QA screenshots.
@@ -24,8 +19,9 @@ import javax.imageio.ImageIO
  * sample data by hand, because the app's Fragments and Activities open
  * [ir.alirezaoudi.yadkar.data.Db] or touch system services that LayoutLib does not have.
  *
- * PNGs land in `app/build/screenshots/` named `<TestClass>_<snapshot>.png`, so the CI artifact is
- * readable without opening Paparazzi's HTML report.
+ * Paparazzi's default handler files each PNG under `build/reports/paparazzi/<variant>/images/` by
+ * content hash and keeps the snapshot names in `runs/*.js`; the Screenshots workflow maps the two
+ * back to readable names, so the artifact needs no HTML report.
  */
 abstract class ScreenshotTestBase {
 
@@ -45,10 +41,6 @@ abstract class ScreenshotTestBase {
         deviceConfig = light,
         theme = "Theme.Yadkar",
         supportsRtl = true,
-        snapshotHandler = PngWriter(
-            // The plugin exposes the module build dir; falling back keeps a plain `gradle test` working.
-            File(System.getProperty("paparazzi.build.dir") ?: "build", "screenshots"),
-        ),
     )
 
     protected val context: Context get() = paparazzi.context
@@ -69,6 +61,11 @@ abstract class ScreenshotTestBase {
     /** One snapshot in the light theme. */
     protected fun shot(name: String, view: View) {
         paparazzi.snapshot(view, name)
+    }
+
+    /** Same, for screens that must be built after the config is in place. */
+    protected fun shot(name: String, build: () -> View) {
+        paparazzi.snapshot(build(), name)
     }
 
     /** The same screen again with `values-night` in effect. */
@@ -92,21 +89,4 @@ abstract class ScreenshotTestBase {
         )
     }
 
-    private class PngWriter(private val dir: File) : SnapshotHandler {
-        override fun newFrameHandler(
-            snapshot: Snapshot,
-            frameCount: Int,
-            fps: Int,
-        ): SnapshotHandler.FrameHandler = object : SnapshotHandler.FrameHandler {
-            override fun handle(image: BufferedImage) {
-                dir.mkdirs()
-                val label = snapshot.name ?: snapshot.testName.methodName
-                ImageIO.write(image, "png", File(dir, "${snapshot.testName.className}_$label.png"))
-            }
-
-            override fun close() = Unit
-        }
-
-        override fun close() = Unit
-    }
 }

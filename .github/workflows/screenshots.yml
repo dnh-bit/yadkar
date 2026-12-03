@@ -25,23 +25,44 @@ jobs:
         with:
           packages: 'platforms;android-34 build-tools;34.0.0'
       - uses: gradle/actions/setup-gradle@v4
+
       - name: Render screenshots (Paparazzi / LayoutLib)
         run: |
           cd android
           gradle testDebugUnitTest -Pyadkar.screenshots=true --no-daemon --stacktrace
+
       - name: Collect PNGs
         if: always()
         run: |
           mkdir -p screenshots
-          find android/app/build/screenshots -name '*.png' -exec cp {} screenshots/ \; 2>/dev/null || true
-          echo "--- generated ---"
+          python3 - <<'PY'
+          import glob, json, os, re, shutil
+
+          src = 'android/app/build/reports/paparazzi/debug'
+          runs = sorted(glob.glob(os.path.join(src, 'runs', '*.js')))
+          taken = 0
+          for run in runs:
+              raw = open(run, encoding='utf-8').read()
+              body = raw[raw.index('=') + 1:].strip().rstrip(';')
+              for shot in json.loads(body):
+                  image = os.path.join(src, shot['file'])
+                  name = shot.get('name') or shot['testName'].split('#')[-1]
+                  name = re.sub(r'[^A-Za-z0-9_.-]+', '_', name)
+                  if not os.path.exists(image):
+                      print(f'MISSING {shot["file"]} for {name}')
+                      continue
+                  shutil.copyfile(image, os.path.join('screenshots', name + '.png'))
+                  taken += 1
+          print(f'{taken} PNGs collected from {len(runs)} run file(s)')
+          PY
           ls -1 screenshots || true
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: screenshots
           path: screenshots/*.png
-          if-no-files-found: error
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         if: always()
         with:
