@@ -11,6 +11,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButton
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Jalali
 import ir.alirezaoudi.yadkar.data.Stats
@@ -468,6 +469,19 @@ object ScreenFillerScreens {
         root.findViewById<TextView>(R.id.tvMinute).text = Format.fa(String.format(Locale.US, "%02d", minute))
         root.findViewById<TextView>(R.id.tvTime).text =
             Format.fa(String.format(Locale.US, "%02d:%02d", hour, minute))
+        // Mirror TimePickerSheet.render(): the active quarter-hour chip is filled with primary.
+        val quarters = listOf(R.id.btnMin00, R.id.btnMin15, R.id.btnMin30, R.id.btnMin45)
+        quarters.forEachIndexed { index, id ->
+            val chip = root.findViewById<MaterialButton>(id)
+            val on = minute == index * 15
+            chip.backgroundTintList = ContextCompat.getColorStateList(
+                root.context,
+                if (on) R.color.md_primary else R.color.md_primary_container,
+            )
+            chip.setTextColor(
+                ContextCompat.getColor(root.context, if (on) R.color.md_on_primary else R.color.md_on_primary_container),
+            )
+        }
         return frameBottom(root)
     }
 
