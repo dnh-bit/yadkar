@@ -1,20 +1,68 @@
 <resources>
+    <!-- Brand + Material 3 roles (light) -->
     <color name="md_primary">#7C5CFF</color>
     <color name="md_on_primary">#FFFFFF</color>
-    <color name="md_primary_container">#ECECFD</color>
-    <color name="md_on_primary_container">#1D1B4B</color>
-    <color name="md_secondary">#3DD6C6</color>
-    <color name="md_secondary_container">#D6F5F1</color>
-    <color name="md_on_secondary_container">#053B36</color>
-    <color name="md_surface">#FCF9FF</color>
-    <color name="md_on_surface">#1B1B21</color>
-    <color name="md_background">#F7F4FF</color>
-    <color name="md_error">#B3261E</color>
-    <color name="priority_none">#9AA0AC</color>
-    <color name="priority_low">#4CAF50</color>
-    <color name="priority_medium">#3B82F6</color>
-    <color name="priority_high">#F59E0B</color>
-    <color name="priority_urgent">#EF4444</color>
+    <color name="md_primary_container">#EDE7FF</color>
+    <color name="md_on_primary_container">#241357</color>
+    <color name="md_primary_inverse">#C9BDFF</color>
+
+    <color name="md_secondary">#14B8A6</color>
+    <color name="md_on_secondary">#FFFFFF</color>
+    <color name="md_secondary_container">#D8F5F1</color>
+    <color name="md_on_secondary_container">#04302C</color>
+
+    <color name="md_tertiary">#0EA5E9</color>
+    <color name="md_on_tertiary">#FFFFFF</color>
+    <color name="md_tertiary_container">#DCF1FE</color>
+    <color name="md_on_tertiary_container">#06303F</color>
+
+    <color name="md_surface">#FFFFFF</color>
+    <color name="md_surface_container_lowest">#FFFFFF</color>
+    <color name="md_surface_container_low">#FBF9FF</color>
+    <color name="md_surface_container">#F6F3FE</color>
+    <color name="md_surface_container_high">#F0EBFB</color>
+    <color name="md_surface_container_highest">#E9E3F8</color>
+    <color name="md_surface_variant">#EDE8F8</color>
+    <color name="md_on_surface">#17141F</color>
+    <color name="md_on_surface_variant">#5B5670</color>
+    <color name="md_outline">#D6D0E6</color>
+    <color name="md_outline_variant">#E9E4F5</color>
+    <color name="md_background">#F6F4FC</color>
+    <color name="md_surface_inverse">#2B2737</color>
+    <color name="md_on_surface_inverse">#F3F0FF</color>
+
+    <color name="md_error">#DC2626</color>
+    <color name="md_on_error">#FFFFFF</color>
+    <color name="md_error_container">#FEE2E2</color>
+    <color name="md_on_error_container">#7F1D1D</color>
+
+    <!-- Priority scale -->
+    <color name="priority_none">#8B87A0</color>
+    <color name="priority_low">#16A34A</color>
+    <color name="priority_medium">#2563EB</color>
+    <color name="priority_high">#EA8A0B</color>
+    <color name="priority_urgent">#DC2626</color>
+
+    <color name="priority_none_container">#EFECF7</color>
+    <color name="priority_low_container">#E4F6EA</color>
+    <color name="priority_medium_container">#E5EEFD</color>
+    <color name="priority_high_container">#FDF1DC</color>
+    <color name="priority_urgent_container">#FCE7E7</color>
+
+    <!-- Status -->
     <color name="status_ok">#16A34A</color>
     <color name="status_warn">#B45309</color>
+    <color name="status_overdue">#DC2626</color>
+    <color name="status_done">#15803D</color>
+    <color name="status_info">#2563EB</color>
+
+    <!-- Surfaces for charts / chips -->
+    <color name="chart_track">#E9E4F5</color>
+    <color name="chart_bar">#7C5CFF</color>
+    <color name="heat_empty">#ECE7F7</color>
+    <color name="heat_low">#C9BCFF</color>
+    <color name="heat_mid">#A38CFF</color>
+    <color name="heat_high">#7C5CFF</color>
+    <color name="scrim_overlay">#3317141F</color>
+    <color name="ripple_primary">#337C5CFF</color>
 </resources>

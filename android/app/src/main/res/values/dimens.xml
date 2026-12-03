@@ -1,0 +1,34 @@
+<resources>
+    <!-- 4dp grid -->
+    <dimen name="space_1">4dp</dimen>
+    <dimen name="space_2">8dp</dimen>
+    <dimen name="space_3">12dp</dimen>
+    <dimen name="space_4">16dp</dimen>
+    <dimen name="space_5">20dp</dimen>
+    <dimen name="space_6">24dp</dimen>
+    <dimen name="space_8">32dp</dimen>
+    <dimen name="space_10">40dp</dimen>
+
+    <dimen name="screen_padding">16dp</dimen>
+    <dimen name="item_gap">8dp</dimen>
+    <dimen name="touch_target">48dp</dimen>
+
+    <dimen name="radius_sm">12dp</dimen>
+    <dimen name="radius_md">16dp</dimen>
+    <dimen name="radius_lg">20dp</dimen>
+    <dimen name="radius_xl">28dp</dimen>
+    <dimen name="radius_pill">100dp</dimen>
+
+    <dimen name="elevation_none">0dp</dimen>
+    <dimen name="elevation_low">2dp</dimen>
+    <dimen name="elevation_high">8dp</dimen>
+
+    <dimen name="fab_size">60dp</dimen>
+    <dimen name="fab_margin">20dp</dimen>
+    <dimen name="bottom_nav_height">76dp</dimen>
+    <dimen name="content_bottom_inset">104dp</dimen>
+
+    <dimen name="priority_bar_width">4dp</dimen>
+    <dimen name="progress_height">8dp</dimen>
+    <dimen name="heatmap_cell">16dp</dimen>
+</resources>

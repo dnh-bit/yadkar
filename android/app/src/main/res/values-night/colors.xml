@@ -1,0 +1,65 @@
+<resources>
+    <!-- Brand + Material 3 roles (dark) -->
+    <color name="md_primary">#B7A6FF</color>
+    <color name="md_on_primary">#210F62</color>
+    <color name="md_primary_container">#3A2B78</color>
+    <color name="md_on_primary_container">#E7E0FF</color>
+    <color name="md_primary_inverse">#5A3FE0</color>
+
+    <color name="md_secondary">#4FD1C5</color>
+    <color name="md_on_secondary">#00312C</color>
+    <color name="md_secondary_container">#124C46</color>
+    <color name="md_on_secondary_container">#CFF6F1</color>
+
+    <color name="md_tertiary">#7DD3FC</color>
+    <color name="md_on_tertiary">#042F42</color>
+    <color name="md_tertiary_container">#0E4157</color>
+    <color name="md_on_tertiary_container">#D9F1FF</color>
+
+    <color name="md_surface">#14111C</color>
+    <color name="md_surface_container_lowest">#0D0B14</color>
+    <color name="md_surface_container_low">#171320</color>
+    <color name="md_surface_container">#1A1626</color>
+    <color name="md_surface_container_high">#221C31</color>
+    <color name="md_surface_container_highest">#2A233C</color>
+    <color name="md_surface_variant">#241F31</color>
+    <color name="md_on_surface">#EDE9F7</color>
+    <color name="md_on_surface_variant">#B4AEC9</color>
+    <color name="md_outline">#4A4360</color>
+    <color name="md_outline_variant">#2C2740</color>
+    <color name="md_background">#0D0B14</color>
+    <color name="md_surface_inverse">#EDE9F7</color>
+    <color name="md_on_surface_inverse">#1B1726</color>
+
+    <color name="md_error">#FFB4AB</color>
+    <color name="md_on_error">#690005</color>
+    <color name="md_error_container">#8C1D18</color>
+    <color name="md_on_error_container">#FFDAD6</color>
+
+    <color name="priority_none">#9E99B4</color>
+    <color name="priority_low">#4ADE80</color>
+    <color name="priority_medium">#60A5FA</color>
+    <color name="priority_high">#FBBF24</color>
+    <color name="priority_urgent">#F87171</color>
+
+    <color name="priority_none_container">#252135</color>
+    <color name="priority_low_container">#12301F</color>
+    <color name="priority_medium_container">#152539</color>
+    <color name="priority_high_container">#39290F</color>
+    <color name="priority_urgent_container">#3A1B1B</color>
+
+    <color name="status_ok">#4ADE80</color>
+    <color name="status_warn">#FBBF24</color>
+    <color name="status_overdue">#F87171</color>
+    <color name="status_done">#4ADE80</color>
+    <color name="status_info">#60A5FA</color>
+
+    <color name="chart_track">#2C2740</color>
+    <color name="chart_bar">#B7A6FF</color>
+    <color name="heat_empty">#241F31</color>
+    <color name="heat_low">#463A78</color>
+    <color name="heat_mid">#6E56C9</color>
+    <color name="heat_high">#B7A6FF</color>
+    <color name="scrim_overlay">#66000000</color>
+    <color name="ripple_primary">#55B7A6FF</color>
+</resources>
