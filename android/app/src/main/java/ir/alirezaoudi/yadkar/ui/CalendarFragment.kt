@@ -132,8 +132,16 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
         renderAgenda()
     }
 
+    /**
+     * Day-name row and grid share one explicit RTL direction so Saturday is always the right-most
+     * column, whatever the resolved layout direction of the Activity is. The grid would otherwise
+     * follow the locale of the device, which is LTR on an English phone even though the whole UI
+     * is Persian.
+     */
     private fun buildWeekHeader() {
         weekHeader.removeAllViews()
+        weekHeader.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        grid.layoutDirection = View.LAYOUT_DIRECTION_RTL
         val ctx = requireContext()
         Jalali.WEEKDAYS_FA.forEach { name ->
             val tv = TextView(ctx).apply {

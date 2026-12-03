@@ -6,30 +6,22 @@
     android:layout_height="match_parent"
     android:background="?android:attr/colorBackground">
 
-    <TextView
-        android:id="@+id/monthLabel"
-        style="@style/TextAppearance.Yadkar.Display"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/screen_padding"
-        android:layout_marginTop="@dimen/space_4"
-        android:includeFontPadding="false"
-        android:textColor="?attr/colorOnSurface"
-        app:layout_constraintEnd_toStartOf="@id/btnPrev"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        tools:text="آذر ۱۴۰۵" />
-
+    <!-- Header, RTL-safe. Title owns the start (right) edge and is clamped by the month arrows
+         and the "today" pill, all pinned to the end (left) edge. Read right-to-left the group is
+         prev, pill, next: in RTL time runs right to left, so "previous month" points right and
+         sits nearer the title, while "next month" points left. Both chevrons are explicit,
+         non-mirrored drawables so they cannot flip again inside an RTL layout. -->
     <ImageView
-        android:id="@+id/btnPrev"
+        android:id="@+id/btnNext"
         android:layout_width="@dimen/touch_target"
         android:layout_height="@dimen/touch_target"
         android:layout_marginTop="@dimen/space_2"
+        android:layout_marginEnd="@dimen/space_1"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/cd_prev_month"
+        android:contentDescription="@string/cd_next_month"
         android:padding="12dp"
-        android:src="@drawable/ic_chevron"
-        app:layout_constraintEnd_toStartOf="@id/calMode"
+        android:src="@drawable/ic_chevron_left"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
     <TextView
@@ -38,10 +30,11 @@
         android:layout_width="wrap_content"
         android:layout_height="36dp"
         android:layout_marginTop="14dp"
-        android:layout_marginEnd="@dimen/space_2"
         android:background="@drawable/bg_pill"
         android:backgroundTint="?attr/colorPrimaryContainer"
         android:gravity="center"
+        android:includeFontPadding="false"
+        android:maxLines="1"
         android:paddingStart="@dimen/space_3"
         android:paddingEnd="@dimen/space_3"
         android:text="@string/cal_today"
@@ -50,22 +43,43 @@
         app:layout_constraintTop_toTopOf="parent" />
 
     <ImageView
-        android:id="@+id/btnNext"
+        android:id="@+id/btnPrev"
         android:layout_width="@dimen/touch_target"
         android:layout_height="@dimen/touch_target"
         android:layout_marginTop="@dimen/space_2"
-        android:layout_marginEnd="@dimen/space_2"
+        android:layout_marginEnd="@dimen/space_1"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/cd_next_month"
+        android:contentDescription="@string/cd_prev_month"
         android:padding="12dp"
-        android:src="@drawable/ic_chevron"
-        app:layout_constraintEnd_toEndOf="parent"
+        android:src="@drawable/ic_chevron_right"
+        app:layout_constraintEnd_toStartOf="@id/calMode"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <TextView
+        android:id="@+id/monthLabel"
+        style="@style/TextAppearance.Yadkar.Display"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/screen_padding"
+        android:layout_marginTop="@dimen/space_4"
+        android:layout_marginEnd="@dimen/space_2"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="?attr/colorOnSurface"
+        app:layout_constraintEnd_toStartOf="@id/btnPrev"
+        app:layout_constraintHorizontal_bias="0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="آذر ۱۴۰۵" />
+
+    <!-- Day names sit at the start of the row too: Saturday must be the right-most column in
+         RTL, so the row is laid out start-first and GridLayout is forced to RTL below. -->
     <LinearLayout
         android:id="@+id/weekHeader"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layoutDirection="rtl"
         android:layout_marginStart="@dimen/space_3"
         android:layout_marginTop="@dimen/space_4"
         android:layout_marginEnd="@dimen/space_3"
@@ -79,6 +93,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/space_3"
+        android:layoutDirection="rtl"
         android:layout_marginTop="@dimen/space_1"
         android:layout_marginEnd="@dimen/space_3"
         android:columnCount="7"

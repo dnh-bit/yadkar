@@ -66,6 +66,8 @@ object ScreenFillerScreens {
 
         val weekHeader = root.findViewById<LinearLayout>(R.id.weekHeader)
         weekHeader.removeAllViews()
+        // Mirror CalendarFragment: the harness must render RTL even if the host config drifts.
+        weekHeader.layoutDirection = View.LAYOUT_DIRECTION_RTL
         Jalali.WEEKDAYS_FA.forEach { name ->
             weekHeader.addView(
                 TextView(ctx).apply {
@@ -80,6 +82,7 @@ object ScreenFillerScreens {
 
         val grid = root.findViewById<GridLayout>(R.id.grid)
         grid.removeAllViews()
+        grid.layoutDirection = View.LAYOUT_DIRECTION_RTL
         for (i in 0 until weekdayIndex(firstJdn)) {
             grid.addView(
                 View(ctx).apply {
