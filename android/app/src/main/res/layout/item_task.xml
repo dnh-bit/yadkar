@@ -113,6 +113,15 @@
                 tools:text="امروز" />
 
             <com.google.android.material.chip.Chip
+                android:id="@+id/tv_pinned"
+                style="@style/Widget.Yadkar.Chip.Meta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                tools:text="سنجاق"
+                tools:visibility="visible" />
+
+            <com.google.android.material.chip.Chip
                 android:id="@+id/tv_time"
                 style="@style/Widget.Yadkar.Chip.Meta"
                 android:layout_width="wrap_content"

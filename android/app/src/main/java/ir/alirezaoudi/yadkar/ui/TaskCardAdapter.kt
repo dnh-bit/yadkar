@@ -49,6 +49,7 @@ class TaskCardAdapter(
         private val title: TextView = itemView.findViewById(R.id.tv_title)
         private val notes: TextView = itemView.findViewById(R.id.tv_notes)
         private val dueChip: Chip = itemView.findViewById(R.id.tv_jalali_date)
+        private val pinnedChip: Chip = itemView.findViewById(R.id.tv_pinned)
         private val timeChip: Chip = itemView.findViewById(R.id.tv_time)
         private val priorityChip: Chip = itemView.findViewById(R.id.tv_priority)
         private val projectChip: Chip = itemView.findViewById(R.id.tv_category)
@@ -95,6 +96,18 @@ class TaskCardAdapter(
                 dueChip.text = dueLabel
                 val (bg, fg) = Format.dueTint(ctx, t, now)
                 Format.applyChip(dueChip, bg, fg)
+            }
+
+            if (t.pinned) {
+                pinnedChip.visibility = View.VISIBLE
+                pinnedChip.text = ctx.getString(R.string.pinned_label)
+                Format.applyChip(
+                    pinnedChip,
+                    ContextCompat.getColor(ctx, R.color.md_primary_container),
+                    ContextCompat.getColor(ctx, R.color.md_primary)
+                )
+            } else {
+                pinnedChip.visibility = View.GONE
             }
 
             if (t.hasTime && t.dueMillis != null) {

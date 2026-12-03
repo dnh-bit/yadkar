@@ -335,7 +335,11 @@ class TasksFragment : Fragment(R.layout.fragment_tasks) {
     }
 
     private fun togglePin(task: Task) {
+        if (!isAdded) return
         TaskActions.togglePinned(requireContext(), task)
+        val msg = if (task.pinned) R.string.task_unpinned else R.string.task_pinned
+        view?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        view?.let { root -> Snackbar.make(root, getString(msg), Snackbar.LENGTH_SHORT).show() }
         load()
     }
 

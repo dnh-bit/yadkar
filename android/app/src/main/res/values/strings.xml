@@ -232,4 +232,7 @@
     <string name="lists_add_project_hint">پروژه هنگام ذخیرهٔ کار ساخته می‌شود</string>
     <string name="lists_add_tag_hint">برچسب هنگام ذخیرهٔ کار ساخته می‌شود</string>
     <string name="stats_empty_title">هنوز آماری نیست</string>
+    <string name="pinned_label">سنجاق‌شده</string>
+    <string name="task_pinned">سنجاق شد</string>
+    <string name="task_unpinned">از سنجاق خارج شد</string>
 </resources>
