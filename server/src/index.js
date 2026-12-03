@@ -48,9 +48,12 @@ export function buildServer(opts = {}) {
   // Bootstrap: first-run self-host. In production guard with YADKAR_ADMIN_TOKEN.
   app.post('/v1/bootstrap', async (req, reply) => {
     const admin = process.env.YADKAR_ADMIN_TOKEN;
-    if (admin) {
-      const got = req.headers['x-admin-token'];
-      if (got !== admin) return reply.code(401).send({ error: 'unauthorized' });
+    if (admin && req.headers['x-admin-token'] !== admin) {
+      // First-run exception: while no user exists yet, the owner can register
+      // their first device from the app without the admin token. Once the first
+      // user exists, bootstrap closes and requires the admin token.
+      const { c } = db.prepare('SELECT COUNT(*) AS c FROM users').get();
+      if (c > 0) return reply.code(401).send({ error: 'unauthorized' });
     }
     const body = req.body || {};
     const userId = body.user_id || crypto.randomUUID();
