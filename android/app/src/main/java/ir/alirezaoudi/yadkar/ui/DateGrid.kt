@@ -1,6 +1,5 @@
 package ir.alirezaoudi.yadkar.ui
 
-import android.content.Context
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -60,7 +59,7 @@ object DateGrid {
                 text = label
                 gravity = Gravity.CENTER
                 includeFontPadding = false
-                setTextColor(attrColor(ctx, R.attr.colorOnSurfaceVariant))
+                setTextColor(ContextCompat.getColor(ctx, R.color.md_on_surface_variant))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
@@ -113,26 +112,20 @@ object DateGrid {
             when {
                 selectedJdn != null && thisJdn == selectedJdn -> {
                     number.setBackgroundResource(R.drawable.bg_day_selected)
-                    number.setTextColor(attrColor(ctx, R.attr.colorOnPrimary))
+                    number.setTextColor(ContextCompat.getColor(ctx, R.color.md_on_primary))
                 }
                 thisJdn == todayJdn -> {
                     number.setBackgroundResource(R.drawable.bg_day_today)
-                    number.setTextColor(attrColor(ctx, R.attr.colorPrimary))
+                    number.setTextColor(ContextCompat.getColor(ctx, R.color.md_primary))
                 }
                 else -> {
                     number.background = null
-                    number.setTextColor(attrColor(ctx, R.attr.colorOnSurface))
+                    number.setTextColor(ContextCompat.getColor(ctx, R.color.md_on_surface))
                 }
             }
             cell.isClickable = true
             cell.setOnClickListener { onPick(thisJdn) }
             grid.addView(cell, params(row, column))
         }
-    }
-
-    private fun attrColor(ctx: Context, attr: Int): Int {
-        val tv = TypedValue()
-        ctx.theme.resolveAttribute(attr, tv, true)
-        return if (tv.resourceId != 0) ContextCompat.getColor(ctx, tv.resourceId) else tv.data
     }
 }
