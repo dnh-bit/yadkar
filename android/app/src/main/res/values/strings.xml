@@ -219,4 +219,9 @@
     <string name="stats_total">کل کارها</string>
     <string name="stats_day_unit">روز</string>
     <string name="stats_subtitle">%1$d کار · بهترین زنجیره %2$d روز</string>
+    <string name="settings_subtitle">یادآوری‌ها، داده‌ها و حساب ایجنت</string>
+    <string name="settings_section_lists">فهرست‌ها</string>
+    <string name="settings_section_agent">ایجنت</string>
+    <string name="settings_version">نسخهٔ %1$s</string>
+    <string name="close">بستن</string>
 </resources>
