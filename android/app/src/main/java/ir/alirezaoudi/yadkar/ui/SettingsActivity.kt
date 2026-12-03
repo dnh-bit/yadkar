@@ -77,7 +77,7 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_settings)
 
         findViewById<TextView>(R.id.tvVersion).text =
-            getString(R.string.settings_version, appVersion())
+            getString(R.string.settings_version, Format.fa(appVersion()))
 
         val reminders = findViewById<LinearLayout>(R.id.groupReminders)
         row(reminders, R.drawable.ic_bell, R.string.reminder_health, R.string.settings_health_desc) {
