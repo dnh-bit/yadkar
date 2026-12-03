@@ -39,13 +39,16 @@
         android:layout_width="wrap_content"
         android:layout_height="36dp"
         android:layout_marginTop="14dp"
+        android:layout_marginEnd="@dimen/space_2"
         android:background="@drawable/bg_pill"
         android:backgroundTint="?attr/colorPrimaryContainer"
         android:gravity="center"
         android:paddingStart="@dimen/space_3"
         android:paddingEnd="@dimen/space_3"
         android:text="@string/cal_today"
-        android:textColor="?attr/colorOnPrimaryContainer" />
+        android:textColor="?attr/colorOnPrimaryContainer"
+        app:layout_constraintEnd_toStartOf="@id/btnNext"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <ImageView
         android:id="@+id/btnNext"
