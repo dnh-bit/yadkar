@@ -302,6 +302,7 @@
         </GridLayout>
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/weeklyCard"
             style="@style/Widget.Yadkar.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -330,6 +331,7 @@
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/heatmapCard"
             style="@style/Widget.Yadkar.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

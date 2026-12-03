@@ -27,6 +27,8 @@ class StatsFragment : Fragment() {
     private lateinit var statStreak: TextView
     private lateinit var subtitle: TextView
     private lateinit var emptyBlock: android.view.View
+    private lateinit var weeklyCard: View
+    private lateinit var heatmapCard: View
     private lateinit var bars: BarChartView
     private lateinit var heatmap: HeatmapView
 
@@ -42,6 +44,8 @@ class StatsFragment : Fragment() {
         statStreak = v.findViewById(R.id.statStreak)
         subtitle = v.findViewById(R.id.statsSubtitle)
         emptyBlock = v.findViewById(R.id.statsEmpty)
+        weeklyCard = v.findViewById(R.id.weeklyCard)
+        heatmapCard = v.findViewById(R.id.heatmapCard)
         bars = v.findViewById(R.id.weeklyBars)
         heatmap = v.findViewById(R.id.heatmap)
         reload()
@@ -56,16 +60,23 @@ class StatsFragment : Fragment() {
             db.close()
         }
         val s = Stats.summary(tasks)
+        // With no tasks at all every figure is zero, and a lone "۰" reads like a stray dot;
+        // show a dash instead and hide the charts, which would be empty tracks.
+        val empty = s.total == 0
+        fun count(value: Int): String = if (empty) "—" else Format.fa(value)
 
-        statPct.text = Format.fa("${s.completionRate}٪")
-        statAll.text = Format.fa(s.total)
-        statDone.text = Format.fa(s.done)
-        statOverdue.text = Format.fa(s.overdue)
-        statToday.text = Format.fa(s.today)
-        statStreak.text = Format.fa("${s.currentStreak} ${getString(R.string.stats_day_unit)}")
+        statPct.text = if (empty) "—" else Format.fa("${s.completionRate}٪")
+        statAll.text = count(s.total)
+        statDone.text = count(s.done)
+        statOverdue.text = count(s.overdue)
+        statToday.text = count(s.today)
+        statStreak.text =
+            if (empty) "—" else Format.fa("${s.currentStreak} ${getString(R.string.stats_day_unit)}")
 
         subtitle.text = Format.fa(getString(R.string.stats_subtitle, s.total, s.bestStreak))
-        emptyBlock.visibility = if (s.total == 0) View.VISIBLE else View.GONE
+        emptyBlock.visibility = if (empty) View.VISIBLE else View.GONE
+        weeklyCard.visibility = if (empty) View.GONE else View.VISIBLE
+        heatmapCard.visibility = if (empty) View.GONE else View.VISIBLE
 
         renderWeekly(tasks)
         renderHeatmap(tasks)

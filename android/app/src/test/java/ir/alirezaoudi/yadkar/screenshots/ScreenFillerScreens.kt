@@ -164,17 +164,25 @@ object ScreenFillerScreens {
         val ctx = root.context
         val s = Stats.summary(tasks, now)
 
-        root.findViewById<TextView>(R.id.statPct).text = Format.fa("${s.completionRate}٪")
-        root.findViewById<TextView>(R.id.statAll).text = Format.fa(s.total)
-        root.findViewById<TextView>(R.id.statDone).text = Format.fa(s.done)
-        root.findViewById<TextView>(R.id.statOverdue).text = Format.fa(s.overdue)
-        root.findViewById<TextView>(R.id.statToday).text = Format.fa(s.today)
+        val empty = s.total == 0
+        fun count(value: Int): String = if (empty) "—" else Format.fa(value)
+
+        root.findViewById<TextView>(R.id.statPct).text =
+            if (empty) "—" else Format.fa("${s.completionRate}٪")
+        root.findViewById<TextView>(R.id.statAll).text = count(s.total)
+        root.findViewById<TextView>(R.id.statDone).text = count(s.done)
+        root.findViewById<TextView>(R.id.statOverdue).text = count(s.overdue)
+        root.findViewById<TextView>(R.id.statToday).text = count(s.today)
         root.findViewById<TextView>(R.id.statStreak).text =
-            Format.fa("${s.currentStreak} ${ctx.getString(R.string.stats_day_unit)}")
+            if (empty) "—" else Format.fa("${s.currentStreak} ${ctx.getString(R.string.stats_day_unit)}")
         root.findViewById<TextView>(R.id.statsSubtitle).text =
             Format.fa(ctx.getString(R.string.stats_subtitle, s.total, s.bestStreak))
         root.findViewById<View>(R.id.statsEmpty).visibility =
-            if (s.total == 0) View.VISIBLE else View.GONE
+            if (empty) View.VISIBLE else View.GONE
+        root.findViewById<View>(R.id.weeklyCard).visibility =
+            if (empty) View.GONE else View.VISIBLE
+        root.findViewById<View>(R.id.heatmapCard).visibility =
+            if (empty) View.GONE else View.VISIBLE
 
         val weekly = Stats.weeklyBars(tasks, weeks = 7, nowMillis = now)
         root.findViewById<BarChartView>(R.id.weeklyBars).submit(
