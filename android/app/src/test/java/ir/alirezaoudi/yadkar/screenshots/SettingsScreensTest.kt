@@ -44,7 +44,7 @@ class SettingsScreensTest : ScreenshotTestBase() {
         }
     }
 
-    /** Key present: masked state, secondary show/copy, new key, and the red revoke link. */
+    /** Key present, still masked: show/copy as secondary, new key, and the red revoke link. */
     @Test
     fun agent_dialog_registered_light() {
         assumeEnabled()
@@ -52,6 +52,19 @@ class SettingsScreensTest : ScreenshotTestBase() {
             ScreenFillerScreens.agentDialog(
                 inflate<View>(R.layout.dialog_agent_api, matchHeight = false),
                 hasKey = true,
+            )
+        }
+    }
+
+    /** Straight after creation: the raw key once, its copy button and the safe-keeping warning. */
+    @Test
+    fun agent_dialog_new_key_light() {
+        assumeEnabled()
+        shotFull("agent_dialog_new_key_light") {
+            ScreenFillerScreens.agentDialog(
+                inflate<View>(R.layout.dialog_agent_api, matchHeight = false),
+                hasKey = true,
+                freshKey = true,
             )
         }
     }

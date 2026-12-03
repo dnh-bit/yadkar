@@ -241,17 +241,16 @@ object ScreenFillerScreens {
      * after one was created. Mirrors the visibility rules in `SettingsActivity.showAgentApiDialog`
      * and puts the body on the same dimmed backdrop the real dialog uses.
      */
-    fun agentDialog(root: View, hasKey: Boolean): View {
+    fun agentDialog(root: View, hasKey: Boolean, freshKey: Boolean = false): View {
         val ctx = root.context
         root.findViewById<TextView>(R.id.tvAgentStatus).text =
             ctx.getString(R.string.agent_status) + ": " +
             ctx.getString(if (hasKey) R.string.agent_registered else R.string.agent_not_registered)
-        root.findViewById<TextView>(R.id.tvAgentKey).text =
-            if (hasKey) {
-                ctx.getString(R.string.agent_key_label) + ": ydk_live_9f8a••••••••"
-            } else {
-                ctx.getString(R.string.agent_no_key)
-            }
+        root.findViewById<TextView>(R.id.tvAgentKey).text = when {
+            !hasKey -> ctx.getString(R.string.agent_no_key)
+            freshKey -> ctx.getString(R.string.agent_key_label) + ": ydk_live_9f8a7b6c5d4e3f2a1b0c"
+            else -> ctx.getString(R.string.agent_key_label) + ": ydk_live_9f8a••••••••"
+        }
         root.findViewById<TextView>(R.id.etAgentServerUrl)
             .setText(ctx.getString(R.string.agent_default_server_url))
 
@@ -264,9 +263,10 @@ object ScreenFillerScreens {
         root.findViewById<View>(R.id.btnAgentRevoke).visibility =
             if (hasKey) View.VISIBLE else View.GONE
         root.findViewById<View>(R.id.groupFreshKey).visibility =
-            if (hasKey) View.VISIBLE else View.GONE
+            if (freshKey) View.VISIBLE else View.GONE
         root.findViewById<TextView>(R.id.tvFreshKey).text = "ydk_live_9f8a7b6c5d4e3f2a1b0c"
-        root.findViewById<TextView>(R.id.btnAgentShow).setText(R.string.agent_hide)
+        root.findViewById<TextView>(R.id.btnAgentShow)
+            .setText(if (freshKey) R.string.agent_hide else R.string.agent_show)
 
         val card = com.google.android.material.card.MaterialCardView(ctx).apply {
             radius = dp(ctx, 28).toFloat()
