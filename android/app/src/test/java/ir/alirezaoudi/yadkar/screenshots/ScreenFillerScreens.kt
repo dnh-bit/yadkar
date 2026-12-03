@@ -356,9 +356,8 @@ object ScreenFillerScreens {
             ctx.getString(R.string.priority_high),
             ctx.getString(R.string.priority_urgent),
         )
-        // LayoutLib draws no selected item for a match_parent item layout, so the shot uses the
-        // framework's wrap_content spinner item; the app keeps its own R.layout.item_dropdown.
-        priority.adapter = android.widget.ArrayAdapter(ctx, android.R.layout.simple_spinner_item, labels)
+        priority.adapter =
+            android.widget.ArrayAdapter(ctx, R.layout.item_dropdown_selected, labels)
         priority.setSelection(task?.priority?.rank ?: 2, false)
     }
 

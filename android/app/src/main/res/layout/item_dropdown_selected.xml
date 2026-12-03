@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Selected-value view for a Spinner. It must fill the spinner's own height instead of
+     carrying a 48dp minHeight like the dropdown row, otherwise the row is taller than the
+     spinner and the label gets clipped at the bottom edge. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/text1"
+    style="@style/TextAppearance.Yadkar.Body"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical|start"
+    android:includeFontPadding="false"
+    android:paddingStart="@dimen/space_3"
+    android:paddingEnd="@dimen/space_3"
+    android:singleLine="true"
+    android:textColor="?attr/colorOnSurface"
+    tools:text="متوسط" />

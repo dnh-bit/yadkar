@@ -77,7 +77,10 @@ class EditTaskSheet : BottomSheetDialogFragment() {
         remindBtn.text = getString(R.string.reminder_none)
 
         val priorities = listOf("بدون اولویت", "کم", "متوسط", "زیاد", "فوری")
-        prioSpin.adapter = ArrayAdapter(requireContext(), R.layout.item_dropdown, priorities)
+        // The closed spinner needs a view that fits inside 48dp; the dropdown itself keeps the
+        // taller touch-target row.
+        prioSpin.adapter = ArrayAdapter(requireContext(), R.layout.item_dropdown_selected, priorities)
+        prioSpin.setDropDownViewResource(R.layout.item_dropdown)
 
         val projects = (db.allProjects() + listOf("Inbox", "کار", "شخصی", "مطالعه")).distinct()
         projectIn.setAdapter(ArrayAdapter(requireContext(), R.layout.item_dropdown, projects))
