@@ -31,7 +31,7 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/settings"
         android:padding="12dp"
-        android:src="@drawable/ic_clock"
+        android:src="@drawable/ic_settings"
         android:visibility="gone"
         app:layout_constraintEnd_toStartOf="@id/btn_sort"
         app:layout_constraintTop_toTopOf="parent" />

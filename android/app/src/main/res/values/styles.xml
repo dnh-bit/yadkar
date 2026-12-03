@@ -51,10 +51,12 @@
     <style name="TextAppearance.Yadkar.Body" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:textSize">14sp</item>
         <item name="android:letterSpacing">0</item>
+        <item name="android:lineSpacingMultiplier">1.35</item>
     </style>
     <style name="TextAppearance.Yadkar.BodySmall" parent="TextAppearance.Material3.BodySmall">
         <item name="android:textSize">12sp</item>
         <item name="android:letterSpacing">0</item>
+        <item name="android:lineSpacingMultiplier">1.3</item>
     </style>
     <style name="TextAppearance.Yadkar.Label" parent="TextAppearance.Material3.LabelMedium">
         <item name="android:textSize">12sp</item>
