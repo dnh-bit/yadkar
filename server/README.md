@@ -14,13 +14,14 @@ Env:
 - `PORT` default 8787
 - `HOST` default 127.0.0.1
 - `YADKAR_DB` sqlite path
-- `YADKAR_ADMIN_TOKEN` optional; if set, `/v1/bootstrap` requires `x-admin-token`.
+- Registration (`/v1/bootstrap`) is open (public app) with a per-IP rate limit
+  (`YADKAR_BOOTSTRAP_MAX` per `YADKAR_BOOTSTRAP_WINDOW_MS`, default 10/hour).
 
 ## API (v1)
 
 Auth: `Authorization: Bearer <api_key>`
 
-- `POST /v1/bootstrap` — create user/device/api key (guard with `YADKAR_ADMIN_TOKEN` in prod)
+- `POST /v1/bootstrap` — public registration: create user/device/api key (per-IP rate-limited)
 - `GET /v1/me`
 - `GET /v1/tasks?since=<ms>&include_deleted=true`
 - `POST /v1/sync/push` body `{ tasks: [...] }`
@@ -35,6 +36,6 @@ Sync model: offline-first, last-write-wins by `updatedAt`, tombstones via `delet
 ## Security notes
 
 - Keep behind Caddy/TLS.
-- Set `YADKAR_ADMIN_TOKEN`.
+- Registration is open by design; per-user API keys isolate data, and bootstrap is rate-limited per IP.
 - API keys are stored as SHA-256 hashes; raw key shown once.
 - SQLite WAL; backup the db file regularly.

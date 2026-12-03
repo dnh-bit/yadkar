@@ -37,6 +37,12 @@ export function buildServer(opts = {}) {
     max: Number(opts.rateMax || process.env.YADKAR_RATE_MAX || 180),
   });
 
+  // Public registration gets its own stricter per-IP limiter (mass-signup guard).
+  const bootstrapRateLimit = createRateLimiter({
+    windowMs: Number(process.env.YADKAR_BOOTSTRAP_WINDOW_MS || 3_600_000),
+    max: Number(process.env.YADKAR_BOOTSTRAP_MAX || 10),
+  });
+
   app.get('/healthz', async () => ({ ok: true }));
 
   app.get('/v1/openapi.json', async (_req, reply) => {
@@ -45,16 +51,12 @@ export function buildServer(opts = {}) {
     reply.type('application/json').send(spec);
   });
 
-  // Bootstrap: first-run self-host. In production guard with YADKAR_ADMIN_TOKEN.
-  app.post('/v1/bootstrap', async (req, reply) => {
-    const admin = process.env.YADKAR_ADMIN_TOKEN;
-    if (admin && req.headers['x-admin-token'] !== admin) {
-      // First-run exception: while no user exists yet, the owner can register
-      // their first device from the app without the admin token. Once the first
-      // user exists, bootstrap closes and requires the admin token.
-      const { c } = db.prepare('SELECT COUNT(*) AS c FROM users').get();
-      if (c > 0) return reply.code(401).send({ error: 'unauthorized' });
-    }
+  // Bootstrap: public registration for the publicly distributed app. Anyone
+  // can create their own account (user + device + API key); data is isolated
+  // per user and every other route requires that user's key. No admin token
+  // or password: registration is open by design, guarded only by the per-IP
+  // bootstrap rate limit above.
+  app.post('/v1/bootstrap', { preHandler: bootstrapRateLimit }, async (req, reply) => {
     const body = req.body || {};
     const userId = body.user_id || crypto.randomUUID();
     const deviceId = body.device_id || crypto.randomUUID();
