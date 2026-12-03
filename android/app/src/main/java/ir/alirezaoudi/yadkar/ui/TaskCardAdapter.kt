@@ -3,6 +3,7 @@ package ir.alirezaoudi.yadkar.ui
 import android.content.res.ColorStateList
 import android.graphics.Paint
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
@@ -59,6 +60,9 @@ class TaskCardAdapter(
         fun bind(t: Task) {
             val ctx = itemView.context
             val now = System.currentTimeMillis()
+            // Recycled views may come back mid-press; make sure nothing stays shrunken.
+            itemView.scaleX = 1f
+            itemView.scaleY = 1f
 
             bar.backgroundTintList = ColorStateList.valueOf(Format.priorityColor(ctx, t.priority))
 
@@ -157,6 +161,17 @@ class TaskCardAdapter(
             bell.visibility = if (t.remindMillis != null && !t.done) View.VISIBLE else View.GONE
 
             itemView.setOnClickListener { listener.onOpen(t) }
+            // Press feedback: the card dips slightly under the finger. Cheap, and it makes
+            // tapping a row feel like the material surface it looks like.
+            itemView.setOnTouchListener { v, e ->
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN ->
+                        v.animate().scaleX(0.985f).scaleY(0.985f).setDuration(90).start()
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+                }
+                false
+            }
             if (showPinHint) {
                 itemView.setOnLongClickListener {
                     listener.onPin(t)
