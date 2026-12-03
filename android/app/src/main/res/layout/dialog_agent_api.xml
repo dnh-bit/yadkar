@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    «اتصال ایجنت (API)» dialog body.
+
+    Read top to bottom: what this section is, where the server lives, what the current key state
+    is, and only then the actions that are valid for that state. The five identical purple buttons
+    the old dialog stacked are gone; SettingsActivity shows one of two action sets and keeps the
+    destructive one as a red text button.
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/space_5"
+        android:paddingTop="@dimen/space_3"
+        android:paddingEnd="@dimen/space_5"
+        android:paddingBottom="@dimen/space_1">
+
+        <!-- 1. What this is -->
+        <TextView
+            android:id="@+id/tvAgentIntro"
+            style="@style/TextAppearance.Yadkar.BodySmall"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:lineSpacingMultiplier="1.3"
+            android:text="@string/agent_intro"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <!-- 2. Server address, editable, pre-filled from agent_default_server_url -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/layoutAgentUrl"
+            style="@style/Widget.Yadkar.TextInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:hint="@string/agent_server_url">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etAgentServerUrl"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/agent_server_url_hint"
+                android:inputType="textUri"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- 3. Current state -->
+        <TextView
+            android:id="@+id/tvAgentStatus"
+            style="@style/TextAppearance.Yadkar.Label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:id="@+id/tvAgentKey"
+            style="@style/TextAppearance.Yadkar.BodySmall"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textIsSelectable="true"
+            tools:text="کلید: ydk_ab12••••••••" />
+
+        <!-- 4. Fresh key, shown exactly once -->
+        <LinearLayout
+            android:id="@+id/groupFreshKey"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_3"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvFreshKey"
+                style="@style/TextAppearance.Yadkar.BodySmall"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_row_field"
+                android:padding="@dimen/space_2"
+                android:textColor="?attr/colorOnSurface"
+                android:textIsSelectable="true"
+                tools:text="ydk_live_9f8a7b6c5d4e3f2a1b0c" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFreshCopy"
+                style="@style/Widget.Yadkar.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:text="@string/agent_copy" />
+
+            <TextView
+                android:id="@+id/tvFreshWarning"
+                style="@style/TextAppearance.Yadkar.BodySmall"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:lineSpacingMultiplier="1.2"
+                android:text="@string/agent_key_warning"
+                android:textColor="@color/md_error" />
+        </LinearLayout>
+
+        <!-- 5. State-driven actions -->
+        <LinearLayout
+            android:id="@+id/groupActions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_3"
+            android:orientation="vertical">
+
+            <!-- No key yet: the only action available -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAgentRegister"
+                style="@style/Widget.Yadkar.Button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/agent_register" />
+
+            <!-- Key present: secondary actions, never all filled -->
+            <LinearLayout
+                android:id="@+id/rowKeyActions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAgentShow"
+                    style="@style/Widget.Yadkar.Button.Outlined"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/agent_show" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAgentCopy"
+                    style="@style/Widget.Yadkar.Button.Outlined"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_2"
+                    android:layout_weight="1"
+                    android:text="@string/agent_copy" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAgentNewKey"
+                style="@style/Widget.Yadkar.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:text="@string/agent_new_key"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAgentRevoke"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start"
+                android:layout_marginTop="@dimen/space_1"
+                android:text="@string/agent_revoke"
+                android:textColor="@color/md_error"
+                android:visibility="gone"
+                app:icon="@null" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

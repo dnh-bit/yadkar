@@ -21,6 +21,41 @@ class SettingsScreensTest : ScreenshotTestBase() {
         }
     }
 
+    /** No key on the device: one primary action, nothing else. */
+    @Test
+    fun agent_dialog_light() {
+        assumeEnabled()
+        shotFull("agent_dialog_light") {
+            ScreenFillerScreens.agentDialog(
+                inflate<View>(R.layout.dialog_agent_api, matchHeight = false),
+                hasKey = false,
+            )
+        }
+    }
+
+    @Test
+    fun agent_dialog_dark() {
+        assumeEnabled()
+        shotFullDark("agent_dialog_dark") {
+            ScreenFillerScreens.agentDialog(
+                inflate<View>(R.layout.dialog_agent_api, matchHeight = false),
+                hasKey = false,
+            )
+        }
+    }
+
+    /** Key present: masked state, secondary show/copy, new key, and the red revoke link. */
+    @Test
+    fun agent_dialog_registered_light() {
+        assumeEnabled()
+        shotFull("agent_dialog_registered_light") {
+            ScreenFillerScreens.agentDialog(
+                inflate<View>(R.layout.dialog_agent_api, matchHeight = false),
+                hasKey = true,
+            )
+        }
+    }
+
     @Test
     fun reminder_health_light() {
         assumeEnabled()

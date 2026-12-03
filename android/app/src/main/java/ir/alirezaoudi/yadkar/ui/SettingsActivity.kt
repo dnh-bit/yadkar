@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.EditText
@@ -187,89 +186,91 @@ class SettingsActivity : AppCompatActivity() {
             .show()
     }
 
+    /**
+     * Connect-agent dialog.
+     *
+     * The old version stacked five identical purple buttons with no explanation, and the show,
+     * copy and revoke ones stayed enabled when the device had no key at all. The body now lives in
+     * `dialog_agent_api.xml`: one short explanation, an editable server field pre-filled from
+     * `agent_default_server_url`, the masked state, the fresh key once, and only the actions that
+     * are valid for the current state. Nothing here touches reminders or the database.
+     */
     private fun showAgentApiDialog() {
         val ctx = this
-        val dp = { v: Int -> (v * resources.displayMetrics.density).toInt() }
-        val cont = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(12), dp(20), dp(4))
-        }
+        val body = LayoutInflater.from(ctx).inflate(R.layout.dialog_agent_api, null)
 
-        val urlInput = EditText(ctx).apply {
-            hint = getString(R.string.agent_server_url_hint)
-            setText(AgentApi.serverUrl(ctx))
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-        }
-        cont.addView(TextView(ctx).apply { text = getString(R.string.agent_server_url) })
-        cont.addView(urlInput)
+        val urlInput = body.findViewById<EditText>(R.id.etAgentServerUrl)
+        val status = body.findViewById<TextView>(R.id.tvAgentStatus)
+        val keyView = body.findViewById<TextView>(R.id.tvAgentKey)
+        val freshGroup = body.findViewById<View>(R.id.groupFreshKey)
+        val freshKey = body.findViewById<TextView>(R.id.tvFreshKey)
+        val freshCopy = body.findViewById<View>(R.id.btnFreshCopy)
+        val register = body.findViewById<View>(R.id.btnAgentRegister)
+        val rowKeyActions = body.findViewById<View>(R.id.rowKeyActions)
+        val showBtn = body.findViewById<TextView>(R.id.btnAgentShow)
+        val copyBtn = body.findViewById<View>(R.id.btnAgentCopy)
+        val newKeyBtn = body.findViewById<View>(R.id.btnAgentNewKey)
+        val revokeBtn = body.findViewById<View>(R.id.btnAgentRevoke)
 
-        val status = TextView(ctx).apply { textSize = 13f; setPadding(0, dp(8), 0, dp(4)) }
-        val keyView = TextView(ctx).apply {
-            textSize = 12f
-            setPadding(0, dp(4), 0, dp(4))
-            setTextIsSelectable(true)
-        }
-        cont.addView(status)
-        cont.addView(keyView)
+        urlInput.setText(
+            AgentApi.serverUrl(ctx).ifBlank { getString(R.string.agent_default_server_url) },
+        )
 
         var revealed = false
-        fun refresh() {
-            val has = AgentApi.isRegistered(ctx)
-            status.text = getString(R.string.agent_status) + ": " +
-                if (has) getString(R.string.agent_registered) else getString(R.string.agent_not_registered)
-            val k = AgentApi.apiKey(ctx)
-            keyView.text = if (!has) getString(R.string.agent_no_key)
-            else getString(R.string.agent_key_label) + ": " +
-                if (revealed) k else (AgentApi.prefix(ctx).ifBlank { k.take(12) } + "••••••••")
-        }
-        refresh()
 
-        val actions = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(8), 0, 0)
+        fun copyToClipboard(value: String) {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("yadkar_api_key", value))
+            Toast.makeText(ctx, R.string.agent_copied, Toast.LENGTH_SHORT).show()
         }
-        fun addAction(label: Int, fn: () -> Unit) {
-            val b = com.google.android.material.button.MaterialButton(ctx).apply {
-                setText(label)
-                setOnClickListener { fn() }
+
+        fun refreshUi() {
+            val hasKey = AgentApi.isRegistered(ctx)
+            val key = AgentApi.apiKey(ctx)
+            status.text = getString(R.string.agent_status) + ": " +
+                getString(if (hasKey) R.string.agent_registered else R.string.agent_not_registered)
+            keyView.text = when {
+                !hasKey -> getString(R.string.agent_no_key)
+                revealed -> getString(R.string.agent_key_label) + ": " + key
+                else -> getString(R.string.agent_key_label) + ": " +
+                    (AgentApi.prefix(ctx).ifBlank { key.take(8) }) + "••••••••"
             }
-            actions.addView(b)
+            showBtn.setText(if (revealed) R.string.agent_hide else R.string.agent_show)
+
+            register.visibility = if (hasKey) View.GONE else View.VISIBLE
+            rowKeyActions.visibility = if (hasKey) View.VISIBLE else View.GONE
+            newKeyBtn.visibility = if (hasKey) View.VISIBLE else View.GONE
+            revokeBtn.visibility = if (hasKey) View.VISIBLE else View.GONE
         }
-        addAction(R.string.agent_show) { revealed = !revealed; refresh() }
-        addAction(R.string.agent_copy) {
-            val k = AgentApi.apiKey(ctx)
-            if (k.isBlank()) Toast.makeText(ctx, R.string.agent_no_key, Toast.LENGTH_SHORT).show()
-            else {
-                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cm.setPrimaryClip(ClipData.newPlainText("yadkar_api_key", k))
-                Toast.makeText(ctx, R.string.agent_copied, Toast.LENGTH_SHORT).show()
-            }
-        }
-        addAction(R.string.agent_register) {
-            val base = urlInput.text.toString().trim().trimEnd('/')
+
+        fun baseUrl() = urlInput.text.toString().trim().trimEnd('/')
+
+        fun registerKey(replaceExisting: Boolean) {
+            val base = baseUrl()
             if (base.isBlank()) {
                 Toast.makeText(ctx, R.string.agent_server_url_hint, Toast.LENGTH_SHORT).show()
-                return@addAction
+                return
             }
+            val oldKey = AgentApi.apiKey(ctx)
+            val oldId = AgentApi.keyId(ctx)
             AgentApi.setServerUrl(ctx, base)
             Toast.makeText(ctx, R.string.agent_registering, Toast.LENGTH_SHORT).show()
             thread {
-                runCatching { AgentApi.bootstrap(ctx, base) }
-                    .onSuccess { r ->
-                        AgentApi.saveKey(ctx, r)
+                runCatching {
+                    val fresh = AgentApi.bootstrap(ctx, base)
+                    if (replaceExisting && oldKey.isNotBlank() && oldId.isNotBlank()) {
+                        runCatching { AgentApi.revoke(ctx, base, oldKey, oldId) }
+                    }
+                    fresh
+                }
+                    .onSuccess { fresh ->
+                        AgentApi.saveKey(ctx, fresh)
                         runOnUiThread {
                             revealed = true
-                            refresh()
-                            MaterialAlertDialogBuilder(ctx)
-                                .setTitle(R.string.agent_key_created)
-                                .setMessage(r.apiKey)
-                                .setPositiveButton(R.string.agent_copy) { _, _ ->
-                                    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    cm.setPrimaryClip(ClipData.newPlainText("yadkar_api_key", r.apiKey))
-                                    Toast.makeText(ctx, R.string.agent_copied, Toast.LENGTH_SHORT).show()
-                                }
-                                .setNegativeButton(R.string.cancel, null)
-                                .show()
+                            freshKey.text = fresh.apiKey
+                            freshCopy.setOnClickListener { copyToClipboard(fresh.apiKey) }
+                            freshGroup.visibility = View.VISIBLE
+                            refreshUi()
                         }
                     }
                     .onFailure { e ->
@@ -277,84 +278,53 @@ class SettingsActivity : AppCompatActivity() {
                             Toast.makeText(
                                 ctx,
                                 getString(R.string.agent_error) + ": " + (e.message ?: ""),
-                                Toast.LENGTH_LONG
+                                Toast.LENGTH_LONG,
                             ).show()
                         }
                     }
             }
         }
-        addAction(R.string.agent_new_key) {
-            val base = urlInput.text.toString().trim().trimEnd('/')
-            val oldKey = AgentApi.apiKey(ctx)
-            val oldId = AgentApi.keyId(ctx)
-            if (base.isBlank()) {
-                Toast.makeText(ctx, R.string.agent_server_url_hint, Toast.LENGTH_SHORT).show()
-                return@addAction
-            }
-            Toast.makeText(ctx, R.string.agent_registering, Toast.LENGTH_SHORT).show()
-            thread {
-                runCatching {
-                    val r = AgentApi.bootstrap(ctx, base)
-                    if (oldKey.isNotBlank() && oldId.isNotBlank()) {
-                        runCatching { AgentApi.revoke(ctx, base, oldKey, oldId) }
-                    }
-                    r
-                }.onSuccess { r ->
-                    AgentApi.saveKey(ctx, r)
-                    runOnUiThread {
-                        revealed = true
-                        refresh()
-                        MaterialAlertDialogBuilder(ctx)
-                            .setTitle(R.string.agent_key_created)
-                            .setMessage(r.apiKey)
-                            .setPositiveButton(R.string.agent_copy) { _, _ ->
-                                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                cm.setPrimaryClip(ClipData.newPlainText("yadkar_api_key", r.apiKey))
-                                Toast.makeText(ctx, R.string.agent_copied, Toast.LENGTH_SHORT).show()
+
+        fun revoke() {
+            val base = baseUrl()
+            MaterialAlertDialogBuilder(ctx)
+                .setMessage(R.string.agent_revoke_confirm)
+                .setPositiveButton(R.string.agent_revoke) { _, _ ->
+                    thread {
+                        val ok = runCatching {
+                            AgentApi.revoke(ctx, base, AgentApi.apiKey(ctx), AgentApi.keyId(ctx))
+                        }.getOrDefault(false)
+                        runOnUiThread {
+                            if (ok) {
+                                AgentApi.clearKey(ctx)
+                                revealed = false
+                                freshGroup.visibility = View.GONE
+                                refreshUi()
+                                Toast.makeText(ctx, R.string.agent_revoked, Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(ctx, R.string.agent_error, Toast.LENGTH_LONG).show()
                             }
-                            .setNegativeButton(R.string.cancel, null)
-                            .show()
-                    }
-                }.onFailure { e ->
-                    runOnUiThread {
-                        Toast.makeText(
-                            ctx,
-                            getString(R.string.agent_error) + ": " + (e.message ?: ""),
-                            Toast.LENGTH_LONG
-                        ).show()
+                        }
                     }
                 }
-            }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
         }
-        addAction(R.string.agent_revoke) {
-            val base = urlInput.text.toString().trim().trimEnd('/')
-            val k = AgentApi.apiKey(ctx)
-            val id = AgentApi.keyId(ctx)
-            if (k.isBlank() || id.isBlank()) {
-                Toast.makeText(ctx, R.string.agent_no_key, Toast.LENGTH_SHORT).show()
-                return@addAction
-            }
-            thread {
-                val ok = runCatching { AgentApi.revoke(ctx, base, k, id) }.getOrDefault(false)
-                runOnUiThread {
-                    if (ok) {
-                        AgentApi.clearKey(ctx)
-                        refresh()
-                        Toast.makeText(ctx, R.string.agent_revoked, Toast.LENGTH_SHORT).show()
-                    } else {
-                        Toast.makeText(ctx, R.string.agent_error, Toast.LENGTH_LONG).show()
-                    }
-                }
-            }
-        }
-        cont.addView(actions)
+
+        register.setOnClickListener { registerKey(replaceExisting = false) }
+        newKeyBtn.setOnClickListener { registerKey(replaceExisting = true) }
+        showBtn.setOnClickListener { revealed = !revealed; refreshUi() }
+        copyBtn.setOnClickListener { copyToClipboard(AgentApi.apiKey(ctx)) }
+        revokeBtn.setOnClickListener { revoke() }
+
+        refreshUi()
 
         MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.agent_api)
-            .setView(cont)
+            .setView(body)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.save) { _, _ ->
-                AgentApi.setServerUrl(ctx, urlInput.text.toString())
+                AgentApi.setServerUrl(ctx, baseUrl())
                 Toast.makeText(ctx, R.string.agent_saved, Toast.LENGTH_SHORT).show()
             }
             .show()

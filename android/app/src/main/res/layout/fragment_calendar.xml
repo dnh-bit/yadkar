@@ -73,8 +73,11 @@
         app:layout_constraintTop_toTopOf="parent"
         tools:text="آذر ۱۴۰۵" />
 
-    <!-- Day names sit at the start of the row too: Saturday must be the right-most column in
-         RTL, so the row is laid out start-first and GridLayout is forced to RTL below. -->
+    <!-- Day names are a LinearLayout, which does mirror: with layoutDirection=rtl the first
+         child (شنبه) lands on the right. The day grid below does NOT get the same treatment
+         because GridLayout's column mapping is not reliably mirrored; instead it is pinned to ltr
+         and every cell is placed in an explicit physical column, computed from the weekday. That
+         keeps the Saturday column identical on every device and every layout direction. -->
     <LinearLayout
         android:id="@+id/weekHeader"
         android:layout_width="0dp"
@@ -93,10 +96,10 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/space_3"
-        android:layoutDirection="rtl"
         android:layout_marginTop="@dimen/space_1"
         android:layout_marginEnd="@dimen/space_3"
         android:columnCount="7"
+        android:layoutDirection="ltr"
         android:rowCount="7"
         android:useDefaultMargins="false"
         app:layout_constraintEnd_toEndOf="parent"

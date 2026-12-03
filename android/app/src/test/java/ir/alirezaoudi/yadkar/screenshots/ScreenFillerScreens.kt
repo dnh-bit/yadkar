@@ -82,18 +82,10 @@ object ScreenFillerScreens {
 
         val grid = root.findViewById<GridLayout>(R.id.grid)
         grid.removeAllViews()
-        grid.layoutDirection = View.LAYOUT_DIRECTION_RTL
-        for (i in 0 until weekdayIndex(firstJdn)) {
-            grid.addView(
-                View(ctx).apply {
-                    layoutParams = GridLayout.LayoutParams().apply {
-                        width = 0
-                        height = dp(ctx, 46)
-                        columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-                    }
-                },
-            )
-        }
+        // Mirrors CalendarFragment.buildGrid(): LTR grid, explicit physical columns, Saturday on
+        // the right. LayoutLib mirrors GridLayout columns unreliably, so nothing is left implicit.
+        grid.layoutDirection = View.LAYOUT_DIRECTION_LTR
+        val leading = weekdayIndex(firstJdn)
 
         for (day in 1..Jalali.monthLength(jy, jm)) {
             val jdn = firstJdn + (day - 1)
@@ -101,6 +93,15 @@ object ScreenFillerScreens {
             val number = cell.findViewById<TextView>(R.id.dayNumber)
             val dot = cell.findViewById<View>(R.id.dayDot)
             val key = gregorianKey(jdn)
+
+            val slot = leading + day - 1
+            cell.layoutParams = GridLayout.LayoutParams().apply {
+                width = 0
+                height = dp(ctx, 46)
+                rowSpec = GridLayout.spec(slot / 7, 1f)
+                columnSpec = GridLayout.spec(6 - (slot % 7), 1f)
+                setMargins(dp(ctx, 1), dp(ctx, 1), dp(ctx, 1), dp(ctx, 1))
+            }
 
             number.text = Format.fa(day)
             dot.visibility = if ((counts[key] ?: 0) > 0) View.VISIBLE else View.GONE
@@ -231,6 +232,73 @@ object ScreenFillerScreens {
         val agent = root.findViewById<LinearLayout>(R.id.groupAgent)
         row(root, agent, R.drawable.ic_key, R.string.agent_api, R.string.settings_agent_desc)
         return root
+    }
+
+    // ------------------------------------------------------------ agent dialog
+
+    /**
+     * The «اتصال ایجنت (API)» dialog body in the two states that matter: before a key exists and
+     * after one was created. Mirrors the visibility rules in `SettingsActivity.showAgentApiDialog`
+     * and puts the body on the same dimmed backdrop the real dialog uses.
+     */
+    fun agentDialog(root: View, hasKey: Boolean): View {
+        val ctx = root.context
+        root.findViewById<TextView>(R.id.tvAgentStatus).text =
+            ctx.getString(R.string.agent_status) + ": " +
+            ctx.getString(if (hasKey) R.string.agent_registered else R.string.agent_not_registered)
+        root.findViewById<TextView>(R.id.tvAgentKey).text =
+            if (hasKey) {
+                ctx.getString(R.string.agent_key_label) + ": ydk_live_9f8a••••••••"
+            } else {
+                ctx.getString(R.string.agent_no_key)
+            }
+        root.findViewById<TextView>(R.id.etAgentServerUrl)
+            .setText(ctx.getString(R.string.agent_default_server_url))
+
+        root.findViewById<View>(R.id.btnAgentRegister).visibility =
+            if (hasKey) View.GONE else View.VISIBLE
+        root.findViewById<View>(R.id.rowKeyActions).visibility =
+            if (hasKey) View.VISIBLE else View.GONE
+        root.findViewById<View>(R.id.btnAgentNewKey).visibility =
+            if (hasKey) View.VISIBLE else View.GONE
+        root.findViewById<View>(R.id.btnAgentRevoke).visibility =
+            if (hasKey) View.VISIBLE else View.GONE
+        root.findViewById<View>(R.id.groupFreshKey).visibility =
+            if (hasKey) View.VISIBLE else View.GONE
+        root.findViewById<TextView>(R.id.tvFreshKey).text = "ydk_live_9f8a7b6c5d4e3f2a1b0c"
+        root.findViewById<TextView>(R.id.btnAgentShow).setText(R.string.agent_hide)
+
+        val card = com.google.android.material.card.MaterialCardView(ctx).apply {
+            radius = dp(ctx, 28)
+            cardElevation = dp(ctx, 6)
+            setContentPadding(0, 0, 0, dp(ctx, 8))
+            addView(root)
+        }
+        val column = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(ctx, 24), dp(ctx, 24), dp(ctx, 24), dp(ctx, 24))
+            addView(
+                TextView(ctx).apply {
+                    setText(R.string.agent_api)
+                    textSize = 20f
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                },
+            )
+            addView(card, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(ctx, 12) })
+        }
+        val frame = android.widget.FrameLayout(ctx).apply { setBackgroundColor(0x66000000) }
+        frame.addView(
+            column,
+            android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER,
+            ).apply { marginStart = dp(ctx, 16); marginEnd = dp(ctx, 16) },
+        )
+        return frame
     }
 
     private fun row(

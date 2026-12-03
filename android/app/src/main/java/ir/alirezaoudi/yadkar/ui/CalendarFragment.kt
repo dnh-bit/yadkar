@@ -141,7 +141,6 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
     private fun buildWeekHeader() {
         weekHeader.removeAllViews()
         weekHeader.layoutDirection = View.LAYOUT_DIRECTION_RTL
-        grid.layoutDirection = View.LAYOUT_DIRECTION_RTL
         val ctx = requireContext()
         Jalali.WEEKDAYS_FA.forEach { name ->
             val tv = TextView(ctx).apply {
@@ -158,6 +157,10 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
     private fun buildGrid() {
         monthLabel.text = Format.jalaliMonthTitle(jy, jm)
         grid.removeAllViews()
+        // GridLayout does not mirror its columns, so the grid is pinned to LTR and every cell is
+        // placed in a physical column. Saturday must be the right-most column (the start side in
+        // RTL), so the weekday sequence 0..6 maps to columns 6..0.
+        grid.layoutDirection = View.LAYOUT_DIRECTION_LTR
         val ctx = requireContext()
         val todayJdn = run {
             val c = Calendar.getInstance()
@@ -170,16 +173,6 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
 
         val firstJdn = Jalali.j2d(jy, jm, 1)
         val leading = weekdayIndex(firstJdn)
-        for (i in 0 until leading) {
-            val spacer = View(ctx).apply {
-                layoutParams = GridLayout.LayoutParams().apply {
-                    width = 0
-                    height = dp(46)
-                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-                }
-            }
-            grid.addView(spacer)
-        }
 
         val days = Jalali.monthLength(jy, jm)
         for (day in 1..days) {
@@ -189,6 +182,16 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
             val dot = cell.findViewById<View>(R.id.dayDot)
             val g = Jalali.d2g(jdn)
             val key = String.format("%04d-%02d-%02d", g[0], g[1], g[2])
+
+            val slot = leading + day - 1
+            cell.layoutParams = GridLayout.LayoutParams().apply {
+                width = 0
+                height = dp(46)
+                rowSpec = GridLayout.spec(slot / 7, 1f)
+                columnSpec = GridLayout.spec(6 - (slot % 7), 1f)
+                // Same 1 dp inset the inflated cell used to bring with it.
+                setMargins(dp(1), dp(1), dp(1), dp(1))
+            }
 
             number.text = Format.fa(day)
             dot.visibility = if ((counts[key] ?: 0) > 0) View.VISIBLE else View.GONE
