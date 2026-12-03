@@ -277,16 +277,26 @@
             android:layout_marginTop="@dimen/space_3"
             android:orientation="horizontal">
 
-            <Spinner
-                android:id="@+id/spinPriority"
+            <!-- The field background and the 48dp height live on the frame: a Spinner measures
+                 itself around its selected row, so giving the box to the spinner itself made it
+                 draw shorter than the sibling field and clip the label. -->
+            <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="@dimen/touch_target"
                 android:layout_marginEnd="@dimen/space_2"
                 android:layout_weight="1"
-                android:background="@drawable/bg_row_field"
-                android:paddingStart="@dimen/space_3"
-                android:paddingEnd="@dimen/space_3"
-                tools:listitem="@android:layout/simple_spinner_dropdown_item" />
+                android:background="@drawable/bg_row_field">
+
+                <Spinner
+                    android:id="@+id/spinPriority"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@null"
+                    android:gravity="center_vertical|start"
+                    android:paddingStart="@dimen/space_3"
+                    android:paddingEnd="@dimen/space_3"
+                    tools:listitem="@android:layout/simple_spinner_dropdown_item" />
+            </FrameLayout>
 
             <AutoCompleteTextView
                 android:id="@+id/inputProject"
