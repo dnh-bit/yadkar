@@ -176,8 +176,11 @@ Alirezaoudi@cfu.ac.ir</string>
     <string name="settings_section_reminders">یادآوری</string>
     <string name="settings_section_data">داده‌ها</string>
     <string name="settings_section_app">برنامه</string>
-    <string name="settings_lists_desc">پروژه‌ها و برچسب‌های سفارشی</string>
-    <string name="settings_backup_desc">ذخیره و بازیابی دادهٔ آفلاین</string>
+    <string name="settings_projects_desc">پروژه‌های سفارشی برای دسته‌بندی کارها</string>
+    <string name="settings_tags_desc">برچسب‌های سفارشی برای پیدا کردن سریع‌تر کارها</string>
+    <string name="settings_backup_export_desc">ذخیرهٔ همهٔ کارها در یک فایل JSON</string>
+    <string name="settings_backup_import_desc">جایگزینی داده‌های فعلی با یک بک‌آپ</string>
+    <string name="settings_backup_auto_desc">پشتیبان‌گیری دوره‌ای، بدون دخالت شما</string>
     <string name="settings_agent_desc">کلید API برای ایجنت هوش مصنوعی</string>
     <string name="settings_health_desc">وضعیت مجوزها و آلارم‌های گوشی</string>
     <string name="settings_notif_desc">کانال یادآوری و اجازهٔ اعلان</string>

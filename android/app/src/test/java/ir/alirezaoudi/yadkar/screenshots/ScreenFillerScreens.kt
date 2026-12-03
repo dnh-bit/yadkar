@@ -217,13 +217,13 @@ object ScreenFillerScreens {
         row(root, reminders, R.drawable.ic_check, R.string.settings_battery, R.string.settings_battery_desc)
 
         val lists = root.findViewById<LinearLayout>(R.id.groupLists)
-        row(root, lists, R.drawable.ic_tasks, R.string.projects, R.string.settings_lists_desc)
-        row(root, lists, R.drawable.ic_tune, R.string.tags_label, R.string.settings_lists_desc)
+        row(root, lists, R.drawable.ic_tasks, R.string.projects, R.string.settings_projects_desc)
+        row(root, lists, R.drawable.ic_tune, R.string.tags_label, R.string.settings_tags_desc)
 
         val data = root.findViewById<LinearLayout>(R.id.groupData)
-        row(root, data, R.drawable.ic_export, R.string.backup_export, R.string.settings_backup_desc)
-        row(root, data, R.drawable.ic_import, R.string.backup_import, R.string.settings_backup_desc)
-        row(root, data, R.drawable.ic_clock, R.string.backup_auto, R.string.settings_backup_desc)
+        row(root, data, R.drawable.ic_export, R.string.backup_export, R.string.settings_backup_export_desc)
+        row(root, data, R.drawable.ic_import, R.string.backup_import, R.string.settings_backup_import_desc)
+        row(root, data, R.drawable.ic_clock, R.string.backup_auto, R.string.settings_backup_auto_desc)
 
         val agent = root.findViewById<LinearLayout>(R.id.groupAgent)
         row(root, agent, R.drawable.ic_key, R.string.agent_api, R.string.settings_agent_desc)

@@ -111,21 +111,21 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         val lists = findViewById<LinearLayout>(R.id.groupLists)
-        row(lists, R.drawable.ic_tasks, R.string.projects, R.string.settings_lists_desc) {
+        row(lists, R.drawable.ic_tasks, R.string.projects, R.string.settings_projects_desc) {
             startActivity(Intent(this, ManageListsActivity::class.java).putExtra("mode", "projects"))
         }
-        row(lists, R.drawable.ic_tune, R.string.tags_label, R.string.settings_lists_desc) {
+        row(lists, R.drawable.ic_tune, R.string.tags_label, R.string.settings_tags_desc) {
             startActivity(Intent(this, ManageListsActivity::class.java).putExtra("mode", "tags"))
         }
 
         val data = findViewById<LinearLayout>(R.id.groupData)
-        row(data, R.drawable.ic_export, R.string.backup_export, R.string.settings_backup_desc) {
+        row(data, R.drawable.ic_export, R.string.backup_export, R.string.settings_backup_export_desc) {
             exportLauncher.launch("yadkar-backup.json")
         }
-        row(data, R.drawable.ic_import, R.string.backup_import, R.string.settings_backup_desc) {
+        row(data, R.drawable.ic_import, R.string.backup_import, R.string.settings_backup_import_desc) {
             importLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
         }
-        row(data, R.drawable.ic_clock, R.string.backup_auto, R.string.settings_backup_desc) {
+        row(data, R.drawable.ic_clock, R.string.backup_auto, R.string.settings_backup_auto_desc) {
             showAutoBackupDialog()
         }
 
