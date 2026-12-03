@@ -175,6 +175,7 @@
 
     <!-- ===== Filters ===== -->
     <HorizontalScrollView
+        android:id="@+id/scroll_filters"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_2"
@@ -247,7 +248,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/chip_group_filters"
+        app:layout_constraintTop_toBottomOf="@id/scroll_filters"
         tools:listitem="@layout/item_task" />
 
     <!-- ===== Empty state ===== -->
