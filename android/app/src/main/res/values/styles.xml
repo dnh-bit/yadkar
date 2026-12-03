@@ -204,4 +204,7 @@
         <item name="android:includeFontPadding">false</item>
         <item name="android:textDirection">locale</item>
     </style>
+    <style name="Widget.Yadkar.NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/md_primary_container</item>
+    </style>
 </resources>

@@ -77,10 +77,10 @@ class EditTaskSheet : BottomSheetDialogFragment() {
         remindBtn.text = getString(R.string.reminder_none)
 
         val priorities = listOf("بدون اولویت", "کم", "متوسط", "زیاد", "فوری")
-        prioSpin.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, priorities)
+        prioSpin.adapter = ArrayAdapter(requireContext(), R.layout.item_dropdown, priorities)
 
         val projects = (db.allProjects() + listOf("Inbox", "کار", "شخصی", "مطالعه")).distinct()
-        projectIn.setAdapter(ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, projects))
+        projectIn.setAdapter(ArrayAdapter(requireContext(), R.layout.item_dropdown, projects))
 
         fun fmt(cal: Calendar): String {
             val j = Jalali.toJalali(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH))
