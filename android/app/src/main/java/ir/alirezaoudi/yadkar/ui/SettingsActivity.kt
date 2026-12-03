@@ -266,7 +266,8 @@ class SettingsActivity : AppCompatActivity() {
                     .onSuccess { fresh ->
                         AgentApi.saveKey(ctx, fresh)
                         runOnUiThread {
-                            revealed = true
+                            // The raw key is already shown once in its own box below, so the
+                            // status line above stays masked and is not duplicated.
                             freshKey.text = fresh.apiKey
                             freshCopy.setOnClickListener { copyToClipboard(fresh.apiKey) }
                             freshGroup.visibility = View.VISIBLE

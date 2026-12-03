@@ -246,9 +246,10 @@ object ScreenFillerScreens {
         root.findViewById<TextView>(R.id.tvAgentStatus).text =
             ctx.getString(R.string.agent_status) + ": " +
             ctx.getString(if (hasKey) R.string.agent_registered else R.string.agent_not_registered)
+        // The status line stays masked even straight after creation; the raw key lives only in
+        // the one-shot box below it.
         root.findViewById<TextView>(R.id.tvAgentKey).text = when {
             !hasKey -> ctx.getString(R.string.agent_no_key)
-            freshKey -> ctx.getString(R.string.agent_key_label) + ": ydk_live_9f8a7b6c5d4e3f2a1b0c"
             else -> ctx.getString(R.string.agent_key_label) + ": ydk_live_9f8a••••••••"
         }
         root.findViewById<TextView>(R.id.etAgentServerUrl)
