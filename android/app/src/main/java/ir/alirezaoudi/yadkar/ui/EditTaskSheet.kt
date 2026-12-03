@@ -1,8 +1,6 @@
 package ir.alirezaoudi.yadkar.ui
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -64,9 +62,12 @@ class EditTaskSheet : BottomSheetDialogFragment() {
         val sheetTitle = v.findViewById<TextView>(R.id.sheetTitle)
         val prioSpin = v.findViewById<Spinner>(R.id.spinPriority)
         val remindBtn = v.findViewById<TextView>(R.id.btnReminder)
+        // The whole row is a touch target, not just the value text.
+        val remindRow = v.findViewById<View>(R.id.rowReminder)
         val projectIn = v.findViewById<AutoCompleteTextView>(R.id.inputProject)
         val tagsIn = v.findViewById<EditText>(R.id.inputTags)
         val repeatBtn = v.findViewById<TextView>(R.id.btnRepeat)
+        val repeatRow = v.findViewById<View>(R.id.rowRepeat)
         val pinSwitch = v.findViewById<MaterialSwitch>(R.id.switchPin)
         val save = v.findViewById<MaterialButton>(R.id.btnSave)
         val delete = v.findViewById<ImageButton>(R.id.btnDelete)
@@ -87,10 +88,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
         val projects = (db.allProjects() + listOf("Inbox", "کار", "شخصی", "مطالعه")).distinct()
         projectIn.setAdapter(ArrayAdapter(requireContext(), R.layout.item_dropdown, projects))
 
-        fun fmt(cal: Calendar): String {
-            val j = Jalali.toJalali(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH))
-            return Format.jalaliLong(cal.timeInMillis)
-        }
+        fun fmt(cal: Calendar): String = Format.jalaliLong(cal.timeInMillis)
         fun wdShort(dow: Int): String = when(dow){ Calendar.SATURDAY->"ش"; Calendar.SUNDAY->"ی"; Calendar.MONDAY->"د"; Calendar.TUESDAY->"س"; Calendar.WEDNESDAY->"چ"; Calendar.THURSDAY->"پ"; Calendar.FRIDAY->"ج"; else->"?" }
         fun endSuffix(r: RecurrenceRule): String = when {
             r.remaining != null -> " · ${r.remaining} بار"
@@ -163,58 +161,102 @@ class EditTaskSheet : BottomSheetDialogFragment() {
 
         dueRow.setOnClickListener {
             val base = dueCal ?: Calendar.getInstance()
-            // Persian date picker: simple 3-part dialog on Jalali values
-            val j = Jalali.toJalali(base.get(Calendar.YEAR), base.get(Calendar.MONTH) + 1, base.get(Calendar.DAY_OF_MONTH))
-            val years = (j[0]-4..j[0]+4).toList()
-            val input = LinearLayout(requireContext()).apply {
-                orientation = LinearLayout.VERTICAL
-                val etYear = EditText(requireContext()).apply { hint = "سال (مثلاً ${Format.fa(j[0].toString())})"; setText(j[0].toString()) }
-                val etMonth = EditText(requireContext()).apply { hint = "ماه (۱ تا ۱۲)"; setText(j[1].toString()) }
-                val etDay = EditText(requireContext()).apply { hint = "روز"; setText(j[2].toString()) }
-                addView(etYear); addView(etMonth); addView(etDay)
-                tag = listOf(etYear, etMonth, etDay)
-            }
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle("انتخاب تاریخ شمسی")
-                .setView(input)
-                .setPositiveButton("تأیید") { _, _ ->
-                    val (ey, em, ed) = input.tag as List<EditText>
-                    val y = ey.text.toString().toIntOrNull() ?: j[0]
-                    val m = em.text.toString().toIntOrNull()?.coerceIn(1, 12) ?: j[1]
-                    val d = ed.text.toString().toIntOrNull() ?: j[2]
-                    if (m in 1..12 && d in 1..Jalali.monthLength(y, m)) {
-                        val g = Jalali.toGregorian(y, m, d)
-                        dueCal = Calendar.getInstance().apply {
-                            set(g[0], g[1]-1, g[2],
-                                base.get(Calendar.HOUR_OF_DAY), base.get(Calendar.MINUTE), 0)
-                        }
-                        dueBtn.text = fmt(dueCal!!)
-                    }
+            val j = Jalali.toJalali(
+                base.get(Calendar.YEAR), base.get(Calendar.MONTH) + 1, base.get(Calendar.DAY_OF_MONTH),
+            )
+            val sheet = JalaliDatePickerSheet.newInstance(DateGrid.jdn(j[0], j[1], j[2]))
+            sheet.onPick = { jdn ->
+                val g = Jalali.d2g(jdn)
+                dueCal = Calendar.getInstance().apply {
+                    set(g[0], g[1] - 1, g[2],
+                        base.get(Calendar.HOUR_OF_DAY), base.get(Calendar.MINUTE), 0)
+                    set(Calendar.MILLISECOND, 0)
                 }
-                .setNegativeButton("لغو", null)
-                .show()
+                dueBtn.text = fmt(dueCal!!)
+            }
+            sheet.show(parentFragmentManager, "pick_date")
         }
 
         timeRow.setOnClickListener {
             val base = dueCal ?: Calendar.getInstance()
-            TimePickerDialog(requireContext(), { _, hh, mm ->
+            val sheet = TimePickerSheet.newInstance(
+                base.get(Calendar.HOUR_OF_DAY),
+                base.get(Calendar.MINUTE),
+            )
+            sheet.onPick = { hh, mm ->
                 val c = dueCal ?: Calendar.getInstance()
-                c.set(Calendar.HOUR_OF_DAY, hh); c.set(Calendar.MINUTE, mm)
+                c.set(Calendar.HOUR_OF_DAY, hh)
+                c.set(Calendar.MINUTE, mm)
+                c.set(Calendar.SECOND, 0)
+                c.set(Calendar.MILLISECOND, 0)
                 dueCal = c
                 timeBtn.text = Format.fa(String.format(Locale.US, "%02d:%02d", hh, mm))
-            }, base.get(Calendar.HOUR_OF_DAY), base.get(Calendar.MINUTE), true).show()
+            }
+            sheet.show(parentFragmentManager, "pick_time")
         }
 
-        remindBtn.setOnClickListener {
-            val opts = listOf("۱۰ دقیقه قبل", "۱ ساعت قبل", "۱ روز قبل", "بدون یادآوری")
-            val mins = listOf(10, 60, 60*24, null)
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle("یادآوری")
-                .setItems(opts.toTypedArray()) { _, which ->
-                    remindOffsetMin = mins[which]
-                    remindBtn.text = opts[which]
-                }.show()
+        /**
+         * Chains the branded time picker after a due date exists, then stores the chosen clock
+         * time as a minutes-before offset so `remindMillis` keeps using the original formula.
+         */
+        fun pickCustomRemindTime() {
+            val cal = dueCal
+            if (cal == null) {
+                val today = DateGrid.jdnOf(System.currentTimeMillis())
+                val dateSheet = JalaliDatePickerSheet.newInstance(today)
+                dateSheet.onPick = { jdn ->
+                    val g = Jalali.d2g(jdn)
+                    val now = Calendar.getInstance()
+                    dueCal = Calendar.getInstance().apply {
+                        set(g[0], g[1] - 1, g[2],
+                            now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }
+                    dueBtn.text = fmt(dueCal!!)
+                    // Same race as the preset sheet: let the date sheet finish dismissing first.
+                    v.post { pickCustomRemindTime() }
+                }
+                dateSheet.show(parentFragmentManager, "pick_date")
+                return
+            }
+            val timeSheet = TimePickerSheet.newInstance(
+                cal.get(Calendar.HOUR_OF_DAY),
+                cal.get(Calendar.MINUTE),
+            )
+            timeSheet.onPick = { hh, mm ->
+                // The picked clock time is a reminder moment in the 24 hours before the due time.
+                // If it is later in the day than the due time-of-day, it must mean the previous
+                // day, otherwise the offset would come out negative.
+                val dueOfDay = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+                val pickedOfDay = hh * 60 + mm
+                val offset = if (pickedOfDay <= dueOfDay) dueOfDay - pickedOfDay else dueOfDay - pickedOfDay + 24 * 60
+                remindOffsetMin = offset
+                remindBtn.text = getString(
+                    R.string.remind_custom_value,
+                    Format.fa(String.format(Locale.US, "%02d:%02d", hh, mm)),
+                )
+            }
+            timeSheet.show(parentFragmentManager, "pick_time")
         }
+
+        fun pickReminderPreset() {
+            val sheet = ReminderSheet.newInstance(remindOffsetMin, hasDue = dueCal != null)
+            sheet.onPick = { offset, custom ->
+                if (custom) {
+                    // Let the preset sheet finish dismissing before the next one opens, otherwise
+                    // the two sheet transactions race and the second can be dropped.
+                    v.post { pickCustomRemindTime() }
+                } else {
+                    remindOffsetMin = offset
+                    remindBtn.text = ReminderPresets.labelFor(requireContext(), offset)
+                }
+            }
+            sheet.show(parentFragmentManager, "pick_reminder")
+        }
+
+        // Both the row (the 56dp touch target) and the value text open the same sheet.
+        remindRow.setOnClickListener { pickReminderPreset() }
+        remindBtn.setOnClickListener { pickReminderPreset() }
 
         fun repeatLabel(r: RecurrenceRule?): String = when {
             r == null -> getString(R.string.repeat_none)
@@ -234,20 +276,18 @@ class EditTaskSheet : BottomSheetDialogFragment() {
             MaterialAlertDialogBuilder(requireContext()).setTitle("پایان تکرار").setItems(opts) { _, w ->
                 when (w) {
                     1 -> {
+                        // Repeat end date uses the same Jalali grid as the due date: no typed fields.
                         val base = dueCal ?: Calendar.getInstance()
                         val j = Jalali.toJalali(base.get(Calendar.YEAR), base.get(Calendar.MONTH)+1, base.get(Calendar.DAY_OF_MONTH))
-                        val cont = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
-                        val ey = EditText(requireContext()).apply { hint="سال"; setText(j[0].toString()) }
-                        val em = EditText(requireContext()).apply { hint="ماه"; setText(j[1].toString()) }
-                        val ed = EditText(requireContext()).apply { hint="روز"; setText(j[2].toString()) }
-                        cont.addView(ey); cont.addView(em); cont.addView(ed)
-                        MaterialAlertDialogBuilder(requireContext()).setTitle("تاریخ پایان (شمسی)").setView(cont)
-                            .setPositiveButton("تأیید") { _, _ ->
-                                val y=ey.text.toString().toIntOrNull()?:j[0]; val m=em.text.toString().toIntOrNull()?:j[1]; val d=ed.text.toString().toIntOrNull()?:j[2]
-                                val g=Jalali.toGregorian(y,m.coerceIn(1,12),d.coerceIn(1, Jalali.monthLength(y,m.coerceIn(1,12))))
-                                val end=Calendar.getInstance().apply{ set(g[0],g[1]-1,g[2],23,59,59); set(Calendar.MILLISECOND,999)}.timeInMillis
-                                onDone(end, null)
-                            }.setNegativeButton("لغو",null).show()
+                        val sheet = JalaliDatePickerSheet.newInstance(DateGrid.jdn(j[0], j[1], j[2]))
+                        sheet.onPick = { jdn ->
+                            val g = Jalali.d2g(jdn)
+                            val end = Calendar.getInstance().apply {
+                                set(g[0], g[1]-1, g[2], 23, 59, 59); set(Calendar.MILLISECOND, 999)
+                            }.timeInMillis
+                            onDone(end, null)
+                        }
+                        v.post { sheet.show(parentFragmentManager, "pick_repeat_end") }
                     }
                     2 -> {
                         val en = EditText(requireContext()).apply { hint="تعداد"; inputType=android.text.InputType.TYPE_CLASS_NUMBER }
@@ -271,7 +311,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
             }.show()
         }
 
-        repeatBtn.setOnClickListener {
+        fun pickRepeat() {
             val opts = listOf("بدون تکرار","هر روز","هر هفته","هر ماه (همین روز)","هر ماه (همین weekday)","سفارشی…")
             MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.repeat).setItems(opts.toTypedArray()) { _, which ->
                 val base = dueCal ?: Calendar.getInstance()
@@ -290,6 +330,10 @@ class EditTaskSheet : BottomSheetDialogFragment() {
             }.show()
         }
 
+        // Both the row (the 56dp touch target) and the value text open the repeat menu.
+        repeatRow.setOnClickListener { pickRepeat() }
+        repeatBtn.setOnClickListener { pickRepeat() }
+
         existing?.let {
             title.setText(it.title)
             notes.setText(it.notes)
@@ -303,14 +347,15 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                 dueCal = Calendar.getInstance().apply { timeInMillis = ms }
                 dueBtn.text = fmt(dueCal!!)
             }
-            if (it.remindMillis != null && it.dueMillis != null) {
-                val diff = (it.dueMillis - it.remindMillis) / 60000
-                remindOffsetMin = diff.toInt()
-                remindBtn.text = when (diff) {
-                    10L -> "۱۰ دقیقه قبل"
-                    60L -> "۱ ساعت قبل"
-                    60*24L -> "۱ روز قبل"
-                    else -> "یادآوری فعال"
+            if (it.remindMillis != null) {
+                val due = it.dueMillis
+                if (due != null) {
+                    val diff = (due - it.remindMillis) / 60000
+                    remindOffsetMin = diff.toInt()
+                    remindBtn.text = ReminderPresets.labelFor(requireContext(), remindOffsetMin)
+                } else {
+                    // Persisted as "N minutes from creation" — keep it, show it as custom.
+                    remindBtn.text = getString(R.string.reminder_active)
                 }
             }
         }
