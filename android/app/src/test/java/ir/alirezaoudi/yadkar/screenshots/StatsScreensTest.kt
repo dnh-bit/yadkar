@@ -11,14 +11,16 @@ class StatsScreensTest : ScreenshotTestBase() {
     fun stats_light() {
         assumeEnabled()
         val now = System.currentTimeMillis()
-        shot("stats_light", ScreenFillerScreens.stats(inflate<View>(R.layout.fragment_stats), Samples.statsTasks(now), now))
+        shotFull("stats_light") {
+            ScreenFillerScreens.stats(inflate<View>(R.layout.fragment_stats), Samples.statsTasks(now), now)
+        }
     }
 
     @Test
     fun stats_dark() {
         assumeEnabled()
         val now = System.currentTimeMillis()
-        shotDark("stats_dark") {
+        shotFullDark("stats_dark") {
             ScreenFillerScreens.stats(inflate<View>(R.layout.fragment_stats), Samples.statsTasks(now), now)
         }
     }
@@ -26,6 +28,6 @@ class StatsScreensTest : ScreenshotTestBase() {
     @Test
     fun stats_empty() {
         assumeEnabled()
-        shot("stats_empty", ScreenFillerScreens.stats(inflate<View>(R.layout.fragment_stats), emptyList()))
+        shotFull("stats_empty") { ScreenFillerScreens.stats(inflate<View>(R.layout.fragment_stats), emptyList()) }
     }
 }

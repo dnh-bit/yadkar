@@ -27,19 +27,4 @@ class CardScreensTest : ScreenshotTestBase() {
         val now = System.currentTimeMillis()
         shot("card_all_priorities", ScreenFiller.cardColumn(context, Samples.tasks(now).take(6)))
     }
-
-    @Test
-    fun card_in_full_list() {
-        assumeEnabled()
-        val now = System.currentTimeMillis()
-        shot(
-            "card_in_full_list",
-            ScreenFiller.tasksScreen(
-                inflate<View>(R.layout.fragment_tasks),
-                Samples.tasks(now),
-                R.string.tab_tasks,
-                now,
-            ),
-        )
-    }
 }

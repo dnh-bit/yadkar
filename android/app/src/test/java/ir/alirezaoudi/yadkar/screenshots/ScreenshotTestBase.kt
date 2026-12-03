@@ -37,6 +37,12 @@ abstract class ScreenshotTestBase {
 
     protected val dark: DeviceConfig = light.copy(nightMode = NightMode.NIGHT)
 
+    /**
+     * Scrolling screens (stats, settings) are taller than one phone screen; this renders the whole
+     * page so nothing is cut off in review.
+     */
+    protected val tall: DeviceConfig = light.copy(screenHeight = 3400)
+
     @get:Rule
     val paparazzi = Paparazzi(
         deviceConfig = light,
@@ -69,14 +75,39 @@ abstract class ScreenshotTestBase {
         paparazzi.snapshot(build(), name)
     }
 
-    /** The same screen again with `values-night` in effect. */
-    protected fun shotDark(name: String, build: () -> View) {
-        paparazzi.unsafeUpdateConfig(deviceConfig = dark, theme = "Theme.Yadkar")
+    /** A scrolling screen rendered top to bottom, without a phone-height crop. */
+    protected fun shotFull(name: String, build: () -> View) {
+        config(tall, fresh = false)
         try {
             paparazzi.snapshot(build(), name)
         } finally {
-            paparazzi.unsafeUpdateConfig(deviceConfig = light, theme = "Theme.Yadkar")
+            config(light, fresh = false)
         }
+    }
+
+    /** [shotFull] in the dark theme. */
+    protected fun shotFullDark(name: String, build: () -> View) {
+        config(tall.copy(nightMode = NightMode.NIGHT), fresh = false)
+        try {
+            paparazzi.snapshot(build(), name)
+        } finally {
+            config(light, fresh = false)
+        }
+    }
+
+    /** The same screen again with `values-night` in effect. */
+    protected fun shotDark(name: String, build: () -> View) {
+        config(dark)
+        try {
+            paparazzi.snapshot(build(), name)
+        } finally {
+            config(light)
+        }
+    }
+
+    private fun config(device: DeviceConfig, fresh: Boolean = true) {
+        if (fresh) paparazzi.unsafeUpdateConfig(deviceConfig = device, theme = "Theme.Yadkar")
+        else paparazzi.unsafeUpdateConfig(deviceConfig = device)
     }
 
     /**
