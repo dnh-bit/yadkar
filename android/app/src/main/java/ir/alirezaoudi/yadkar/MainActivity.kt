@@ -1,7 +1,7 @@
 package ir.alirezaoudi.yadkar
 
 import android.Manifest
-import android.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -115,7 +115,7 @@ class MainActivity : AppCompatActivity(), EditTaskSheet.Parent {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_NOTIF && grantResults.isNotEmpty() && grantResults[0] != PackageManager.PERMISSION_GRANTED) {
-            AlertDialog.Builder(this)
+            MaterialAlertDialogBuilder(this)
                 .setMessage(R.string.notif_perm_denied)
                 .setPositiveButton(R.string.open_settings) { _, _ ->
                     val i = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -133,7 +133,7 @@ class MainActivity : AppCompatActivity(), EditTaskSheet.Parent {
         val prefs = getSharedPreferences("yadkar", MODE_PRIVATE)
         if (prefs.getBoolean("battery_hint_shown", false)) return
         prefs.edit().putBoolean("battery_hint_shown", true).apply()
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.battery_hint_title)
             .setMessage(R.string.battery_hint_body)
             .setPositiveButton(R.string.open_settings) { _, _ ->

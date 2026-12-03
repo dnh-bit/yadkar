@@ -9,7 +9,7 @@ import android.widget.EditText
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.appcompat.app.AppCompatActivity
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Db
@@ -85,7 +85,7 @@ class ManageListsActivity : AppCompatActivity() {
 
     private fun onAdd() {
         val et = EditText(this)
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.add)
             .setView(et)
             .setPositiveButton(R.string.save) { _, _ ->
@@ -106,7 +106,7 @@ class ManageListsActivity : AppCompatActivity() {
             setText(old)
             setSelection(old.length)
         }
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.rename)
             .setView(et)
             .setPositiveButton(R.string.save) { _, _ ->

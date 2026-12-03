@@ -17,7 +17,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.appcompat.app.AppCompatActivity
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.AgentApi
@@ -53,7 +53,7 @@ class SettingsActivity : AppCompatActivity() {
                 BufferedReader(InputStreamReader(ins, Charsets.UTF_8)).readText()
             } ?: return@registerForActivityResult
             runCatching { Backup.parseJson(text) }.onSuccess { res ->
-                AlertDialog.Builder(this)
+                MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.backup_import_confirm_title)
                     .setMessage(getString(R.string.backup_import_confirm_body, res.tasks.size, res.sourceVersion))
                     .setPositiveButton(R.string.backup_restore) { _, _ ->
@@ -135,7 +135,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         findViewById<View>(R.id.btnAbout).setOnClickListener {
-            AlertDialog.Builder(this)
+            MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.settings_about)
                 .setMessage(R.string.about_body)
                 .setPositiveButton(R.string.close, null)
@@ -176,7 +176,7 @@ class SettingsActivity : AppCompatActivity() {
         )
         val sel = keys.indexOf(cur).coerceAtLeast(0)
         var picked = sel
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.backup_auto)
             .setSingleChoiceItems(labels, sel) { _, w -> picked = w }
             .setPositiveButton(R.string.save) { _, _ ->
@@ -260,7 +260,7 @@ class SettingsActivity : AppCompatActivity() {
                         runOnUiThread {
                             revealed = true
                             refresh()
-                            AlertDialog.Builder(ctx)
+                            MaterialAlertDialogBuilder(ctx)
                                 .setTitle(R.string.agent_key_created)
                                 .setMessage(r.apiKey)
                                 .setPositiveButton(R.string.agent_copy) { _, _ ->
@@ -304,7 +304,7 @@ class SettingsActivity : AppCompatActivity() {
                     runOnUiThread {
                         revealed = true
                         refresh()
-                        AlertDialog.Builder(ctx)
+                        MaterialAlertDialogBuilder(ctx)
                             .setTitle(R.string.agent_key_created)
                             .setMessage(r.apiKey)
                             .setPositiveButton(R.string.agent_copy) { _, _ ->
@@ -349,7 +349,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         cont.addView(actions)
 
-        AlertDialog.Builder(ctx)
+        MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.agent_api)
             .setView(cont)
             .setNegativeButton(R.string.cancel, null)

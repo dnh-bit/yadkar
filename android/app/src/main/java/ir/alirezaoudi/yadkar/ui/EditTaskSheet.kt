@@ -1,6 +1,6 @@
 package ir.alirezaoudi.yadkar.ui
 
-import android.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.os.Bundle
@@ -135,7 +135,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                     }
                 }
                 rebuildExtra()
-                AlertDialog.Builder(requireContext()).setTitle("تنظیمات ${freqOpts[freqIdx]}").setView(cont)
+                MaterialAlertDialogBuilder(requireContext()).setTitle("تنظیمات ${freqOpts[freqIdx]}").setView(cont)
                     .setPositiveButton("ادامه") { _, _ ->
                         interval = etInt.text.toString().toIntOrNull()?.coerceAtLeast(1) ?: 1
                         if (freqIdx==2) extra.findViewWithTag<EditText>("dom")?.let { dom = it.text.toString().toIntOrNull()?.coerceIn(1,31) ?: dom }
@@ -153,7 +153,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                     }.setNegativeButton("لغو",null).show()
             }
 
-            AlertDialog.Builder(requireContext()).setTitle("نوع تکرار سفارشی").setItems(freqOpts) { _, w -> freqIdx = w; showDetails() }.show()
+            MaterialAlertDialogBuilder(requireContext()).setTitle("نوع تکرار سفارشی").setItems(freqOpts) { _, w -> freqIdx = w; showDetails() }.show()
         }
 
         dueRow.setOnClickListener {
@@ -169,7 +169,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                 addView(etYear); addView(etMonth); addView(etDay)
                 tag = listOf(etYear, etMonth, etDay)
             }
-            AlertDialog.Builder(requireContext())
+            MaterialAlertDialogBuilder(requireContext())
                 .setTitle("انتخاب تاریخ شمسی")
                 .setView(input)
                 .setPositiveButton("تأیید") { _, _ ->
@@ -203,7 +203,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
         remindBtn.setOnClickListener {
             val opts = listOf("۱۰ دقیقه قبل", "۱ ساعت قبل", "۱ روز قبل", "بدون یادآوری")
             val mins = listOf(10, 60, 60*24, null)
-            AlertDialog.Builder(requireContext())
+            MaterialAlertDialogBuilder(requireContext())
                 .setTitle("یادآوری")
                 .setItems(opts.toTypedArray()) { _, which ->
                     remindOffsetMin = mins[which]
@@ -226,7 +226,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
 
         fun askRepeatEnd(onDone: (Long?, Int?)->Unit) {
             val opts = arrayOf("بدون پایان","تا تاریخ شمسی","تعداد دفعات")
-            AlertDialog.Builder(requireContext()).setTitle("پایان تکرار").setItems(opts) { _, w ->
+            MaterialAlertDialogBuilder(requireContext()).setTitle("پایان تکرار").setItems(opts) { _, w ->
                 when (w) {
                     1 -> {
                         val base = dueCal ?: Calendar.getInstance()
@@ -236,7 +236,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                         val em = EditText(requireContext()).apply { hint="ماه"; setText(j[1].toString()) }
                         val ed = EditText(requireContext()).apply { hint="روز"; setText(j[2].toString()) }
                         cont.addView(ey); cont.addView(em); cont.addView(ed)
-                        AlertDialog.Builder(requireContext()).setTitle("تاریخ پایان (شمسی)").setView(cont)
+                        MaterialAlertDialogBuilder(requireContext()).setTitle("تاریخ پایان (شمسی)").setView(cont)
                             .setPositiveButton("تأیید") { _, _ ->
                                 val y=ey.text.toString().toIntOrNull()?:j[0]; val m=em.text.toString().toIntOrNull()?:j[1]; val d=ed.text.toString().toIntOrNull()?:j[2]
                                 val g=Jalali.toGregorian(y,m.coerceIn(1,12),d.coerceIn(1, Jalali.monthLength(y,m.coerceIn(1,12))))
@@ -246,7 +246,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                     }
                     2 -> {
                         val en = EditText(requireContext()).apply { hint="تعداد"; inputType=android.text.InputType.TYPE_CLASS_NUMBER }
-                        AlertDialog.Builder(requireContext()).setTitle("تعداد دفعات").setView(en)
+                        MaterialAlertDialogBuilder(requireContext()).setTitle("تعداد دفعات").setView(en)
                             .setPositiveButton("تأیید") { _, _ -> onDone(null, en.text.toString().toIntOrNull()?.coerceAtLeast(1)) }
                             .setNegativeButton("لغو",null).show()
                     }
@@ -257,7 +257,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
 
         fun askRepeatModeAndEnd(baseRule: RecurrenceRule) {
             val modes = arrayOf("بر اساس سررسید","بر اساس زمان انجام")
-            AlertDialog.Builder(requireContext()).setTitle("مبنای تکرار").setItems(modes) { _, mi ->
+            MaterialAlertDialogBuilder(requireContext()).setTitle("مبنای تکرار").setItems(modes) { _, mi ->
                 val withMode = baseRule.copy(mode = if (mi==1) RepeatMode.COMPLETED else RepeatMode.DUE)
                 askRepeatEnd { end, rem ->
                     repeatRule = withMode.copy(endMillis = end, remaining = rem)
@@ -268,7 +268,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
 
         repeatBtn.setOnClickListener {
             val opts = listOf("بدون تکرار","هر روز","هر هفته","هر ماه (همین روز)","هر ماه (همین weekday)","سفارشی…")
-            AlertDialog.Builder(requireContext()).setTitle(R.string.repeat).setItems(opts.toTypedArray()) { _, which ->
+            MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.repeat).setItems(opts.toTypedArray()) { _, which ->
                 val base = dueCal ?: Calendar.getInstance()
                 val j = Jalali.toJalali(base.get(Calendar.YEAR), base.get(Calendar.MONTH)+1, base.get(Calendar.DAY_OF_MONTH))
                 when(which) {
@@ -351,7 +351,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
 
         delete.setOnClickListener {
             if (editingId > 0) {
-                AlertDialog.Builder(requireContext())
+                MaterialAlertDialogBuilder(requireContext())
                     .setMessage(getString(R.string.delete_confirm))
                     .setPositiveButton("حذف") { _, _ ->
                         db.softDeleteTask(editingId)
