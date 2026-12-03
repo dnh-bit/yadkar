@@ -107,7 +107,7 @@ object ScreenFillerScreens {
                     number.setBackgroundResource(R.drawable.bg_day_selected)
                     number.setTextColor(ContextCompat.getColor(ctx, R.color.md_on_primary))
                     dot.backgroundTintList = ColorStateList.valueOf(
-                        ContextCompat.getColor(ctx, R.color.md_on_primary),
+                        ContextCompat.getColor(ctx, R.color.md_primary),
                     )
                 }
                 jdn == todayJdn -> {
