@@ -269,8 +269,8 @@ object ScreenFillerScreens {
         root.findViewById<TextView>(R.id.btnAgentShow).setText(R.string.agent_hide)
 
         val card = com.google.android.material.card.MaterialCardView(ctx).apply {
-            radius = dp(ctx, 28)
-            cardElevation = dp(ctx, 6)
+            radius = dp(ctx, 28).toFloat()
+            cardElevation = dp(ctx, 6).toFloat()
             setContentPadding(0, 0, 0, dp(ctx, 8))
             addView(root)
         }
