@@ -79,8 +79,10 @@ class EditTaskSheet : BottomSheetDialogFragment() {
         val priorities = listOf("بدون اولویت", "کم", "متوسط", "زیاد", "فوری")
         // The closed spinner needs a view that fits inside 48dp; the dropdown itself keeps the
         // taller touch-target row.
-        prioSpin.adapter = ArrayAdapter(requireContext(), R.layout.item_dropdown_selected, priorities)
-        prioSpin.setDropDownViewResource(R.layout.item_dropdown)
+        val prioAdapter =
+            ArrayAdapter(requireContext(), R.layout.item_dropdown_selected, priorities)
+        prioAdapter.setDropDownViewResource(R.layout.item_dropdown)
+        prioSpin.adapter = prioAdapter
 
         val projects = (db.allProjects() + listOf("Inbox", "کار", "شخصی", "مطالعه")).distinct()
         projectIn.setAdapter(ArrayAdapter(requireContext(), R.layout.item_dropdown, projects))
