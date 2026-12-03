@@ -98,7 +98,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
         }
 
         fun showCustomRepeatDialog(base: Calendar, j: IntArray, onPick: (RecurrenceRule)->Unit) {
-            val freqOpts = arrayOf("روزانه","هفتگی","ماهانه (روز ماه)","ماهانه (Nth weekday)")
+            val freqOpts = arrayOf("روزانه","هفتگی","ماهانه (روز ماه)","ماهانه (چندمین روز هفته)")
             var freqIdx = 0; var interval = 1
             val days = mutableSetOf(base.get(Calendar.DAY_OF_WEEK))
             var dom = j[2]; var nth = ((j[2]-1)/7)+1; var weekday = base.get(Calendar.DAY_OF_WEEK)
@@ -124,12 +124,12 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                             extra.addView(row)
                         }
                         2 -> {
-                            val et = EditText(requireContext()).apply { hint="روز ماه (1-31)"; inputType=android.text.InputType.TYPE_CLASS_NUMBER; setText(dom.toString()) }
+                            val et = EditText(requireContext()).apply { hint="روز ماه (۱ تا ۳۱)"; inputType=android.text.InputType.TYPE_CLASS_NUMBER; setText(dom.toString()) }
                             et.tag = "dom"; extra.addView(et)
                         }
                         3 -> {
-                            val en = EditText(requireContext()).apply { hint="چندمین (1-4 یا 5=آخر)"; inputType=android.text.InputType.TYPE_CLASS_NUMBER; setText(nth.toString()) }
-                            val ew = EditText(requireContext()).apply { hint="روز هفته 1=یکشنبه..7=شنبه"; inputType=android.text.InputType.TYPE_CLASS_NUMBER; setText(weekday.toString()) }
+                            val en = EditText(requireContext()).apply { hint="چندمین (۱ تا ۴ یا ۵ برای آخرین)"; inputType=android.text.InputType.TYPE_CLASS_NUMBER; setText(nth.toString()) }
+                            val ew = EditText(requireContext()).apply { hint="روز هفته (۱=یکشنبه … ۷=شنبه)"; inputType=android.text.InputType.TYPE_CLASS_NUMBER; setText(weekday.toString()) }
                             en.tag="nth"; ew.tag="wd"; extra.addView(en); extra.addView(ew)
                         }
                     }
@@ -163,8 +163,8 @@ class EditTaskSheet : BottomSheetDialogFragment() {
             val years = (j[0]-4..j[0]+4).toList()
             val input = LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.VERTICAL
-                val etYear = EditText(requireContext()).apply { hint = "سال (مثلاً ${j[0]})"; setText(j[0].toString()) }
-                val etMonth = EditText(requireContext()).apply { hint = "ماه ۱-۱۲"; setText(j[1].toString()) }
+                val etYear = EditText(requireContext()).apply { hint = "سال (مثلاً ${Format.fa(j[0].toString())})"; setText(j[0].toString()) }
+                val etMonth = EditText(requireContext()).apply { hint = "ماه (۱ تا ۱۲)"; setText(j[1].toString()) }
                 val etDay = EditText(requireContext()).apply { hint = "روز"; setText(j[2].toString()) }
                 addView(etYear); addView(etMonth); addView(etDay)
                 tag = listOf(etYear, etMonth, etDay)
