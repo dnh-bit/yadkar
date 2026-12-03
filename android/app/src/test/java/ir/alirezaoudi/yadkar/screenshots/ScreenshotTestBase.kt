@@ -48,6 +48,9 @@ abstract class ScreenshotTestBase {
         deviceConfig = light,
         theme = "Theme.Yadkar",
         supportsRtl = true,
+        // Without this Paparazzi shrinks every frame to a 1000 px thumbnail, which is useless
+        // for spotting 12 sp text issues.
+        useDeviceResolution = true,
     )
 
     protected val context: Context get() = paparazzi.context
