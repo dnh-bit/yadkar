@@ -53,7 +53,9 @@ class BarChartView @JvmOverloads constructor(
         if (values.isEmpty()) return
 
         val labelHeight = textPaint.textSize * 1.8f
-        val chartTop = 6f
+        // Reserve a full value-label line above the tallest bar: the label is drawn at
+        // barTop - 6f, so a bar that reaches chartTop would push its label off the canvas.
+        val chartTop = valuePaint.textSize * 1.7f
         val chartBottom = height - labelHeight
         val count = values.size
         val slot = width.toFloat() / max(count, 1)
