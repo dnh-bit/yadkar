@@ -224,4 +224,8 @@
     <string name="settings_section_agent">ایجنت</string>
     <string name="settings_version">نسخهٔ %1$s</string>
     <string name="close">بستن</string>
+    <string name="sheet_pick_date">انتخاب تاریخ</string>
+    <string name="sheet_pick_time">انتخاب ساعت</string>
+    <string name="sheet_edit_title">ویرایش کار</string>
+    <string name="reminder_none">بدون یادآوری</string>
 </resources>

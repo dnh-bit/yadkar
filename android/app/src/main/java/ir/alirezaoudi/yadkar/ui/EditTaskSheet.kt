@@ -14,8 +14,9 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
-import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.materialswitch.MaterialSwitch
 import ir.alirezaoudi.yadkar.MainActivity
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Db
@@ -56,16 +57,24 @@ class EditTaskSheet : BottomSheetDialogFragment() {
 
         val title = v.findViewById<EditText>(R.id.inputTitle)
         val notes = v.findViewById<EditText>(R.id.inputNotes)
-        val dueBtn = v.findViewById<TextView>(R.id.btnDueDate)
-        val timeBtn = v.findViewById<TextView>(R.id.btnDueTime)
+        val dueRow = v.findViewById<View>(R.id.btnDueDate)
+        val timeRow = v.findViewById<View>(R.id.btnDueTime)
+        val dueBtn = v.findViewById<TextView>(R.id.tvDueDate)
+        val timeBtn = v.findViewById<TextView>(R.id.tvDueTime)
+        val sheetTitle = v.findViewById<TextView>(R.id.sheetTitle)
         val prioSpin = v.findViewById<Spinner>(R.id.spinPriority)
         val remindBtn = v.findViewById<TextView>(R.id.btnReminder)
         val projectIn = v.findViewById<AutoCompleteTextView>(R.id.inputProject)
         val tagsIn = v.findViewById<EditText>(R.id.inputTags)
         val repeatBtn = v.findViewById<TextView>(R.id.btnRepeat)
-        val pinSwitch = v.findViewById<SwitchMaterial>(R.id.switchPin)
-        val save = v.findViewById<TextView>(R.id.btnSave)
+        val pinSwitch = v.findViewById<MaterialSwitch>(R.id.switchPin)
+        val save = v.findViewById<MaterialButton>(R.id.btnSave)
         val delete = v.findViewById<ImageButton>(R.id.btnDelete)
+
+        sheetTitle.text = getString(if (editingId > 0) R.string.sheet_edit_title else R.string.add_task)
+        delete.visibility = if (editingId > 0) View.VISIBLE else View.GONE
+
+        remindBtn.text = getString(R.string.reminder_none)
 
         val priorities = listOf("بدون اولویت", "کم", "متوسط", "زیاد", "فوری")
         prioSpin.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, priorities)
@@ -75,7 +84,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
 
         fun fmt(cal: Calendar): String {
             val j = Jalali.toJalali(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH))
-            return "${Jalali.MONTHS_FA[j[1]-1]} ${j[2]}، ${j[0]}"
+            return Format.jalaliLong(cal.timeInMillis)
         }
         fun wdShort(dow: Int): String = when(dow){ Calendar.SATURDAY->"ش"; Calendar.SUNDAY->"ی"; Calendar.MONDAY->"د"; Calendar.TUESDAY->"س"; Calendar.WEDNESDAY->"چ"; Calendar.THURSDAY->"پ"; Calendar.FRIDAY->"ج"; else->"?" }
         fun endSuffix(r: RecurrenceRule): String = when {
@@ -147,7 +156,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
             AlertDialog.Builder(requireContext()).setTitle("نوع تکرار سفارشی").setItems(freqOpts) { _, w -> freqIdx = w; showDetails() }.show()
         }
 
-        dueBtn.setOnClickListener {
+        dueRow.setOnClickListener {
             val base = dueCal ?: Calendar.getInstance()
             // Persian date picker: simple 3-part dialog on Jalali values
             val j = Jalali.toJalali(base.get(Calendar.YEAR), base.get(Calendar.MONTH) + 1, base.get(Calendar.DAY_OF_MONTH))
@@ -181,13 +190,13 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                 .show()
         }
 
-        timeBtn.setOnClickListener {
+        timeRow.setOnClickListener {
             val base = dueCal ?: Calendar.getInstance()
             TimePickerDialog(requireContext(), { _, hh, mm ->
                 val c = dueCal ?: Calendar.getInstance()
                 c.set(Calendar.HOUR_OF_DAY, hh); c.set(Calendar.MINUTE, mm)
                 dueCal = c
-                timeBtn.text = String.format(Locale.US, "%02d:%02d", hh, mm)
+                timeBtn.text = Format.fa(String.format(Locale.US, "%02d:%02d", hh, mm))
             }, base.get(Calendar.HOUR_OF_DAY), base.get(Calendar.MINUTE), true).show()
         }
 
