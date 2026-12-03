@@ -5,7 +5,9 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.button.MaterialButton
 import ir.alirezaoudi.yadkar.R
 import java.util.Calendar
 import java.util.Locale
@@ -24,6 +26,7 @@ class TimePickerSheet : BottomSheetDialogFragment() {
     private var hour: Int = 0
     private var minute: Int = 0
 
+    private var chips: List<MaterialButton> = emptyList()
     private lateinit var tvTime: TextView
     private lateinit var tvHour: TextView
     private lateinit var tvMinute: TextView
@@ -61,10 +64,12 @@ class TimePickerSheet : BottomSheetDialogFragment() {
         v.findViewById<View>(R.id.btnMinuteUp).setOnClickListener { bump(minutes = 5) }
         v.findViewById<View>(R.id.btnMinuteDown).setOnClickListener { bump(minutes = -5) }
 
-        v.findViewById<View>(R.id.btnMin00).setOnClickListener { setMinute(0) }
-        v.findViewById<View>(R.id.btnMin15).setOnClickListener { setMinute(15) }
-        v.findViewById<View>(R.id.btnMin30).setOnClickListener { setMinute(30) }
-        v.findViewById<View>(R.id.btnMin45).setOnClickListener { setMinute(45) }
+        chips = listOf(R.id.btnMin00 to 0, R.id.btnMin15 to 15, R.id.btnMin30 to 30, R.id.btnMin45 to 45)
+            .map { (id, value) ->
+                val chip = v.findViewById<MaterialButton>(id)
+                chip.setOnClickListener { setMinute(value) }
+                chip
+            }
 
         v.findViewById<View>(R.id.btnCancel).setOnClickListener { dismiss() }
         v.findViewById<View>(R.id.btnConfirm).setOnClickListener {
@@ -93,5 +98,16 @@ class TimePickerSheet : BottomSheetDialogFragment() {
         tvHour.text = Format.fa(String.format(Locale.US, "%02d", hour))
         tvMinute.text = Format.fa(String.format(Locale.US, "%02d", minute))
         tvTime.text = Format.fa(String.format(Locale.US, "%02d:%02d", hour, minute))
+        // Mirror the current minute on the quick chips so the sheet never looks unselected.
+        chips.forEachIndexed { index, chip ->
+            val on = minute == index * 15
+            chip.backgroundTintList = ContextCompat.getColorStateList(
+                requireContext(),
+                if (on) R.color.md_primary else R.color.md_primary_container,
+            )
+            chip.setTextColor(
+                ContextCompat.getColor(requireContext(), if (on) R.color.md_on_primary else R.color.md_on_primary_container),
+            )
+        }
     }
 }
