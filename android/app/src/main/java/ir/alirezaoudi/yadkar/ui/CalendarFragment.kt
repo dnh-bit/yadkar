@@ -36,7 +36,7 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
     private lateinit var grid: GridLayout
     private lateinit var weekHeader: LinearLayout
     private lateinit var agendaLabel: TextView
-    private lateinit var agendaEmpty: TextView
+    private lateinit var agendaEmpty: android.view.View
     private lateinit var agendaList: RecyclerView
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

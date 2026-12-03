@@ -115,20 +115,34 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/agendaLabel" />
 
-    <TextView
+    <LinearLayout
         android:id="@+id/agendaEmpty"
-        style="@style/TextAppearance.Yadkar.Body"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/space_8"
         android:layout_marginEnd="@dimen/space_8"
-        android:gravity="center"
-        android:text="@string/cal_no_tasks"
-        android:textColor="?attr/colorOnSurfaceVariant"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/agendaList"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@id/agendaList" />
+        app:layout_constraintTop_toTopOf="@id/agendaList">
+
+        <ImageView
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_empty_day_art" />
+
+        <TextView
+            style="@style/TextAppearance.Yadkar.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_3"
+            android:gravity="center"
+            android:text="@string/cal_no_tasks"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
