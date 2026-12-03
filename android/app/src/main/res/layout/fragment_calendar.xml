@@ -28,7 +28,6 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/cd_prev_month"
         android:padding="12dp"
-        android:scaleX="-1"
         android:src="@drawable/ic_chevron"
         app:layout_constraintEnd_toStartOf="@id/calMode"
         app:layout_constraintTop_toTopOf="parent" />
