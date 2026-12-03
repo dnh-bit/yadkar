@@ -131,6 +131,15 @@
         <item name="android:textAppearance">@style/TextAppearance.Yadkar.Button</item>
         <item name="cornerRadius">@dimen/radius_md</item>
     </style>
+    <!-- Tonal button bound to the brand container. The stock tonal role is teal in this palette,
+         which is exactly the colour the owner rejected on the old framework clock. -->
+    <style name="Widget.Yadkar.Button.BrandTonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:minHeight">40dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.Yadkar.Button</item>
+        <item name="cornerRadius">@dimen/radius_md</item>
+        <item name="backgroundTint">@color/md_primary_container</item>
+        <item name="android:textColor">@color/md_on_primary_container</item>
+    </style>
     <style name="Widget.Yadkar.Button.Text" parent="Widget.Material3.Button.TextButton">
         <item name="android:minHeight">48dp</item>
         <item name="android:textAppearance">@style/TextAppearance.Yadkar.Button</item>

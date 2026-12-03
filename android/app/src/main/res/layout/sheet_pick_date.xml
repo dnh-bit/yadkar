@@ -95,9 +95,9 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnToday"
-            style="@style/Widget.Yadkar.Button.Text"
+            style="@style/Widget.Yadkar.Button.BrandTonal"
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
+            android:layout_height="40dp"
             android:text="@string/date_today" />
 
         <View
