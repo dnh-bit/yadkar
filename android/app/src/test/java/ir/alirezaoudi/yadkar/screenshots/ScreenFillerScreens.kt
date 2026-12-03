@@ -1,0 +1,384 @@
+package ir.alirezaoudi.yadkar.screenshots
+
+import android.content.res.ColorStateList
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.GridLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import ir.alirezaoudi.yadkar.R
+import ir.alirezaoudi.yadkar.data.Jalali
+import ir.alirezaoudi.yadkar.data.Stats
+import ir.alirezaoudi.yadkar.data.Task
+import ir.alirezaoudi.yadkar.ui.BarChartView
+import ir.alirezaoudi.yadkar.ui.Format
+import ir.alirezaoudi.yadkar.ui.HeatmapView
+import ir.alirezaoudi.yadkar.ui.TaskCardAdapter
+import java.util.Calendar
+
+/**
+ * Calendar, stats, settings, reminder-health and edit-sheet screens.
+ *
+ * Every one of these lives in an Activity/Fragment bound to [ir.alirezaoudi.yadkar.data.Db] or to
+ * system services (`NotificationManagerCompat`, `PowerManager`, `Settings`), so none of them can
+ * be constructed under LayoutLib. The layouts themselves are the production ones; the code below
+ * mirrors the binding code of `CalendarFragment`, `StatsFragment`, `SettingsActivity`,
+ * `ReminderHealthActivity` and `EditTaskSheet` view-for-view.
+ */
+object ScreenFillerScreens {
+
+    private val noop = object : TaskCardAdapter.Listener {
+        override fun onOpen(task: Task) = Unit
+        override fun onToggle(task: Task, done: Boolean, source: View) = Unit
+        override fun onPin(task: Task) = Unit
+    }
+
+    // ------------------------------------------------------------------ calendar
+
+    /**
+     * Jalali month grid + agenda, mirroring `CalendarFragment.buildGrid/renderAgenda`.
+     * [selectedDay] and today are marked, and any day that owns a task gets the dot.
+     */
+    fun calendar(
+        root: View,
+        tasks: List<Task>,
+        selectedDay: Int = 0,
+        now: Long = System.currentTimeMillis(),
+    ): View {
+        val ctx = root.context
+        val today = jalaliOf(now)
+        val jy = today[0]
+        val jm = today[1]
+        val firstJdn = Jalali.j2d(jy, jm, 1)
+        val todayJdn = Jalali.j2d(today[0], today[1], today[2])
+        val selectedJdn = if (selectedDay > 0) Jalali.j2d(jy, jm, selectedDay) else todayJdn
+
+        root.findViewById<TextView>(R.id.monthLabel).text = Format.jalaliMonthTitle(jy, jm)
+
+        val counts = tasks.filter { it.dueMillis != null }
+            .groupingBy { Stats.dayKey(it.dueMillis!!) }
+            .eachCount()
+
+        val weekHeader = root.findViewById<LinearLayout>(R.id.weekHeader)
+        weekHeader.removeAllViews()
+        Jalali.WEEKDAYS_FA.forEach { name ->
+            weekHeader.addView(
+                TextView(ctx).apply {
+                    text = name.replace("\u200c", "")
+                    textSize = 11f
+                    gravity = Gravity.CENTER
+                    setTextColor(ContextCompat.getColor(ctx, R.color.md_on_surface_variant))
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                },
+            )
+        }
+
+        val grid = root.findViewById<GridLayout>(R.id.grid)
+        grid.removeAllViews()
+        for (i in 0 until weekdayIndex(firstJdn)) {
+            grid.addView(
+                View(ctx).apply {
+                    layoutParams = GridLayout.LayoutParams().apply {
+                        width = 0
+                        height = dp(ctx, 46)
+                        columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                    }
+                },
+            )
+        }
+
+        for (day in 1..Jalali.monthLength(jy, jm)) {
+            val jdn = firstJdn + (day - 1)
+            val cell = LayoutInflater.from(ctx).inflate(R.layout.item_day, grid, false)
+            val number = cell.findViewById<TextView>(R.id.dayNumber)
+            val dot = cell.findViewById<View>(R.id.dayDot)
+            val key = gregorianKey(jdn)
+
+            number.text = Format.fa(day)
+            dot.visibility = if ((counts[key] ?: 0) > 0) View.VISIBLE else View.GONE
+
+            when {
+                jdn == selectedJdn -> {
+                    number.setBackgroundResource(R.drawable.bg_day_selected)
+                    number.setTextColor(ContextCompat.getColor(ctx, R.color.md_on_primary))
+                    dot.backgroundTintList = ColorStateList.valueOf(
+                        ContextCompat.getColor(ctx, R.color.md_on_primary),
+                    )
+                }
+                jdn == todayJdn -> {
+                    number.setBackgroundResource(R.drawable.bg_day_today)
+                    number.setTextColor(ContextCompat.getColor(ctx, R.color.md_primary))
+                    dot.backgroundTintList = ColorStateList.valueOf(
+                        ContextCompat.getColor(ctx, R.color.md_primary),
+                    )
+                }
+                else -> {
+                    number.setBackgroundResource(0)
+                    number.setTextColor(ContextCompat.getColor(ctx, R.color.md_on_surface))
+                    dot.backgroundTintList = ColorStateList.valueOf(
+                        ContextCompat.getColor(ctx, R.color.md_primary),
+                    )
+                }
+            }
+            grid.addView(cell)
+        }
+
+        // Agenda for the selected day
+        val key = gregorianKey(selectedJdn)
+        val dayTasks = tasks
+            .filter { it.dueMillis != null && Stats.dayKey(it.dueMillis!!) == key }
+            .sortedWith(
+                compareBy<Task> { it.done }
+                    .thenBy { t -> t.dueMillis ?: Long.MAX_VALUE }
+                    .thenByDescending { it.priority.rank },
+            )
+
+        val adapter = TaskCardAdapter(noop, showPinHint = false)
+        adapter.submit(dayTasks)
+        val list: RecyclerView = root.findViewById(R.id.agendaList)
+        list.layoutManager = LinearLayoutManager(ctx)
+        list.adapter = adapter
+
+        val agendaEmpty = root.findViewById<View>(R.id.agendaEmpty)
+        agendaEmpty.visibility = if (dayTasks.isEmpty()) View.VISIBLE else View.GONE
+
+        val label = Format.jalaliLong(midday(selectedJdn))
+        root.findViewById<TextView>(R.id.agendaLabel).text =
+            if (dayTasks.isEmpty()) {
+                label
+            } else {
+                Format.fa("$label · ${dayTasks.size} ${ctx.getString(R.string.cal_task_unit)}")
+            }
+        return root
+    }
+
+    // --------------------------------------------------------------------- stats
+
+    /** Mirrors `StatsFragment.reload` on sample data. */
+    fun stats(root: View, tasks: List<Task>, now: Long = System.currentTimeMillis()): View {
+        val ctx = root.context
+        val s = Stats.summary(tasks, now)
+
+        root.findViewById<TextView>(R.id.statPct).text = Format.fa("${s.completionRate}٪")
+        root.findViewById<TextView>(R.id.statAll).text = Format.fa(s.total)
+        root.findViewById<TextView>(R.id.statDone).text = Format.fa(s.done)
+        root.findViewById<TextView>(R.id.statOverdue).text = Format.fa(s.overdue)
+        root.findViewById<TextView>(R.id.statToday).text = Format.fa(s.today)
+        root.findViewById<TextView>(R.id.statStreak).text =
+            Format.fa("${s.currentStreak} ${ctx.getString(R.string.stats_day_unit)}")
+        root.findViewById<TextView>(R.id.statsSubtitle).text =
+            Format.fa(ctx.getString(R.string.stats_subtitle, s.total, s.bestStreak))
+        root.findViewById<View>(R.id.statsEmpty).visibility =
+            if (s.total == 0) View.VISIBLE else View.GONE
+
+        val weekly = Stats.weeklyBars(tasks, weeks = 7, nowMillis = now)
+        root.findViewById<BarChartView>(R.id.weeklyBars).submit(
+            weekly.map { weekLabel(it.key) },
+            weekly.map { it.count },
+        )
+        root.findViewById<HeatmapView>(R.id.heatmap)
+            .submit(Stats.heatmap(tasks, days = 84, nowMillis = now).map { it.count })
+        return root
+    }
+
+    /** Mirrors `StatsFragment.weekLabel`. */
+    private fun weekLabel(dayKey: String): String {
+        val parts = dayKey.split('-').mapNotNull { it.toIntOrNull() }
+        if (parts.size != 3) return ""
+        val j = Jalali.toJalali(parts[0], parts[1], parts[2])
+        return Format.fa(j[2])
+    }
+
+    // ------------------------------------------------------------------ settings
+
+    /** Settings rows exactly as `SettingsActivity.onCreate` adds them. */
+    fun settings(root: View): View {
+        val ctx = root.context
+        root.findViewById<TextView>(R.id.tvVersion).text =
+            Format.fa(ctx.getString(R.string.settings_version, ScreenFiller.APP_VERSION))
+
+        val reminders = root.findViewById<LinearLayout>(R.id.groupReminders)
+        row(root, reminders, R.drawable.ic_bell, R.string.reminder_health, R.string.settings_health_desc)
+        row(root, reminders, R.drawable.ic_alarm, R.string.settings_notif, R.string.settings_notif_desc)
+        row(root, reminders, R.drawable.ic_clock, R.string.settings_exact, R.string.settings_exact_desc)
+        row(root, reminders, R.drawable.ic_check, R.string.settings_battery, R.string.settings_battery_desc)
+
+        val lists = root.findViewById<LinearLayout>(R.id.groupLists)
+        row(root, lists, R.drawable.ic_tasks, R.string.projects, R.string.settings_lists_desc)
+        row(root, lists, R.drawable.ic_tune, R.string.tags_label, R.string.settings_lists_desc)
+
+        val data = root.findViewById<LinearLayout>(R.id.groupData)
+        row(root, data, R.drawable.ic_export, R.string.backup_export, R.string.settings_backup_desc)
+        row(root, data, R.drawable.ic_import, R.string.backup_import, R.string.settings_backup_desc)
+        row(root, data, R.drawable.ic_clock, R.string.backup_auto, R.string.settings_backup_desc)
+
+        val agent = root.findViewById<LinearLayout>(R.id.groupAgent)
+        row(root, agent, R.drawable.ic_key, R.string.agent_api, R.string.settings_agent_desc)
+        return root
+    }
+
+    private fun row(
+        root: View,
+        parent: LinearLayout,
+        iconRes: Int,
+        titleRes: Int,
+        subtitleRes: Int,
+    ) {
+        val v = LayoutInflater.from(root.context).inflate(R.layout.item_setting_row, parent, false)
+        v.findViewById<android.widget.ImageView>(R.id.rowIcon).setImageResource(iconRes)
+        v.findViewById<TextView>(R.id.rowTitle).setText(titleRes)
+        v.findViewById<TextView>(R.id.rowSubtitle).apply {
+            setText(subtitleRes)
+            visibility = View.VISIBLE
+        }
+        parent.addView(v)
+    }
+
+    // ------------------------------------------------------------ reminder health
+
+    /** All three checks green plus two scheduled alarms, mirroring `ReminderHealthActivity`. */
+    fun reminderHealth(root: View, tasks: List<Task>, now: Long = System.currentTimeMillis()): View {
+        val ctx = root.context
+        setStatus(root.findViewById(R.id.tvNotifStatus), true, ctx.getString(R.string.health_notif_on))
+        setStatus(root.findViewById(R.id.tvExactStatus), true, ctx.getString(R.string.health_exact_on))
+        setStatus(root.findViewById(R.id.tvBatteryStatus), true, ctx.getString(R.string.health_battery_on))
+        root.findViewById<View>(R.id.btnNotifFix).visibility = View.GONE
+        root.findViewById<View>(R.id.btnExactFix).visibility = View.GONE
+        root.findViewById<View>(R.id.btnBatteryFix).visibility = View.GONE
+
+        val container = root.findViewById<LinearLayout>(R.id.layoutAlarms)
+        container.removeAllViews()
+        val upcoming = tasks.filter { it.remindMillis != null && it.remindMillis > now }
+            .sortedBy { it.remindMillis }
+        root.findViewById<View>(R.id.tvAlarmsEmpty).visibility =
+            if (upcoming.isEmpty()) View.VISIBLE else View.GONE
+
+        upcoming.forEach { task ->
+            val at = task.remindMillis ?: return@forEach
+            val row = LayoutInflater.from(ctx).inflate(R.layout.item_alarm_row, container, false)
+            row.findViewById<TextView>(R.id.alarmTitle).text = task.title
+            row.findViewById<TextView>(R.id.alarmWhen).text = alarmWhen(ctx, at, now)
+            container.addView(row)
+        }
+        return root
+    }
+
+    private fun setStatus(tv: TextView, ok: Boolean, text: String) {
+        tv.text = text
+        tv.setTextColor(ContextCompat.getColor(tv.context, if (ok) R.color.status_ok else R.color.status_warn))
+    }
+
+    /** Mirrors `ReminderHealthActivity.formatAlarm`. */
+    private fun alarmWhen(ctx: android.content.Context, at: Long, now: Long): String {
+        val c = Calendar.getInstance().apply { timeInMillis = at }
+        val j = Jalali.toJalali(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
+        val dow = c.get(Calendar.DAY_OF_WEEK)
+        val weekday = Jalali.WEEKDAYS_FA[if (dow == Calendar.SATURDAY) 0 else dow]
+        val clock = String.format(java.util.Locale.US, "%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
+        val date = "$weekday ${Format.fa(j[2])} ${Jalali.MONTHS_FA[j[1] - 1]}، ${Format.fa(clock)}"
+        val minutes = ((at - now) / 60_000L).coerceAtLeast(1)
+        val relative = when {
+            minutes < 60 -> ctx.getString(R.string.health_in_minutes, Format.fa(minutes))
+            minutes < 24 * 60 -> ctx.getString(R.string.health_in_hours, Format.fa(minutes / 60))
+            else -> ctx.getString(R.string.health_in_days, Format.fa(minutes / (24 * 60)))
+        }
+        return "$date · $relative"
+    }
+
+    // ----------------------------------------------------------------- edit sheet
+
+    /**
+     * Create/edit sheet with a filled form, mirroring `EditTaskSheet.onViewCreated`.
+     * The sheet is a BottomSheet in the app, so the shot puts it over the same dimmed backdrop
+     * the dialog theme uses; nothing here is app UI, it only frames the sheet.
+     */
+    fun editSheet(root: View, task: Task?, now: Long = System.currentTimeMillis()): View {
+        fillEditSheet(root, task, now)
+        val ctx = root.context
+        val frame = android.widget.FrameLayout(ctx).apply {
+            setBackgroundColor(0x66000000)
+        }
+        frame.addView(
+            root,
+            android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM,
+            ),
+        )
+        return frame
+    }
+
+    private fun fillEditSheet(root: View, task: Task?, now: Long) {
+        val ctx = root.context
+        val editing = task != null
+        root.findViewById<TextView>(R.id.sheetTitle)
+            .setText(if (editing) R.string.sheet_edit_title else R.string.add_task)
+        root.findViewById<View>(R.id.btnDelete).visibility = if (editing) View.VISIBLE else View.GONE
+
+        val title = root.findViewById<TextView>(R.id.inputTitle)
+        title.text = task?.title ?: ""
+        val notes = root.findViewById<TextView>(R.id.inputNotes)
+        notes.text = task?.notes ?: ""
+
+        val due = task?.dueMillis ?: now
+        root.findViewById<TextView>(R.id.tvDueDate).text = Format.jalaliLong(due)
+        root.findViewById<TextView>(R.id.tvDueTime).text =
+            if (task?.hasTime == true) Format.fa(Format.clock(due)) else ctx.getString(R.string.time_no_time)
+
+        root.findViewById<TextView>(R.id.btnReminder).text =
+            if (task?.remindMillis != null) Format.fa(Format.clock(task.remindMillis)) else ctx.getString(R.string.reminder_none)
+        root.findViewById<TextView>(R.id.btnRepeat).text = ctx.getString(R.string.repeat_none)
+        root.findViewById<TextView>(R.id.inputProject).text = task?.project ?: "Inbox"
+        root.findViewById<TextView>(R.id.inputTags).text = task?.tags?.joinToString("، ") ?: ""
+        root.findViewById<android.widget.CompoundButton>(R.id.switchPin).isChecked =
+            task?.pinned == true
+
+        val priority = root.findViewById<android.widget.Spinner>(R.id.spinPriority)
+        val labels = listOf(
+            ctx.getString(R.string.priority_none_label),
+            ctx.getString(R.string.priority_low),
+            ctx.getString(R.string.priority_medium),
+            ctx.getString(R.string.priority_high),
+            ctx.getString(R.string.priority_urgent),
+        )
+        priority.adapter = android.widget.ArrayAdapter(ctx, R.layout.item_dropdown, labels)
+        priority.setSelection(task?.priority?.rank ?: 2, false)
+    }
+
+    // -------------------------------------------------------------------- helpers
+
+    private fun jalaliOf(ms: Long): IntArray {
+        val c = Calendar.getInstance().apply { timeInMillis = ms }
+        return Jalali.toJalali(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
+    }
+
+    private fun gregorianKey(jdn: Int): String {
+        val g = Jalali.d2g(jdn)
+        return String.format("%04d-%02d-%02d", g[0], g[1], g[2])
+    }
+
+    private fun weekdayIndex(jdn: Int): Int {
+        val g = Jalali.d2g(jdn)
+        val c = Calendar.getInstance().apply {
+            set(g[0], g[1] - 1, g[2], 12, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        return c.get(Calendar.DAY_OF_WEEK) % 7
+    }
+
+    private fun midday(jdn: Int): Long {
+        val g = Jalali.d2g(jdn)
+        return Calendar.getInstance().apply {
+            set(g[0], g[1] - 1, g[2], 12, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+
+    private fun dp(ctx: android.content.Context, value: Int): Int = ScreenFiller.dp(ctx, value)
+}
