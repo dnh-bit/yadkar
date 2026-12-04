@@ -56,13 +56,17 @@ export function buildServer(opts = {}) {
   // per user and every other route requires that user's key. No admin token
   // or password: registration is open by design, guarded only by the per-IP
   // bootstrap rate limit above.
+  //
+  // Identity is server-generated, always. Accepting a client-supplied user_id
+  // meant anyone could mint a full-privilege key for an existing account, so
+  // those fields are ignored outright rather than merely validated.
   app.post('/v1/bootstrap', { preHandler: bootstrapRateLimit }, async (req, reply) => {
     const body = req.body || {};
-    const userId = body.user_id || crypto.randomUUID();
-    const deviceId = body.device_id || crypto.randomUUID();
+    const userId = crypto.randomUUID();
+    const deviceId = crypto.randomUUID();
     const now = Date.now();
-    db.prepare('INSERT OR IGNORE INTO users (id,email,created_at) VALUES (?,?,?)').run(userId, body.email ?? null, now);
-    db.prepare('INSERT OR IGNORE INTO devices (id,user_id,name,created_at,last_seen_at) VALUES (?,?,?,?,?)')
+    db.prepare('INSERT INTO users (id,email,created_at) VALUES (?,?,?)').run(userId, body.email ?? null, now);
+    db.prepare('INSERT INTO devices (id,user_id,name,created_at,last_seen_at) VALUES (?,?,?,?,?)')
       .run(deviceId, userId, body.device_name ?? 'device', now, now);
     const key = createApiKey(db, { userId, deviceId, scopes: 'read,write' });
     return { user_id: userId, device_id: deviceId, api_key: key.raw, api_key_id: key.id, prefix: key.prefix };
