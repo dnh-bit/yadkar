@@ -140,7 +140,7 @@ object ReminderScheduler {
             ctx, requestCode(taskId), intentFor(ctx, taskId, ReminderLogic.ACTION_ALARM),
             PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
         )?.let { am.cancel(it); it.cancel() }
-        // Legacy intent from 0.1.0 (no action) — clears alarms left behind by an in-place update.
+        // Legacy intent from pre-reset builds (no action) — clears alarms left behind by an in-place update.
         PendingIntent.getBroadcast(
             ctx, requestCode(taskId), intentFor(ctx, taskId, null),
             PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE

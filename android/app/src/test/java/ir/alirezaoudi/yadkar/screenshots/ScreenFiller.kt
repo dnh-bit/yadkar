@@ -33,7 +33,7 @@ object ScreenFiller {
     }
 
     /** The app version shown on the settings footer (mirrors the manifest). */
-    const val APP_VERSION = "0.1.0"
+    const val APP_VERSION = "0.0.1"
 
     /** «کارها»: header, progress card, filter chips and the real task cards. */
     fun tasksScreen(
