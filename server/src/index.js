@@ -26,10 +26,25 @@ function paged(items, limit, offset) {
   return { items: slice, page: { limit, offset, total, has_more: offset + slice.length < total } };
 }
 
+// The server sits behind Caddy on loopback, so without this req.ip is always
+// 127.0.0.1 and every per-IP limiter collapses into one global bucket. Trusting
+// only loopback means the socket peer must already be the proxy, so a direct
+// client cannot spoof X-Forwarded-For.
+const TRUST_PROXY = opts_trustProxy();
+
+function opts_trustProxy() {
+  const raw = process.env.YADKAR_TRUST_PROXY;
+  if (raw === 'false') return false;
+  if (raw === 'true') return true;
+  return raw || '127.0.0.1';
+}
+
+const MAX_UTC_OFFSET_MINUTES = 840;
+
 export function buildServer(opts = {}) {
   const db = opts.db || openDb(opts.dbPath || DB_PATH);
   ensureIdempotencyTable(db);
-  const app = Fastify({ logger: opts.logger ?? false });
+  const app = Fastify({ logger: opts.logger ?? false, trustProxy: opts.trustProxy ?? TRUST_PROXY });
   app.register(cors, { origin: true });
 
   const rateLimit = createRateLimiter({
@@ -38,9 +53,10 @@ export function buildServer(opts = {}) {
   });
 
   // Public registration gets its own stricter per-IP limiter (mass-signup guard).
+  // Per-IP only makes sense because trustProxy above resolves the real client.
   const bootstrapRateLimit = createRateLimiter({
-    windowMs: Number(process.env.YADKAR_BOOTSTRAP_WINDOW_MS || 3_600_000),
-    max: Number(process.env.YADKAR_BOOTSTRAP_MAX || 10),
+    windowMs: Number(opts.bootstrapWindowMs || process.env.YADKAR_BOOTSTRAP_WINDOW_MS || 3_600_000),
+    max: Number(opts.bootstrapMax || process.env.YADKAR_BOOTSTRAP_MAX || 10),
   });
 
   app.get('/healthz', async () => ({ ok: true }));

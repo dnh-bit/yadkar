@@ -59,3 +59,52 @@ test('bootstrap ignores client user_id/device_id and never grants access to an e
 });
 
 // 2) trustProxy limited to loopback => per-IP buckets come from X-Forwarded-For
+test('bootstrap rate limit buckets per X-Forwarded-For when the peer is loopback', async () => {
+  const { app } = await mk({ bootstrapMax: 2, bootstrapWindowMs: 60_000 });
+
+  // Two hits from A, one from B: each IP has its own bucket.
+  for (const ip of ['203.0.113.7', '203.0.113.7', '198.51.100.9']) {
+    const r = await app.inject({
+      method: 'POST', url: '/v1/bootstrap',
+      remoteAddress: '127.0.0.1',
+      headers: { 'x-forwarded-for': ip },
+      payload: {},
+    });
+    assert.equal(r.statusCode, 200, `ip ${ip} should stay under its own limit`);
+  }
+  // Third hit from A exceeds its own bucket only.
+  const a3 = await app.inject({
+    method: 'POST', url: '/v1/bootstrap', remoteAddress: '127.0.0.1',
+    headers: { 'x-forwarded-for': '203.0.113.7' }, payload: {},
+  });
+  assert.equal(a3.statusCode, 429);
+  // B still fine on its second hit.
+  const b2 = await app.inject({
+    method: 'POST', url: '/v1/bootstrap', remoteAddress: '127.0.0.1',
+    headers: { 'x-forwarded-for': '198.51.100.9' }, payload: {},
+  });
+  assert.equal(b2.statusCode, 200);
+  await app.close();
+});
+
+test('without X-Forwarded-For the peer address is used (previous behaviour preserved)', async () => {
+  const { app } = await mk({ bootstrapMax: 1, bootstrapWindowMs: 60_000 });
+  const first = await app.inject({ method: 'POST', url: '/v1/bootstrap', remoteAddress: '127.0.0.1', payload: {} });
+  assert.equal(first.statusCode, 200);
+  const second = await app.inject({ method: 'POST', url: '/v1/bootstrap', remoteAddress: '127.0.0.1', payload: {} });
+  assert.equal(second.statusCode, 429);
+  await app.close();
+});
+
+test('a non-loopback peer cannot spoof X-Forwarded-For into its own bucket', async () => {
+  const { app } = await mk({ bootstrapMax: 1, bootstrapWindowMs: 60_000 });
+  const h1 = { 'x-forwarded-for': '203.0.113.1' };
+  const h2 = { 'x-forwarded-for': '203.0.113.2' };
+  const a = await app.inject({ method: 'POST', url: '/v1/bootstrap', remoteAddress: '192.0.2.50', headers: h1, payload: {} });
+  assert.equal(a.statusCode, 200);
+  const b = await app.inject({ method: 'POST', url: '/v1/bootstrap', remoteAddress: '192.0.2.50', headers: h2, payload: {} });
+  assert.equal(b.statusCode, 429, 'header must be ignored: both requests share the real peer bucket');
+  await app.close();
+});
+
+// 3) input caps
