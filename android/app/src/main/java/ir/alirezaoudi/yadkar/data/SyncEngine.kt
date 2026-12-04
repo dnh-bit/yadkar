@@ -1,0 +1,218 @@
+package ir.alirezaoudi.yadkar.data
+
+import android.content.Context
+import android.util.Log
+import ir.alirezaoudi.yadkar.reminder.ReminderScheduler
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
+
+/**
+ * Two-way sync with the agent server.
+ *
+ * Ids: the local numeric id is the source of truth on the device — it is the AUTOINCREMENT
+ * primary key and the reminder requestCode — so it is never rewritten. The link to the
+ * server is the separate unique `server_id` string, which is generated here (UUID) the first
+ * time a row is pushed and stored locally *before* the request is attempted.
+ *
+ * Everything is offline-first: every entry point swallows its own failures. Losing the
+ * network must never break, block or alert in the local workflow.
+ */
+object SyncEngine {
+    private const val TAG = "SyncEngine"
+    private const val PAGE = 500
+    private const val THROTTLE_MS = 30_000L
+
+    @Volatile private var running = false
+
+    /** Cheap guard so onResume cannot fire a second sync while one is in flight. */
+    fun isRunning(): Boolean = running
+
+    /**
+     * Fire-and-forget sync on a background thread. [onChanged] runs on the caller's thread
+     * only when a pull actually modified local data, so the caller can refresh its lists.
+     */
+    fun syncAsync(ctx: Context, onChanged: (() -> Unit)? = null) {
+        val app = ctx.applicationContext
+        if (!AgentApi.isRegistered(app)) return
+        if (AgentApi.serverUrl(app).isBlank()) return
+        if (running) return
+        synchronized(SyncEngine::class.java) {
+            if (running) return
+            running = true
+        }
+        Thread {
+            var changed = false
+            try {
+                changed = runSync(app)
+            } catch (t: Throwable) {
+                // Offline, server down, revoked key… all of it is non-fatal by design.
+                Log.d(TAG, "sync skipped: ${t.javaClass.simpleName}")
+            } finally {
+                running = false
+                AgentApi.setLastSyncAt(app, System.currentTimeMillis())
+            }
+            if (changed) {
+                try {
+                    onChanged?.invoke()
+                } catch (_: Throwable) {
+                }
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
+    /** Pull unless a sync already happened within the throttle window, then push. */
+    fun syncThrottled(ctx: Context, onChanged: (() -> Unit)? = null) {
+        val app = ctx.applicationContext
+        val last = AgentApi.lastSyncAt(app)
+        if (last > 0 && System.currentTimeMillis() - last < THROTTLE_MS) return
+        syncAsync(app, onChanged)
+    }
+
+    /** Push only — used right after a local create/edit/delete. */
+    fun pushAsync(ctx: Context) {
+        val app = ctx.applicationContext
+        if (!AgentApi.isRegistered(app)) return
+        if (AgentApi.serverUrl(app).isBlank()) return
+        Thread {
+            try {
+                pushOnly(app)
+            } catch (_: Throwable) {
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
+    // ---------------------------------------------------------------- pull
+
+    private fun runSync(ctx: Context): Boolean {
+        val pulled = pull(ctx)
+        pushOnly(ctx)
+        return pulled
+    }
+
+    /**
+     * Apply the server's changes. Returns true when anything in the local database changed.
+     */
+    fun pull(ctx: Context): Boolean {
+        val base = AgentApi.serverUrl(ctx)
+        val key = AgentApi.apiKey(ctx)
+        if (base.isBlank() || key.isBlank()) return false
+
+        var since = AgentApi.pullCursor(ctx)
+        var changedAny = false
+        var guard = 0
+        val db = Db(ctx)
+        try {
+            while (guard++ < 20) {
+                val body = JSONObject().put("since", since).put("limit", PAGE)
+                val resp = AgentApi.postJson(base, "/v1/sync/pull", key, body)
+                val tasks = resp.optJSONArray("tasks") ?: JSONArray()
+                if (tasks.length() == 0) break
+
+                var changedThisPage = false
+                var newest = since
+                for (i in 0 until tasks.length()) {
+                    val o = tasks.optJSONObject(i) ?: continue
+                    if (applyIncoming(ctx, db, o)) changedThisPage = true
+                    val u = o.optLong("updatedAt", 0L)
+                    if (u > newest) newest = u
+                }
+                changedAny = changedAny || changedThisPage
+
+                // Advance to the newest row we actually consumed, never to server_time: the
+                // server pages with `updated_at > since`, so a clock-based cursor could step
+                // over a row written in the same millisecond.
+                if (newest <= since) break
+                since = newest
+                AgentApi.setPullCursor(ctx, since)
+                if (tasks.length() < PAGE) break
+            }
+        } finally {
+            db.close()
+        }
+        return changedAny
+    }
+
+    /**
+     * Merge one server row into the local table by server_id with last-write-wins on
+     * updatedAt. Returns true when the local database was modified.
+     */
+    private fun applyIncoming(ctx: Context, db: Db, o: JSONObject): Boolean {
+        val serverId = o.optString("id", "").trim()
+        if (serverId.isEmpty()) return false
+        val incoming = SyncJson.fromServer(o)
+        val local = db.taskByServerId(serverId)
+        return when (SyncMerge.decide(local, incoming)) {
+            SyncMerge.Decision.INSERT -> {
+                // Fresh local numeric id; the server id travels separately.
+                val newId = db.insertTask(incoming.copy(id = 0))
+                db.setServerId(newId, serverId)
+                db.clearDirty(newId)
+                db.getTask(newId)?.let { if (!it.deleted) scheduleIfNeeded(ctx, it) }
+                true
+            }
+            SyncMerge.Decision.UPDATE -> {
+                val existing = local!!
+                db.applyRemoteTask(existing.id, incoming, serverId)
+                val merged = db.getTask(existing.id) ?: return false
+                if (merged.deleted) {
+                    ReminderScheduler.cancel(ctx, merged.id)
+                    ReminderScheduler.cancelNotification(ctx, merged.id)
+                } else {
+                    scheduleIfNeeded(ctx, merged)
+                }
+                true
+            }
+            SyncMerge.Decision.SKIP -> false
+        }
+    }
+
+    /** Arms the alarm through the existing scheduler; the reminder logic itself is untouched. */
+    private fun scheduleIfNeeded(ctx: Context, t: Task) {
+        val at = t.remindMillis ?: return
+        if (t.done || at <= System.currentTimeMillis()) return
+        try {
+            ReminderScheduler.schedule(ctx, t)
+        } catch (_: Throwable) {
+        }
+    }
+
+    // ---------------------------------------------------------------- push
+
+    /** Upload every dirty row; returns the number of rows the server accepted. */
+    fun pushOnly(ctx: Context): Int {
+        val base = AgentApi.serverUrl(ctx)
+        val key = AgentApi.apiKey(ctx)
+        if (base.isBlank() || key.isBlank()) return 0
+
+        val db = Db(ctx)
+        var accepted = 0
+        try {
+            val pending = db.dirtyTasks(200)
+            if (pending.isEmpty()) return 0
+            val sent = JSONArray()
+            // Persist the generated server id first: a failed request must never mint a
+            // second id for the same row on the next attempt.
+            for (t in pending) {
+                val sid = t.serverId ?: UUID.randomUUID().toString()
+                if (t.serverId == null) db.setServerId(t.id, sid)
+                sent.put(SyncJson.toServer(t, sid))
+            }
+            // Deterministic per payload, so a retry of the same batch is idempotent server-side.
+            val stamp = pending.maxOf { it.updatedAt }
+            val idem = "push-${pending.size}-$stamp"
+            val resp = AgentApi.postJson(base, "/v1/sync/push", key, JSONObject().put("tasks", sent), idem)
+            val results = resp.optJSONArray("results") ?: JSONArray()
+            for (i in 0 until results.length()) {
+                val r = results.optJSONObject(i) ?: continue
+                val sid = r.optString("id", "")
+                if (!r.optBoolean("applied", false)) continue
+                db.taskByServerId(sid)?.let { db.clearDirty(it.id) }
+                accepted++
+            }
+        } finally {
+            db.close()
+        }
+        return accepted
+    }
+}
