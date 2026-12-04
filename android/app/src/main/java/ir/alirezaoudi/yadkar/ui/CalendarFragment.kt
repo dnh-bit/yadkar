@@ -125,11 +125,21 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
         } finally {
             db.close()
         }
+        adapter.setTagColors(readTagColors())
         counts = tasks.filter { it.dueMillis != null }
             .groupingBy { Stats.dayKey(it.dueMillis!!) }
             .eachCount()
         buildGrid()
         renderAgenda()
+    }
+
+    private fun readTagColors(): Map<String, String> {
+        val db = Db(requireContext())
+        return try {
+            db.tagColors()
+        } finally {
+            db.close()
+        }
     }
 
     /**

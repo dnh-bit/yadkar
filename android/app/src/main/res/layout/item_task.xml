@@ -103,7 +103,7 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@id/cb_done"
-            app:layout_constraintTop_toBottomOf="@id/text1">
+            app:layout_constraintTop_toBottomOf="@id/tagGroup">
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/tv_jalali_date"
@@ -143,22 +143,20 @@
                 tools:text="دانشگاه" />
         </com.google.android.material.chip.ChipGroup>
 
-        <TextView
-            android:id="@+id/text1"
-            style="@style/TextAppearance.Yadkar.BodySmall"
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/tagGroup"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/space_2"
             android:layout_marginTop="2dp"
             android:layout_marginEnd="@dimen/space_3"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="?attr/colorPrimary"
             android:visibility="gone"
+            app:chipSpacingHorizontal="6dp"
+            app:chipSpacingVertical="4dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@id/cb_done"
             app:layout_constraintTop_toBottomOf="@id/tv_notes"
-            tools:text="#درس #خانه" />
+            tools:visibility="visible" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </com.google.android.material.card.MaterialCardView>

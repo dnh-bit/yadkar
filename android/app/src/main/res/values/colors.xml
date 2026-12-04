@@ -65,4 +65,7 @@
     <color name="heat_high">#7C5CFF</color>
     <color name="scrim_overlay">#3317141F</color>
     <color name="ripple_primary">#337C5CFF</color>
+
+    <!-- Preview-only swatch colour for tools: in layouts; runtime colours come from TagColors. -->
+    <color name="tag_swatch_preview">#7C5CFF</color>
 </resources>

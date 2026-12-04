@@ -12,7 +12,9 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import ir.alirezaoudi.yadkar.R
+import ir.alirezaoudi.yadkar.data.TagColors
 import ir.alirezaoudi.yadkar.data.Task
 
 /**
@@ -22,7 +24,18 @@ import ir.alirezaoudi.yadkar.data.Task
 class TaskCardAdapter(
     private val listener: Listener,
     private val showPinHint: Boolean = true,
+    initialTagColors: Map<String, String> = emptyMap(),
 ) : RecyclerView.Adapter<TaskCardAdapter.VH>() {
+
+    /** Tag → "#RRGGBB". A tag missing here keeps the plain default chip look. */
+    private var tagColors: Map<String, String> = initialTagColors
+
+    /** Colours arrive after the first render (from the database or a sync), so they can be swapped. */
+    fun setTagColors(colors: Map<String, String>) {
+        if (colors == tagColors) return
+        tagColors = colors
+        notifyDataSetChanged()
+    }
 
     interface Listener {
         fun onOpen(task: Task)
@@ -54,7 +67,7 @@ class TaskCardAdapter(
         private val timeChip: Chip = itemView.findViewById(R.id.tv_time)
         private val priorityChip: Chip = itemView.findViewById(R.id.tv_priority)
         private val projectChip: Chip = itemView.findViewById(R.id.tv_category)
-        private val tagsLine: TextView = itemView.findViewById(R.id.text1)
+        private val tagGroup: ChipGroup = itemView.findViewById(R.id.tagGroup)
         private val bell: ImageView = itemView.findViewById(R.id.iv_reminder)
 
         fun bind(t: Task) {
@@ -154,10 +167,10 @@ class TaskCardAdapter(
             }
 
             if (t.tags.isEmpty()) {
-                tagsLine.visibility = View.GONE
+                tagGroup.visibility = View.GONE
             } else {
-                tagsLine.visibility = View.VISIBLE
-                tagsLine.text = t.tags.joinToString("  ") { "#$it" }
+                tagGroup.visibility = View.VISIBLE
+                bindTags(ctx, tagGroup, t)
             }
 
             bell.visibility = if (t.remindMillis != null && !t.done) View.VISIBLE else View.GONE
@@ -181,6 +194,28 @@ class TaskCardAdapter(
                 }
             } else {
                 itemView.setOnLongClickListener(null)
+            }
+        }
+
+        /**
+         * One chip per tag, tinted with that tag's colour. Tags without a colour keep the neutral
+         * chip so the card never looks half-styled; the colour is only ever an accent.
+         *
+         * The foreground is contrast-corrected against the tint ([TagColors.chipColors]), which is
+         * what keeps a yellow tag readable in the light theme instead of white-on-yellow.
+         */
+        private fun bindTags(ctx: android.content.Context, group: ChipGroup, t: Task) {
+            val surface = TagColorGrid.surfaceOf(ctx)
+            val dark = TagColorGrid.isDark(ctx)
+            group.removeAllViews()
+            for (tag in t.tags) {
+                val chip = LayoutInflater.from(ctx)
+                    .inflate(R.layout.item_tag_chip, group, false) as Chip
+                chip.text = "#$tag"
+                val color = TagColors.resolve(tag, tagColors)
+                TagColorGrid.tintChip(chip, color, surface, dark)
+                chip.alpha = if (t.done) 0.6f else 1f
+                group.addView(chip)
             }
         }
 

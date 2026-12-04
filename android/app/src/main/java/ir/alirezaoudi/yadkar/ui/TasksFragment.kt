@@ -188,7 +188,18 @@ class TasksFragment : Fragment(R.layout.fragment_tasks) {
         } finally {
             db.close()
         }
+        adapter.setTagColors(readTagColors())
         render()
+    }
+
+    /** Colour map, read on the fly so a change made in «برچسب‌ها» shows up on return. */
+    private fun readTagColors(): Map<String, String> {
+        val db = Db(requireContext())
+        return try {
+            db.tagColors()
+        } finally {
+            db.close()
+        }
     }
 
     private fun matchesFilter(t: Task, f: String, now: Long): Boolean {

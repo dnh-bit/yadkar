@@ -166,6 +166,26 @@
         <item name="android:textAppearance">@style/TextAppearance.Yadkar.Label</item>
     </style>
 
+    <style name="Widget.Yadkar.Chip.Tag" parent="Widget.Material3.Chip.Assist">
+        <item name="shapeAppearance">@style/ShapeAppearance.Yadkar.Pill</item>
+        <item name="chipMinHeight">24dp</item>
+        <item name="chipStartPadding">8dp</item>
+        <item name="chipEndPadding">8dp</item>
+        <!-- The tag colour is applied at runtime as a tint on the background plus a matching
+             stroke, so both stay in sync with the contrast-corrected text colour. -->
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="ensureMinTouchTargetSize">false</item>
+        <item name="chipIconVisible">false</item>
+        <item name="closeIconVisible">false</item>
+        <item name="android:checkable">false</item>
+        <item name="android:clickable">false</item>
+        <item name="android:focusable">false</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textFontWeight" tools:targetApi="28">500</item>
+        <item name="fontFamily">@font/vazirmatn_medium</item>
+        <item name="android:fontFamily">@font/vazirmatn_medium</item>
+    </style>
+
     <!-- ===== Text fields ===== -->
     <style name="Widget.Yadkar.TextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
         <item name="boxCornerRadiusTopStart">@dimen/radius_md</item>

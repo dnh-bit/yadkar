@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    One tag chip. Inflated per tag by TaskCardAdapter and TagColorGrid so the style lives in the
+    theme, not in Kotlin: the only things set at runtime are the text and the colour pair.
+-->
+<com.google.android.material.chip.Chip xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.Yadkar.Chip.Tag"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:maxWidth="220dp"
+    android:ellipsize="end"
+    android:singleLine="true"
+    tools:text="#درس" />
