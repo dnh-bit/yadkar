@@ -9,6 +9,10 @@ import { authPreHandler, requireScope, createApiKey } from './auth.js';
 import { applyTaskPush, pullTasks, rowToTask, normalizeId } from './sync.js';
 import { createRateLimiter, ensureIdempotencyTable, getIdempotent, storeIdempotent } from './middleware.js';
 import { taskFieldErrors, batchTooLarge, LIMITS } from './validation.js';
+import {
+  listTagColors, tagColorMap, tagColorSyncRows,
+  applyTagColorsPush, parseTagColorEntries,
+} from './tagcolors.js';
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -300,19 +304,35 @@ export function buildServer(opts = {}) {
     if (!requireScope(req, reply, 'write')) return;
     return withIdempotency(req, reply, async () => {
       const tasks = Array.isArray(req.body?.tasks) ? req.body.tasks : [];
+      const tagColors = req.body?.tag_colors ?? req.body?.tagColors ?? null;
       if (batchTooLarge(tasks)) {
         return reply.code(400).send({ error: 'batch_too_large', max: LIMITS.batchItems, count: tasks.length });
       }
       const results = [];
+      let colorResults = [];
       const tx = db.transaction(() => {
         for (const t of tasks) {
           const errors = taskFieldErrors(t);
           if (errors.length) { results.push({ id: t?.id ?? null, applied: false, reason: 'invalid_input', fields: errors }); continue; }
           results.push(applyTaskPush(db, req.auth.userId, { ...t, id: normalizeId(t?.id) }));
         }
+        // Colours ride along with the same payload so a device that made an
+        // offline colour change uploads it in the same round-trip as its tasks.
+        if (tagColors !== null && tagColors !== undefined) {
+          const entries = parseTagColorEntries(tagColors);
+          if (batchTooLarge(entries)) {
+            colorResults = [{ applied: false, reason: 'batch_too_large', max: LIMITS.batchItems, count: entries.length }];
+          } else {
+            colorResults = applyTagColorsPush(db, req.auth.userId, entries);
+          }
+        }
       });
       tx();
-      return { results, server_time: Date.now() };
+      return {
+        results,
+        ...(colorResults.length ? { tag_color_results: colorResults, tag_color_map: tagColorMap(listTagColors(db, req.auth.userId)) } : {}),
+        server_time: Date.now(),
+      };
     });
   });
 
@@ -320,7 +340,58 @@ export function buildServer(opts = {}) {
     if (!requireScope(req, reply, 'read')) return;
     const since = parseIntQ(req.body?.since, 0, 0);
     const limit = parseIntQ(req.body?.limit, 500, 1, 1000);
-    return { tasks: pullTasks(db, req.auth.userId, since, limit), server_time: Date.now() };
+    // Tag colours travel with the same call: they are small, and a second
+    // round-trip just to learn them would make an offline-first client show
+    // colourless chips until the next sync.
+    const colors = tagColorSyncRows(db, req.auth.userId);
+    return {
+      tasks: pullTasks(db, req.auth.userId, since, limit),
+      tag_colors: colors,
+      tag_color_map: tagColorMap(colors),
+      server_time: Date.now(),
+    };
+  });
+
+  // ---- tag colours -------------------------------------------------------
+  // Tasks keep plain string tags; the colour lives here, one row per
+  // (user, tag). Both the app and an agent write through these routes, so the
+  // server stays the single source of truth and the app pulls it back.
+  app.get('/v1/tag-colors', { preHandler: pre }, async (req, reply) => {
+    if (!requireScope(req, reply, 'read')) return;
+    const rows = listTagColors(db, req.auth.userId);
+    return {
+      colors: tagColorMap(rows),
+      tag_colors: rows.map((r) => ({ tag: r.tag, color: r.color ?? null, updatedAt: Number(r.updated_at) })),
+      server_time: Date.now(),
+    };
+  });
+
+  app.put('/v1/tag-colors', { preHandler: pre }, async (req, reply) => {
+    if (!requireScope(req, reply, 'write')) return;
+    return withIdempotency(req, reply, async () => {
+      // A single {tag, color} object, or a batch {"colors": [...]} /
+      // {"colors": {tag: color}} for an agent styling several tags at once.
+      const body = req.body || {};
+      const batch = body.colors ?? body.tag_colors ?? null;
+      const entries = batch === null
+        ? [{ tag: body.tag ?? body.name, color: body.color ?? null, updatedAt: body.updatedAt ?? body.updated_at }]
+        : parseTagColorEntries(batch);
+      if (batchTooLarge(entries)) {
+        return reply.code(400).send({ error: 'batch_too_large', max: LIMITS.batchItems, count: entries.length });
+      }
+      if (!entries.length) return reply.code(400).send({ error: 'invalid_input', fields: [{ field: 'tag', reason: 'required' }] });
+
+      const results = [];
+      const tx = db.transaction(() => { results.push(...applyTagColorsPush(db, req.auth.userId, entries)); });
+      tx();
+
+      const single = batch === null;
+      if (single && results[0] && !results[0].applied && results[0].reason === 'invalid_input') {
+        return reply.code(400).send({ error: 'invalid_input', fields: results[0].fields });
+      }
+      if (single) return { ...results[0] };
+      return { results, colors: tagColorMap(listTagColors(db, req.auth.userId)), server_time: Date.now() };
+    });
   });
 
   app.post('/v1/api-keys', { preHandler: pre }, async (req, reply) => {

@@ -115,6 +115,14 @@ function migrate(db) {
     );
     CREATE INDEX IF NOT EXISTS idx_tasks_user_updated ON tasks(user_id, updated_at);
     CREATE INDEX IF NOT EXISTS idx_tasks_user_deleted ON tasks(user_id, deleted_at);
+    CREATE TABLE IF NOT EXISTS tag_colors (
+      user_id TEXT NOT NULL REFERENCES users(id),
+      tag TEXT NOT NULL,
+      color TEXT,
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, tag)
+    );
+    CREATE INDEX IF NOT EXISTS idx_tag_colors_user_updated ON tag_colors(user_id, updated_at);
     CREATE TABLE IF NOT EXISTS sync_log (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id TEXT NOT NULL,
