@@ -16,6 +16,10 @@ object AgentApi {
     private const val K_DEVICE = "agent_device_id"
     private const val K_PREFIX = "agent_key_prefix"
 
+    /** Sync bookkeeping kept next to the registration data. */
+    private const val K_PULL_CURSOR = "sync_pull_cursor"
+    private const val K_LAST_SYNC = "sync_last_run"
+
     data class BootstrapResult(val apiKey: String, val keyId: String, val userId: String, val deviceId: String, val prefix: String)
 
     fun serverUrl(ctx: Context): String = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(K_URL, "") ?: ""
@@ -38,6 +42,21 @@ object AgentApi {
     fun clearKey(ctx: Context) {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .remove(K_KEY).remove(K_KEY_ID).remove(K_PREFIX).apply()
+    }
+
+    /** Server timestamp already pulled. 0 = never synced, so pull from the beginning. */
+    fun pullCursor(ctx: Context): Long =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(K_PULL_CURSOR, 0L)
+
+    fun setPullCursor(ctx: Context, value: Long) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(K_PULL_CURSOR, value).apply()
+    }
+
+    fun lastSyncAt(ctx: Context): Long =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(K_LAST_SYNC, 0L)
+
+    fun setLastSyncAt(ctx: Context, value: Long) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(K_LAST_SYNC, value).apply()
     }
 
     fun bootstrap(ctx: Context, baseUrl: String): BootstrapResult {
@@ -73,6 +92,34 @@ object AgentApi {
             setRequestProperty("Authorization", "Bearer $apiKey")
         }
         val code = conn.responseCode
+        conn.disconnect()
         return code in 200..299
+    }
+
+    /**
+     * Authenticated JSON POST used by the sync engine. Throws on anything that is not 2xx so
+     * the caller can bail out quietly; the credential itself is never logged or echoed.
+     */
+    fun postJson(baseUrl: String, path: String, bearer: String, body: JSONObject, idemKey: String? = null): JSONObject {
+        val url = baseUrl.trim().trimEnd('/') + path
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            // Stable idempotency key: a retried push must not be replayed as a second write.
+            if (!idemKey.isNullOrBlank()) setRequestProperty("Idempotency-Key", idemKey)
+            connectTimeout = 10000; readTimeout = 20000
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            setRequestProperty("Authorization", "Bearer $bearer")
+        }
+        try {
+            conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val text = stream?.use { BufferedReader(InputStreamReader(it, Charsets.UTF_8)).readText() } ?: ""
+            if (code !in 200..299) throw RuntimeException("HTTP $code")
+            return JSONObject(text)
+        } finally {
+            conn.disconnect()
+        }
     }
 }
