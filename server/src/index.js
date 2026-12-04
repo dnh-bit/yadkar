@@ -6,8 +6,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
 import { authPreHandler, requireScope, createApiKey } from './auth.js';
-import { applyTaskPush, pullTasks, rowToTask } from './sync.js';
+import { applyTaskPush, pullTasks, rowToTask, normalizeId } from './sync.js';
 import { createRateLimiter, ensureIdempotencyTable, getIdempotent, storeIdempotent } from './middleware.js';
+import { taskFieldErrors, batchTooLarge, LIMITS } from './validation.js';
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -163,11 +164,21 @@ export function buildServer(opts = {}) {
     return { tasks: p.items, page: p.page, server_time: Date.now() };
   });
 
+  // Single-task routes answer 400 with the offending fields; batch routes
+  // (below) skip just that item and report the reason.
+  function rejectInvalidTask(reply, task) {
+    const errors = taskFieldErrors(task);
+    if (!errors.length) return false;
+    reply.code(400).send({ error: 'invalid_input', fields: errors });
+    return true;
+  }
+
   app.post('/v1/tasks', { preHandler: pre }, async (req, reply) => {
     if (!requireScope(req, reply, 'write')) return;
     return withIdempotency(req, reply, async () => {
       const body = req.body || {};
-      const id = String(body.id || crypto.randomUUID());
+      if (rejectInvalidTask(reply, body)) return reply;
+      const id = normalizeId(body.id);
       const now = Date.now();
       const task = { ...body, id, createdAt: body.createdAt ?? body.created_at ?? now, updatedAt: body.updatedAt ?? body.updated_at ?? now };
       const r = applyTaskPush(db, req.auth.userId, task);
@@ -194,6 +205,7 @@ export function buildServer(opts = {}) {
       // no silent create, no edit of the foreign row.
       if (!existing && taskExistsForOtherUser(id, req.auth.userId)) return reply.code(404).send({ error: 'not_found' });
       const merged = existing ? { ...rowToTask(existing), ...body, id } : { ...body, id };
+      if (rejectInvalidTask(reply, merged)) return reply;
       merged.updatedAt = body.updatedAt ?? body.updated_at ?? Date.now();
       const r = applyTaskPush(db, req.auth.userId, merged);
       const row = db.prepare('SELECT * FROM tasks WHERE id=? AND user_id=?').get(id, req.auth.userId);
@@ -217,13 +229,18 @@ export function buildServer(opts = {}) {
     if (!requireScope(req, reply, 'write')) return;
     return withIdempotency(req, reply, async () => {
       const ops = Array.isArray(req.body?.operations) ? req.body.operations : [];
+      if (batchTooLarge(ops)) {
+        return reply.code(400).send({ error: 'batch_too_large', max: LIMITS.batchItems, count: ops.length });
+      }
       const results = [];
       const tx = db.transaction(() => {
         for (const op of ops) {
           const type = String(op?.op || op?.type || '').toLowerCase();
           if (type === 'upsert') {
             const t = op.task || op;
-            const id = String(t.id || crypto.randomUUID());
+            const errors = taskFieldErrors(t);
+            if (errors.length) { results.push({ id: t?.id ?? null, applied: false, reason: 'invalid_input', fields: errors }); continue; }
+            const id = normalizeId(t.id);
             results.push(applyTaskPush(db, req.auth.userId, { ...t, id, updatedAt: t.updatedAt ?? t.updated_at ?? Date.now() }));
           } else if (type === 'delete') {
             const id = String(op.id || op.task?.id || '');
@@ -279,9 +296,16 @@ export function buildServer(opts = {}) {
     if (!requireScope(req, reply, 'write')) return;
     return withIdempotency(req, reply, async () => {
       const tasks = Array.isArray(req.body?.tasks) ? req.body.tasks : [];
+      if (batchTooLarge(tasks)) {
+        return reply.code(400).send({ error: 'batch_too_large', max: LIMITS.batchItems, count: tasks.length });
+      }
       const results = [];
       const tx = db.transaction(() => {
-        for (const t of tasks) results.push(applyTaskPush(db, req.auth.userId, t));
+        for (const t of tasks) {
+          const errors = taskFieldErrors(t);
+          if (errors.length) { results.push({ id: t?.id ?? null, applied: false, reason: 'invalid_input', fields: errors }); continue; }
+          results.push(applyTaskPush(db, req.auth.userId, { ...t, id: normalizeId(t?.id) }));
+        }
       });
       tx();
       return { results, server_time: Date.now() };

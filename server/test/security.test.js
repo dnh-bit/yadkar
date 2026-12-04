@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { buildServer } from '../src/index.js';
 import { openDb } from '../src/db.js';
+import { taskFieldErrors, batchTooLarge, LIMITS } from '../src/validation.js';
 
 async function mk(extra = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'yadkar-sec-'));
@@ -108,3 +109,130 @@ test('a non-loopback peer cannot spoof X-Forwarded-For into its own bucket', asy
 });
 
 // 3) input caps
+test('validation unit: each field cap and tag rules', () => {
+  assert.equal(taskFieldErrors({ title: 'a'.repeat(LIMITS.title) }).length, 0);
+  assert.equal(taskFieldErrors({ title: 'a'.repeat(LIMITS.title + 1) })[0].field, 'title');
+  assert.equal(taskFieldErrors({ notes: 'a'.repeat(LIMITS.notes + 1) })[0].field, 'notes');
+  assert.equal(taskFieldErrors({ project: 'a'.repeat(LIMITS.project + 1) })[0].field, 'project');
+  assert.equal(taskFieldErrors({ id: 'a'.repeat(LIMITS.id + 1) })[0].field, 'id');
+  assert.equal(taskFieldErrors({ tags: ['a'.repeat(LIMITS.tag + 1)] })[0].reason, 'too_long');
+  assert.equal(taskFieldErrors({ tags: Array.from({ length: LIMITS.tags + 1 }, (_, i) => `t${i}`) })[0].reason, 'too_many');
+  assert.equal(taskFieldErrors({ tags: 'nope' })[0].reason, 'must_be_array');
+  assert.equal(taskFieldErrors({}).length, 0);
+  assert.equal(batchTooLarge(new Array(LIMITS.batchItems + 1).fill({})), true);
+  assert.equal(batchTooLarge(new Array(LIMITS.batchItems).fill({})), false);
+});
+
+test('single-task routes reject oversized payloads with 400', async () => {
+  const { app } = await mk();
+  const b = await bootstrap(app);
+  const h = { authorization: `Bearer ${b.api_key}` };
+
+  const big = await app.inject({ method: 'POST', url: '/v1/tasks', headers: h, payload: { id: 'big', title: 'x'.repeat(200_000) } });
+  assert.equal(big.statusCode, 400);
+  assert.equal(big.json().error, 'invalid_input');
+  assert.equal(big.json().fields[0].field, 'title');
+
+  const okTask = await app.inject({ method: 'POST', url: '/v1/tasks', headers: h, payload: { id: 'ok', title: 'x'.repeat(LIMITS.title) } });
+  assert.equal(okTask.statusCode, 201);
+
+  const badPut = await app.inject({ method: 'PUT', url: '/v1/tasks/ok', headers: h, payload: { notes: 'y'.repeat(LIMITS.notes + 1) } });
+  assert.equal(badPut.statusCode, 400);
+  assert.equal(badPut.json().fields[0].field, 'notes');
+
+  // The rejected update must not have mutated the row.
+  const got = await app.inject({ method: 'GET', url: '/v1/tasks/ok', headers: h });
+  assert.equal(got.json().task.notes ?? '', '');
+  await app.close();
+});
+
+test('push/bulk skip the offending item and keep the rest', async () => {
+  const { app } = await mk();
+  const b = await bootstrap(app);
+  const h = { authorization: `Bearer ${b.api_key}` };
+
+  const push = await app.inject({
+    method: 'POST', url: '/v1/sync/push', headers: h,
+    payload: {
+      tasks: [
+        { id: 'good-1', title: 'fine' },
+        { id: 'bad-1', title: 'x'.repeat(200_000) },
+        { id: 'good-2', title: 'also fine' },
+      ],
+    },
+  });
+  assert.equal(push.statusCode, 200);
+  const r = push.json().results;
+  assert.equal(r.length, 3);
+  assert.equal(r[0].applied, true);
+  assert.equal(r[1].applied, false);
+  assert.equal(r[1].reason, 'invalid_input');
+  assert.equal(r[1].fields[0].field, 'title');
+  assert.equal(r[2].applied, true);
+
+  const bulk = await app.inject({
+    method: 'POST', url: '/v1/tasks/bulk', headers: h,
+    payload: { operations: [{ op: 'upsert', task: { id: 'bulk-1', title: 'ok' } }, { op: 'upsert', task: { id: 'bulk-2', project: 'p'.repeat(LIMITS.project + 1) } }] },
+  });
+  assert.equal(bulk.statusCode, 200);
+  const br = bulk.json().results;
+  assert.equal(br[0].applied, true);
+  assert.equal(br[1].applied, false);
+  assert.equal(br[1].fields[0].field, 'project');
+
+  const list = await app.inject({ method: 'GET', url: '/v1/tasks', headers: h });
+  const ids = list.json().tasks.map((t) => t.id).sort();
+  assert.deepEqual(ids, ['bulk-1', 'good-1', 'good-2']);
+  await app.close();
+});
+
+test('oversized batches are refused with 400 batch_too_large', async () => {
+  const { app } = await mk();
+  const b = await bootstrap(app);
+  const h = { authorization: `Bearer ${b.api_key}` };
+  const many = Array.from({ length: LIMITS.batchItems + 1 }, (_, i) => ({ id: `n${i}`, title: 't' }));
+  const push = await app.inject({ method: 'POST', url: '/v1/sync/push', headers: h, payload: { tasks: many } });
+  assert.equal(push.statusCode, 400);
+  assert.equal(push.json().error, 'batch_too_large');
+  const bulk = await app.inject({
+    method: 'POST', url: '/v1/tasks/bulk', headers: h,
+    payload: { operations: many.map((t) => ({ op: 'upsert', task: t })) },
+  });
+  assert.equal(bulk.statusCode, 400);
+  assert.equal(bulk.json().error, 'batch_too_large');
+  await app.close();
+});
+
+test('invalid timestamps fall back to now and id-less pushes get a UUID', async () => {
+  const { app } = await mk();
+  const b = await bootstrap(app);
+  const h = { authorization: `Bearer ${b.api_key}` };
+  const before = Date.now();
+
+  const res = await app.inject({
+    method: 'POST', url: '/v1/sync/push', headers: h,
+    payload: {
+      tasks: [
+        { id: 'ts-1', title: 'bad ts', created_at: 'not-a-date', updated_at: 'NaN' },
+        { title: 'no id at all' },
+        { id: 'undefined', title: 'literal undefined id' },
+      ],
+    },
+  });
+  assert.equal(res.statusCode, 200);
+  const r = res.json().results;
+  assert.equal(r[0].applied, true);
+
+  const list = await app.inject({ method: 'GET', url: '/v1/tasks', headers: h });
+  const tasks = list.json().tasks;
+  const ts1 = tasks.find((t) => t.id === 'ts-1');
+  assert.ok(ts1.createdAt >= before && ts1.createdAt <= Date.now() + 1000, 'createdAt must be a real timestamp');
+  assert.ok(Number.isFinite(ts1.updatedAt));
+  assert.ok(!tasks.some((t) => t.id === 'undefined'), 'literal "undefined" id must not be stored');
+  assert.equal(tasks.length, 3);
+  const uuidish = tasks.filter((t) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t.id));
+  assert.equal(uuidish.length, 2, 'both id-less tasks got distinct UUIDs');
+  await app.close();
+});
+
+// 5) /v1/tasks/today honours utc_offset_minutes

@@ -3,10 +3,12 @@
  * Pure-ish functions for testability.
  */
 
+import crypto from 'node:crypto';
+
 export function normalizeTask(t, userId) {
   const now = Date.now();
   return {
-    id: String(t.id),
+    id: normalizeId(t.id),
     user_id: userId,
     list_id: t.list_id ?? null,
     title: String(t.title ?? ''),
@@ -22,14 +24,37 @@ export function normalizeTask(t, userId) {
     pinned: boolInt(t.pinned),
     archived: boolInt(t.archived),
     deleted_at: numOrNull(t.deleted_at ?? t.deletedAt),
-    created_at: Number(t.created_at ?? t.createdAt ?? now),
-    updated_at: Number(t.updated_at ?? t.updatedAt ?? now),
+    created_at: millisOr(t.created_at ?? t.createdAt, now),
+    updated_at: millisOr(t.updated_at ?? t.updatedAt, now),
     repeat_rule: t.repeat_rule ?? t.repeatRule ?? null,
-    sort_order: Number(t.sort_order ?? t.sortOrder ?? 0),
+    sort_order: numOr(t.sort_order ?? t.sortOrder, 0),
   };
 }
 
-function numOrNull(v) { return v === null || v === undefined || v === '' ? null : Number(v); }
+/**
+ * A task arriving over sync/push without an id used to be stored under the
+ * literal string "undefined", so every such task collapsed into one row.
+ * Give it a fresh UUID instead.
+ */
+export function normalizeId(raw) {
+  if (raw === undefined || raw === null) return crypto.randomUUID();
+  const s = String(raw).trim();
+  if (s === '' || s === 'undefined' || s === 'null') return crypto.randomUUID();
+  return s;
+}
+
+/** Invalid or unparsable timestamps (NaN) fall back instead of poisoning LWW. */
+function millisOr(v, fallback) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function numOr(v, fallback) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function numOrNull(v) { const n = v === null || v === undefined || v === '' ? null : Number(v); return n === null || Number.isFinite(n) ? n : null; }
 function boolInt(v) { return v ? 1 : 0; }
 
 export function lwwWins(incoming, existing) {
