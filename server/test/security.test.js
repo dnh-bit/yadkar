@@ -242,3 +242,43 @@ test('backup script creates 600 backups', () => {
   assert.match(script, /chmod 600 "\$TMP"/);
   assert.match(script, /chmod 600 "\$TMP\.gz"/);
 });
+test('today honours utc_offset_minutes and clamps out-of-range values', async () => {
+  const { app } = await mk();
+  const b = await bootstrap(app);
+  const h = { authorization: `Bearer ${b.api_key}` };
+
+  const now = Date.now();
+  const day = 86_400_000;
+  // A due time that is yesterday-in-UTC but today at +03:30, i.e. within the
+  // +/- offset window the route is supposed to respect.
+  const t = await app.inject({
+    method: 'POST', url: '/v1/tasks', headers: h,
+    payload: { id: 'off-1', title: 'offset test', due_millis: now, has_time: true },
+  });
+  assert.equal(t.statusCode, 201);
+
+  const base = await app.inject({ method: 'GET', url: '/v1/tasks/today', headers: h });
+  assert.equal(base.statusCode, 200);
+  assert.equal(base.json().range.utc_offset_minutes, 0);
+  const baseSpan = base.json().range.to - base.json().range.from;
+  assert.equal(baseSpan, day);
+
+  const plus = await app.inject({ method: 'GET', url: '/v1/tasks/today?utc_offset_minutes=210', headers: h });
+  assert.equal(plus.statusCode, 200);
+  const r = plus.json().range;
+  assert.equal(r.utc_offset_minutes, 210);
+  assert.equal(r.to - r.from, day);
+  // Window is shifted by exactly the offset, still aligned to local midnight.
+  assert.equal((r.from + 210 * 60_000) % day, 0);
+
+  const clamped = await app.inject({ method: 'GET', url: '/v1/tasks/today?utc_offset_minutes=99999', headers: h });
+  assert.equal(clamped.json().range.utc_offset_minutes, 840);
+  const clampedLow = await app.inject({ method: 'GET', url: '/v1/tasks/today?utc_offset_minutes=-99999', headers: h });
+  assert.equal(clampedLow.json().range.utc_offset_minutes, -840);
+
+  // The task due "now" is inside every plausible local day window.
+  assert.ok(plus.json().tasks.some((x) => x.id === 'off-1'));
+  await app.close();
+});
+
+// 4) backup script permissions

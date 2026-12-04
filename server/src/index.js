@@ -145,14 +145,18 @@ export function buildServer(opts = {}) {
 
   app.get('/v1/tasks/today', { preHandler: pre }, async (req, reply) => {
     if (!requireScope(req, reply, 'read')) return;
-    const now = new Date();
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    // Day boundaries are the caller's local ones; without an offset we keep the
+    // old server-clock (UTC) behaviour.
+    const offsetMin = parseIntQ(req.query.utc_offset_minutes, 0, -MAX_UTC_OFFSET_MINUTES, MAX_UTC_OFFSET_MINUTES);
+    const offsetMs = offsetMin * 60 * 1000;
+    const now = Date.now();
+    const start = Math.floor((now + offsetMs) / 86400000) * 86400000 - offsetMs;
     const end = start + 24 * 3600 * 1000;
     const limit = parseIntQ(req.query.limit, 100, 1, 500);
     const offset = parseIntQ(req.query.offset, 0, 0, 1_000_000);
     const rows = listTasks(req, { from: start, to: end, done: false });
     const p = paged(rows, limit, offset);
-    return { tasks: p.items, page: p.page, range: { from: start, to: end }, server_time: Date.now() };
+    return { tasks: p.items, page: p.page, range: { from: start, to: end, utc_offset_minutes: offsetMin }, server_time: Date.now() };
   });
 
   app.get('/v1/tasks/overdue', { preHandler: pre }, async (req, reply) => {
