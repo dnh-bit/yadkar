@@ -23,9 +23,7 @@ No `npm install`, no build step to run, zero third-party runtime dependencies, n
 ![Android](https://img.shields.io/badge/Android-APK-3DDC84)
 ![Language](https://img.shields.io/badge/i18n-fa%20%2F%20en-orange)
 
-**دانلود انتشار / Release:** [v0.0.1](https://github.com/dnh-bit/yadkar/releases/tag/v0.0.1) ·
-[Web zip](https://github.com/dnh-bit/yadkar/releases/download/v0.0.1/yadkar-0.0.1.zip) ·
-[Android APK](https://github.com/dnh-bit/yadkar/releases/download/v0.0.1/yadkar-0.0.1.apk)
+**دانلود انتشار / Release:** نسخهٔ تازه هنوز منتشر نشده — پس از انتشار، لینک آخرین ریلیز روی صفحهٔ [Releases](https://github.com/dnh-bit/yadkar/releases) قرار می‌گیرد (نسخه‌بندی از `0.0.1` و `versionCode 1` بازنشانی شده است؛ تاریخچه در [CHANGELOG.md](CHANGELOG.md)).
 
 ---
 
@@ -172,8 +170,8 @@ python3 -m http.server 8080 -d dist
 
 پوستهٔ اندروید **WebView** آفلاین دور همان اپ وب، از طریق GitHub Actions ساخته می‌شود (`android/` + `.github/workflows/android.yml`, `gradle assembleDebug`):
 
-- دانلود: [yadkar-0.0.1.apk](https://github.com/dnh-bit/yadkar/releases/download/v0.0.1/yadkar-0.0.1.apk)
-- **Android 7+ (minSdk 24)**، versionName `0.0.1`. وب‌اپ در `assets` بسته شده، localStorage پایدار، آفلاین.
+- دانلود: از صفحهٔ [Releases](https://github.com/dnh-bit/yadkar/releases) — نام فایل‌ها `yadkar-X.Y.Z.apk` / `yadkar-X.Y.Z.zip` است.
+- **Android 7+ (minSdk 24)**، شروع نسخه‌بندی از versionName `0.0.1` / versionCode `1` (نسخه‌بندی از صفر بازنشانی شده؛ جزئیات در [CHANGELOG.md](CHANGELOG.md)). وب‌اپ در `assets` بسته شده، localStorage پایدار، آفلاین.
 - **unsigned debug build** است؛ برای نصب «نصب از منابع ناشناخته» را روشن کن. بیلد release امضاشده نیازمند کلید signing است.
 - **ساخت محلی:** Android SDK + JDK17 + Gradle؛ `cd android && gradle assembleDebug` (اول `npm run build` و کپی `dist/*` به `android/app/src/main/assets/`).
 - ⚠️ داخل Android WebView، **اعلان سیستم‌عاملیِ مرورگر** (Notification API) و Service Worker در دسترس نیست؛ یادآوری‌های درون‌برنامه‌ای کار می‌کنند. اعلان بومی اندروید نیازمند ساختِ اپ فلاتر/اندروید کامل است. **PWA در مرورگر همه‌کاره‌تر است.**
