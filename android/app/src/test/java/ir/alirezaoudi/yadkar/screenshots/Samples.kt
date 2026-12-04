@@ -209,4 +209,67 @@ object Samples {
     /** [edgeTasks] plus two finished rows so the «کارها» header numbers stay realistic. */
     fun edgeTasksFull(now: Long = System.currentTimeMillis()): List<Task> =
         edgeTasks(now) + tasks(now).filter { it.done }
+
+    /** The palette shown in the screenshots — one colour per tag, like a real user would pick. */
+    val tagColors: Map<String, String> = linkedMapOf(
+        "پایان‌ترم" to "#EF4444",
+        "درس" to "#2563EB",
+        "تماس" to "#14B8A6",
+        "قبض" to "#F59E0B",
+        "جلسه" to "#A855F7",
+    )
+
+    /**
+     * Cards that exercise every colour path at once: coloured tags, a tag with no colour, a long
+     * tag, and a done card (whose chips dim). This is what the tags_colors_* shots render.
+     */
+    fun coloredTagTasks(now: Long = System.currentTimeMillis()): List<Task> = listOf(
+        Task(
+            id = 301,
+            title = "تحویل پروژهٔ پایانی درس ریاضی",
+            notes = "فصل ۴ و ۵ را کامل کنم و فایل را روی سامانه بارگذاری کنم.",
+            dueMillis = at(0, 18),
+            hasTime = true,
+            priority = Priority.URGENT,
+            project = "دانشگاه",
+            tags = listOf("پایان‌ترم", "درس"),
+            remindMillis = at(0, 17, 30),
+        ),
+        Task(
+            id = 302,
+            title = "جلسهٔ گروه ۲۴ دربارهٔ پوستر",
+            dueMillis = at(0, 10),
+            hasTime = true,
+            priority = Priority.MEDIUM,
+            project = "گروه",
+            tags = listOf("جلسه", "بدون‌رنگ"),
+        ),
+        Task(
+            id = 303,
+            title = "پرداخت قبض اینترنت",
+            dueMillis = at(4, 12),
+            priority = Priority.HIGH,
+            project = "خانه",
+            tags = listOf("قبض"),
+        ),
+        Task(
+            id = 304,
+            title = "تماس با استاد دربارهٔ تاریخ امتحان",
+            dueMillis = at(-2, 16),
+            hasTime = true,
+            priority = Priority.HIGH,
+            project = "دانشگاه",
+            tags = listOf("تماس", "درس", "برنامه‌ریزی هفتگی"),
+        ),
+        Task(
+            id = 305,
+            title = "نوشتن گزارش هفتگی",
+            dueMillis = at(-1, 12),
+            priority = Priority.LOW,
+            project = "گروه",
+            tags = listOf("جلسه", "درس"),
+            done = true,
+            doneAt = at(-1, 21),
+        ),
+    )
 }

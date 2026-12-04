@@ -1,7 +1,9 @@
 package ir.alirezaoudi.yadkar.screenshots
 
 import android.content.Context
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -111,13 +113,13 @@ object ScreenFiller {
     }
 
     /** One task card per row, on the app background — the component shot. */
-    fun cardColumn(ctx: Context, tasks: List<Task>): LinearLayout {
+    fun cardColumn(ctx: Context, tasks: List<Task>, tagColors: Map<String, String> = emptyMap()): LinearLayout {
         val column = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(ctx.getColor(R.color.md_background))
             setPadding(dp(ctx, 4), dp(ctx, 20), dp(ctx, 4), dp(ctx, 20))
         }
-        val adapter = TaskCardAdapter(noop)
+        val adapter = TaskCardAdapter(noop, true, tagColors)
         adapter.submit(tasks)
         tasks.indices.forEach { index ->
             val holder = adapter.onCreateViewHolder(column, 0)
@@ -187,6 +189,63 @@ object ScreenFiller {
         }
     }
 
+    /** The «برچسب‌ها» manager with colour swatches, plus the task cards that use them. */
+    fun tagColorsScreen(root: View, tags: List<Pair<String, String?>>): View {
+        val ctx = root.context
+        root.findViewById<TextView>(R.id.tvListsTitle).setText(R.string.tags_label)
+        root.findViewById<TextView>(R.id.tvListsHint).setText(R.string.lists_tags_hint)
+
+        val list: android.widget.ListView = root.findViewById(R.id.listNames)
+        list.adapter = object : android.widget.BaseAdapter() {
+            override fun getCount(): Int = tags.size + 1
+            override fun getItem(position: Int): Any = if (position < tags.size) tags[position].first else ""
+            override fun getItemId(position: Int): Long = position.toLong()
+
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val v = convertView ?: LayoutInflater.from(ctx).inflate(R.layout.item_list_name, parent, false)
+                val tv = v.findViewById<TextView>(R.id.nameText)
+                val dot = v.findViewById<View>(R.id.nameColorDot)
+                val chevron = v.findViewById<View>(R.id.nameChevron)
+                if (position < tags.size) {
+                    val (name, hex) = tags[position]
+                    tv.text = name
+                    tv.setTextColor(ctx.getColor(R.color.md_on_surface))
+                    chevron.visibility = View.VISIBLE
+                    dot.visibility = View.VISIBLE
+                    val color = ir.alirezaoudi.yadkar.data.TagColors.parse(hex)
+                    dot.background = android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        if (color != null) {
+                            setColor(color)
+                        } else {
+                            setColor(0x00000000)
+                            setStroke(dpFloat(ctx, 1.5f), ctx.getColor(R.color.md_outline))
+                        }
+                    }
+                } else {
+                    tv.text = "+ " + ctx.getString(R.string.add)
+                    tv.setTextColor(ctx.getColor(R.color.md_primary))
+                    chevron.visibility = View.GONE
+                    dot.visibility = View.GONE
+                }
+                return v
+            }
+        }
+        return root
+    }
+
+    /** Kicks the ListView into laying out every row, which a screenshot needs. */
+    fun measureList(root: View) {
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+    }
+
     fun dp(ctx: Context, value: Int): Int =
+        (value * ctx.resources.displayMetrics.density).toInt()
+
+    private fun dpFloat(ctx: Context, value: Float): Int =
         (value * ctx.resources.displayMetrics.density).toInt()
 }
