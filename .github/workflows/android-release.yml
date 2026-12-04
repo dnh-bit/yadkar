@@ -28,7 +28,7 @@ jobs:
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "YADKAR_VERSION_CODE=$code" >> "$GITHUB_ENV"
-          echo "versionName=0.0.1 versionCode=$code reset=${reset:-none}"
+          echo "versionName=0.0.1-$(cat android/release-counter.txt) versionCode=$code reset=${reset:-none}"
 
       - uses: actions/setup-java@v4
         with:
@@ -115,7 +115,8 @@ jobs:
           for APK in android/app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/yadkar-universal-release.apk"; do
             echo "--- $APK"
             "$AAPT" dump badging "$APK" | grep -E "^package:" | tee /tmp/badging-release.txt
-            grep -q "versionName='0.0.1'" /tmp/badging-release.txt
+            EXPECTED_NAME="0.0.1-$(cat android/release-counter.txt)"
+            grep -q "versionName='${EXPECTED_NAME}'" /tmp/badging-release.txt
             grep -q "versionCode='${{ steps.version.outputs.code }}'" /tmp/badging-release.txt
           done
 
