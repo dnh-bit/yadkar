@@ -69,6 +69,31 @@ class SettingsScreensTest : ScreenshotTestBase() {
         }
     }
 
+    /** Same registered state in the night theme — the URL label fix must hold in both. */
+    @Test
+    fun agent_dialog_registered_dark() {
+        assumeEnabled()
+        shotFullDark("agent_dialog_registered_dark") {
+            ScreenFillerScreens.agentDialog(
+                inflate<View>(R.layout.dialog_agent_api, matchHeight = false),
+                hasKey = true,
+            )
+        }
+    }
+
+    /** Fresh-key state in the night theme. */
+    @Test
+    fun agent_dialog_new_key_dark() {
+        assumeEnabled()
+        shotFullDark("agent_dialog_new_key_dark") {
+            ScreenFillerScreens.agentDialog(
+                inflate<View>(R.layout.dialog_agent_api, matchHeight = false),
+                hasKey = true,
+                freshKey = true,
+            )
+        }
+    }
+
     @Test
     fun reminder_health_light() {
         assumeEnabled()

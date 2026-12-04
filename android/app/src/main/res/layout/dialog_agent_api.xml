@@ -33,22 +33,37 @@
             android:text="@string/agent_intro"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
-        <!-- 2. Server address, editable, pre-filled from agent_default_server_url -->
+        <!-- 2. Server address: label sits above the box so it can never collide with the
+             (long, left-to-right) URL. The box itself carries no hint, and the value is a
+             single line that ellipsizes instead of pushing into the label. -->
+        <TextView
+            android:id="@+id/tvAgentServerLabel"
+            style="@style/TextAppearance.Yadkar.Label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:text="@string/agent_server_url"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/layoutAgentUrl"
             style="@style/Widget.Yadkar.TextInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_4"
-            android:hint="@string/agent_server_url">
+            android:layout_marginTop="@dimen/space_2"
+            app:hintEnabled="false">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etAgentServerUrl"
+                style="@style/Widget.Yadkar.Field.SingleLine"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@null"
+                android:ellipsize="end"
                 android:hint="@string/agent_server_url_hint"
                 android:inputType="textUri"
-                android:maxLines="1" />
+                android:paddingStart="@dimen/space_4"
+                android:paddingEnd="@dimen/space_4" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- 3. Current state -->
