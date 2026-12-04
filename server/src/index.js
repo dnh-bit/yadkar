@@ -88,6 +88,13 @@ export function buildServer(opts = {}) {
 
   app.get('/v1/me', { preHandler: pre }, async (req) => ({ user_id: req.auth.userId, device_id: req.auth.deviceId, scopes: req.auth.scopes }));
 
+  // Task ids are scoped per user now, but an id that already exists in another
+  // account must never be silently adopted or overwritten through our own
+  // routes: callers get 404, exactly as if it did not exist.
+  function taskExistsForOtherUser(id, userId) {
+    return !!db.prepare('SELECT 1 AS x FROM tasks WHERE id=? AND user_id<>? LIMIT 1').get(id, userId);
+  }
+
   function listTasks(req, { since = 0, includeDeleted = false, overdue = false, from = null, to = null, done = null } = {}) {
     let rows = pullTasks(db, req.auth.userId, since, 5000);
     if (!includeDeleted) rows = rows.filter(t => !t.deletedAt);
@@ -163,6 +170,9 @@ export function buildServer(opts = {}) {
       const id = String(req.params.id);
       const body = req.body || {};
       const existing = db.prepare('SELECT * FROM tasks WHERE id=? AND user_id=?').get(id, req.auth.userId);
+      // A task id that belongs to somebody else must not be reachable at all:
+      // no silent create, no edit of the foreign row.
+      if (!existing && taskExistsForOtherUser(id, req.auth.userId)) return reply.code(404).send({ error: 'not_found' });
       const merged = existing ? { ...rowToTask(existing), ...body, id } : { ...body, id };
       merged.updatedAt = body.updatedAt ?? body.updated_at ?? Date.now();
       const r = applyTaskPush(db, req.auth.userId, merged);

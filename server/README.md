@@ -33,6 +33,8 @@ Auth: `Authorization: Bearer <api_key>`
 
 Sync model: offline-first, last-write-wins by `updatedAt`, tombstones via `deletedAt`. Server stores canonical per-user task rows; clients push local changes and pull since last cursor.
 
+Task ids are scoped per user: the primary key of `tasks` is `(user_id, id)`, so two accounts can each hold a task with the same id and neither sees the other's copy. `GET`/`PUT`/`DELETE /v1/tasks/:id` return 404 for an id owned by another user. Existing databases keyed by `id` alone are rebuilt in place on startup with all rows preserved.
+
 ## Security notes
 
 - Keep behind Caddy/TLS.
