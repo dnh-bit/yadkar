@@ -94,9 +94,11 @@
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/et_search"
+            style="@style/Widget.Yadkar.Field.SingleLine"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:background="@null"
+            android:includeFontPadding="false"
             android:hint="@string/search_hint"
             android:imeOptions="actionSearch"
             android:inputType="text"
@@ -104,8 +106,7 @@
             android:paddingEnd="@dimen/space_3"
             android:singleLine="true"
             android:textColor="?attr/colorOnSurface"
-            android:textColorHint="?attr/colorOnSurfaceVariant"
-            android:textSize="14sp" />
+            android:textColorHint="?attr/colorOnSurfaceVariant" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <!-- ===== Progress ===== -->

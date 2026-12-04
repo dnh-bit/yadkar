@@ -242,6 +242,17 @@
         <item name="android:includeFontPadding">false</item>
         <item name="android:textDirection">locale</item>
     </style>
+    <!-- Single-line inputs: the height comes from the container (48dp touch target via minHeight),
+         never from a fixed android:layout_height on the EditText. With a hard 48dp height the
+         Vazirmatn ascender/descender plus the 1.35 line spacing of TextAppearance.Yadkar.Body
+         pushed the hint past the box and clipped «جستجو در کارها» at the top edge. -->
+    <style name="Widget.Yadkar.Field.SingleLine" parent="Widget.Yadkar.Field">
+        <item name="android:gravity">center_vertical|start</item>
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:lineSpacingMultiplier">1.0</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textSize">14sp</item>
+    </style>
     <style name="Widget.Yadkar.NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
         <item name="android:color">@color/md_primary_container</item>
     </style>
