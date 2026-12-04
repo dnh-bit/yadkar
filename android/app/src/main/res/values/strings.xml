@@ -96,6 +96,11 @@ Alirezaoudi@cfu.ac.ir</string>
     <string name="agent_no_key">کلیدی ثبت نشده</string>
     <string name="agent_error">خطا در ارتباط با سرور</string>
     <string name="agent_saved">ذخیره شد</string>
+    <!-- Ready-made prompt a non-technical user pastes into any AI assistant:
+         %1$s = server address, %2$s = the user's API key. -->
+    <string name="agent_prompt">من از اپلیکیشن «یادکار» برای مدیریت کارهای روزانه‌ام استفاده می‌کنم و می‌خواهم تو به‌عنوان ایجنت من به حسابم وصل شوی و کارهایم را مدیریت کنی.\n\nآدرس سرور: %1$s\nکلید API من: %2$s\n\nقواعد اتصال:\n- همهٔ درخواست‌ها باید هدر Authorization: Bearer %2$s داشته باشند.\n- اول اتصال را با GET /v1/me تست کن.\n- زمان‌ها epoch میلی‌ثانیه‌اند؛ منطقهٔ زمانی من Asia/Tehran است. تاریخ‌های شمسی‌ای که می‌گویم را خودت به epoch تبدیل کن.\n\nکارهایی که می‌توانی انجام دهی:\n- دیدن همهٔ کارها: GET /v1/tasks\n- کارهای امروز: GET /v1/tasks/today\n- کارهای عقب‌افتاده: GET /v1/tasks/overdue\n- ساخت کار: POST /v1/tasks (با هدر Idempotency-Key یکتا برای هر درخواست)\n- ویرایش یا انجام‌شده‌کردن کار: PUT /v1/tasks/{id}\n- حذف کار: DELETE /v1/tasks/{id}\n\nساختار کار (JSON):\n{\"title\": \"عنوان کار (تنها فیلد اجباری)\", \"notes\": \"\", \"dueMillis\": null, \"hasTime\": false, \"remindMillis\": null, \"priority\": \"NONE\", \"project\": \"Inbox\", \"tags\": [], \"pinned\": false, \"done\": false}\n- priority یکی از این‌هاست: NONE, LOW, MEDIUM, HIGH, URGENT\n- dueMillis سررسید و remindMillis زمان یادآوری است (epoch میلی‌ثانیه یا null).\n\nمثال ساخت کار با curl:\ncurl -X POST %1$s/v1/tasks -H \"Authorization: Bearer %2$s\" -H \"Content-Type: application/json\" -H \"Idempotency-Key: req-1\" -d \'{\"title\":\"خرید نان\",\"project\":\"خانه\"}\'\n\nاز این به بعد هر وقت گفتم کاری به یادکار اضافه کن یا کارهای امروزم را بپرس، از همین اتصال استفاده کن و نتیجه را به خودم گزارش بده.</string>
+    <string name="agent_prompt_copy">کپی پرامپت اتصال برای هوش مصنوعی</string>
+    <string name="agent_prompt_copied">پرامپت اتصال کپی شد؛ آن را همراه کلید به هوش مصنوعی بده</string>
     <string name="agent_status">وضعیت</string>
     <string name="agent_registered">ثبت‌شده</string>
     <string name="agent_not_registered">ثبت‌نشده</string>

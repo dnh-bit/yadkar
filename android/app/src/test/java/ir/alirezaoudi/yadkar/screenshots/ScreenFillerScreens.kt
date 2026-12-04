@@ -268,6 +268,9 @@ object ScreenFillerScreens {
             if (hasKey) View.VISIBLE else View.GONE
         root.findViewById<View>(R.id.btnAgentRevoke).visibility =
             if (hasKey) View.VISIBLE else View.GONE
+        // The ready-made prompt is only useful once a key exists.
+        root.findViewById<View>(R.id.btnAgentPrompt).visibility =
+            if (hasKey) View.VISIBLE else View.GONE
         root.findViewById<View>(R.id.groupFreshKey).visibility =
             if (freshKey) View.VISIBLE else View.GONE
         root.findViewById<TextView>(R.id.tvFreshKey).text = "ydk_live_9f8a7b6c5d4e3f2a1b0c"

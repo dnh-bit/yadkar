@@ -152,6 +152,17 @@
                     android:text="@string/agent_copy" />
             </LinearLayout>
 
+            <!-- Ready-made prompt: the non-technical path. Copies the full text with the real
+                 server address and API key already filled in. Only shown once a key exists. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAgentPrompt"
+                style="@style/Widget.Yadkar.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_2"
+                android:text="@string/agent_prompt_copy"
+                android:visibility="gone" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAgentNewKey"
                 style="@style/Widget.Yadkar.Button.Outlined"

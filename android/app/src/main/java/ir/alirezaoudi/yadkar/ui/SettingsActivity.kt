@@ -211,6 +211,7 @@ class SettingsActivity : AppCompatActivity() {
         val showBtn = body.findViewById<TextView>(R.id.btnAgentShow)
         val copyBtn = body.findViewById<View>(R.id.btnAgentCopy)
         val newKeyBtn = body.findViewById<View>(R.id.btnAgentNewKey)
+        val promptBtn = body.findViewById<View>(R.id.btnAgentPrompt)
         val revokeBtn = body.findViewById<View>(R.id.btnAgentRevoke)
 
         urlInput.setText(
@@ -219,10 +220,10 @@ class SettingsActivity : AppCompatActivity() {
 
         var revealed = false
 
-        fun copyToClipboard(value: String) {
+        fun copyToClipboard(value: String, toastRes: Int = R.string.agent_copied) {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             cm.setPrimaryClip(ClipData.newPlainText("yadkar_api_key", value))
-            Toast.makeText(ctx, R.string.agent_copied, Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, toastRes, Toast.LENGTH_SHORT).show()
         }
 
         fun refreshUi() {
@@ -245,6 +246,7 @@ class SettingsActivity : AppCompatActivity() {
             rowKeyActions.visibility = if (hasKey && !freshVisible) View.VISIBLE else View.GONE
             newKeyBtn.visibility = if (hasKey) View.VISIBLE else View.GONE
             revokeBtn.visibility = if (hasKey) View.VISIBLE else View.GONE
+            promptBtn.visibility = if (hasKey) View.VISIBLE else View.GONE
         }
 
         fun baseUrl() = urlInput.text.toString().trim().trimEnd('/')
@@ -322,6 +324,18 @@ class SettingsActivity : AppCompatActivity() {
         newKeyBtn.setOnClickListener { registerKey(replaceExisting = true) }
         showBtn.setOnClickListener { revealed = !revealed; refreshUi() }
         copyBtn.setOnClickListener { copyToClipboard(AgentApi.apiKey(ctx)) }
+        promptBtn.setOnClickListener {
+            // The whole point of this button is that a non-technical user never has to edit the
+            // text: the server address and the real key are substituted before it hits the
+            // clipboard, so it can go straight into any AI assistant.
+            val server = baseUrl().ifBlank {
+                AgentApi.serverUrl(ctx).ifBlank { getString(R.string.agent_default_server_url) }
+            }
+            copyToClipboard(
+                getString(R.string.agent_prompt, server, AgentApi.apiKey(ctx)),
+                R.string.agent_prompt_copied,
+            )
+        }
         revokeBtn.setOnClickListener { revoke() }
 
         refreshUi()
