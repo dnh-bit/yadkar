@@ -236,3 +236,9 @@ test('invalid timestamps fall back to now and id-less pushes get a UUID', async 
 });
 
 // 5) /v1/tasks/today honours utc_offset_minutes
+test('backup script creates 600 backups', () => {
+  const script = fs.readFileSync(new URL('../deploy/backup-sqlite.sh', import.meta.url), 'utf8');
+  assert.match(script, /umask 077/);
+  assert.match(script, /chmod 600 "\$TMP"/);
+  assert.match(script, /chmod 600 "\$TMP\.gz"/);
+});
