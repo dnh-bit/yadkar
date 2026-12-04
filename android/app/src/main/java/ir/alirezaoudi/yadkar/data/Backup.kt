@@ -4,9 +4,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object Backup {
-    const val SCHEMA_VERSION = 3
+    const val SCHEMA_VERSION = 4
 
-    fun exportJson(tasks: List<Task>, exportedAt: Long = System.currentTimeMillis()): String {
+    fun exportJson(
+        tasks: List<Task>,
+        exportedAt: Long = System.currentTimeMillis(),
+        tagColors: Map<String, String> = emptyMap(),
+    ): String {
         val root = JSONObject()
         root.put("schemaVersion", SCHEMA_VERSION)
         root.put("exportedAt", exportedAt)
@@ -14,6 +18,12 @@ object Backup {
         val arr = JSONArray()
         for (t in tasks) arr.put(taskToJson(t))
         root.put("tasks", arr)
+        // Schema 4. Tag colours are a separate map, so an older backup simply has no colours.
+        val colors = JSONObject()
+        for ((tag, hex) in tagColors) {
+            TagColors.parse(hex)?.let { colors.put(tag, TagColors.toHex(it)) }
+        }
+        root.put("tagColors", colors)
         return root.toString(2)
     }
 
@@ -41,7 +51,12 @@ object Backup {
         put("serverId", t.serverId ?: JSONObject.NULL)
     }
 
-    data class ImportResult(val tasks: List<Task>, val sourceVersion: Int, val migrated: Boolean)
+    data class ImportResult(
+        val tasks: List<Task>,
+        val sourceVersion: Int,
+        val migrated: Boolean,
+        val tagColors: Map<String, String> = emptyMap(),
+    )
 
     fun parseJson(json: String): ImportResult {
         val root = JSONObject(json)
@@ -52,8 +67,16 @@ object Backup {
             val o = arr.getJSONObject(i)
             tasks.add(taskFromJson(o, srcVersion))
         }
+        val colors = mutableMapOf<String, String>()
+        val colorObj = root.opt("tagColors")
+        if (colorObj is JSONObject) {
+            colorObj.keys().forEach { tag ->
+                val hex = colorObj.optString(tag, "")
+                TagColors.parse(hex)?.let { colors[tag] = TagColors.toHex(it) }
+            }
+        }
         val migrated = srcVersion < SCHEMA_VERSION
-        return ImportResult(tasks, srcVersion, migrated)
+        return ImportResult(tasks, srcVersion, migrated, colors)
     }
 
     fun taskFromJson(o: JSONObject, srcVersion: Int): Task {

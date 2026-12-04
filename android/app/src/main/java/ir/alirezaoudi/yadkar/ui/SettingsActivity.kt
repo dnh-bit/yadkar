@@ -38,7 +38,7 @@ class SettingsActivity : AppCompatActivity() {
             if (uri == null) return@registerForActivityResult
             val db = Db(this)
             val json = try {
-                Backup.exportJson(db.allTasksForBackup())
+                Backup.exportJson(db.allTasksForBackup(), tagColors = db.tagColors())
             } finally {
                 db.close()
             }
@@ -60,6 +60,9 @@ class SettingsActivity : AppCompatActivity() {
                         val db = Db(this)
                         try {
                             db.replaceAllTasks(res.tasks)
+                            // Colours restore with the tasks; an older backup has none, which
+                            // clears any stale palette instead of leaving orphan colours.
+                            db.replaceAllTagColors(res.tagColors)
                         } finally {
                             db.close()
                         }

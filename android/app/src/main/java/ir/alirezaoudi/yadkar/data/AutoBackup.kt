@@ -23,7 +23,7 @@ object AutoBackup {
         if (now - last < interval) return
         runCatching {
             val db = Db(context)
-            val json = Backup.exportJson(db.allTasksForBackup(), now)
+            val json = Backup.exportJson(db.allTasksForBackup(), now, db.tagColors())
             val dir = File(context.filesDir, "backups").apply { mkdirs() }
             File(dir, "yadkar-auto-$now.json").writeText(json, Charsets.UTF_8)
             prune(dir)

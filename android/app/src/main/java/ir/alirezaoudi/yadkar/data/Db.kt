@@ -5,7 +5,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 3) {
+class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 4) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""
             CREATE TABLE tasks(
@@ -43,6 +43,22 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 3) {
         db.execSQL("CREATE INDEX idx_tasks_done ON tasks(done)")
         db.execSQL("CREATE UNIQUE INDEX idx_tasks_server_id ON tasks(server_id)")
         db.execSQL("CREATE INDEX idx_tasks_dirty ON tasks(dirty)")
+        createTagColors(db)
+    }
+
+    /**
+     * Tag colours. One row per tag name, the colour is "#RRGGBB" and `updatedAt` is what the
+     * sync engine uses for last-write-wins. `dirty=1` means "not yet pushed".
+     */
+    private fun createTagColors(db: SQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS tag_colors(
+              tag TEXT PRIMARY KEY NOT NULL,
+              color TEXT NOT NULL,
+              updatedAt INTEGER NOT NULL,
+              dirty INTEGER DEFAULT 0
+            )""")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_tag_colors_dirty ON tag_colors(dirty)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldV: Int, newV: Int) {
@@ -58,6 +74,11 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 3) {
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_tasks_dirty ON tasks(dirty)")
             // Everything written before this version has never been uploaded.
             db.execSQL("UPDATE tasks SET dirty=1")
+        }
+        if (oldV < 4) {
+            // Tag colours are a brand-new table: no existing row has a colour, and that is
+            // exactly the "default appearance" the app already shows for colourless tags.
+            createTagColors(db)
         }
     }
 
@@ -216,6 +237,133 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 3) {
     fun deleteSubtasksOf(taskId: Long) { writableDatabase.delete("subtasks", "taskId=?", arrayOf(taskId.toString())) }
 
     fun allTasksForBackup(): List<Task> = query("1=1", null, "id ASC")
+
+    // ------------------------------------------------------------ tag colours
+
+    /** {tag: "#RRGGBB"} — only tags that actually have a colour. */
+    fun tagColors(): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        writableDatabase.rawQuery("SELECT tag, color FROM tag_colors ORDER BY tag", null).use { c ->
+            while (c.moveToNext()) c.getString(1).takeIf { it.isNotBlank() }?.let { out[c.getString(0)] = it }
+        }
+        return out
+    }
+
+    /** Colour of one tag, or null when it uses the default appearance. */
+    fun tagColor(tag: String): String? =
+        writableDatabase.rawQuery("SELECT color FROM tag_colors WHERE tag=?", arrayOf(tag)).use { c ->
+            // A tombstone (color = '') means "no colour", not "colour is the empty string".
+            if (c.moveToFirst()) c.getString(0)?.takeIf { it.isNotBlank() } else null
+        }
+
+    /** Local edit by the user: stamps a clock-skew-safe updatedAt and marks the row dirty. */
+    fun setTagColor(tag: String, color: String) {
+        val name = tag.trim()
+        if (name.isEmpty()) return
+        val parsed = TagColors.parse(color) ?: return
+        val prev = tagColorUpdatedAt(name) ?: 0L
+        val cv = ContentValues().apply {
+            put("tag", name)
+            put("color", TagColors.toHex(parsed))
+            put("updatedAt", nextStamp(prev))
+            put("dirty", 1)
+        }
+        writableDatabase.insertWithOnConflict("tag_colors", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    /** Local removal of a colour: a tombstone (color = '') so the clear can be pushed. */
+    fun clearTagColor(tag: String) {
+        val name = tag.trim()
+        if (name.isEmpty()) return
+        val prev = tagColorUpdatedAt(name) ?: 0L
+        val cv = ContentValues().apply {
+            put("tag", name)
+            put("color", "")
+            put("updatedAt", nextStamp(prev))
+            put("dirty", 1)
+        }
+        writableDatabase.insertWithOnConflict("tag_colors", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    data class TagColorRow(val tag: String, val color: String?, val updatedAt: Long)
+
+    fun dirtyTagColors(limit: Int = 500): List<TagColorRow> {
+        val out = mutableListOf<TagColorRow>()
+        writableDatabase.rawQuery(
+            "SELECT tag, color, updatedAt FROM tag_colors WHERE dirty=1 ORDER BY updatedAt ASC LIMIT ?",
+            arrayOf(limit.toString()),
+        ).use { c ->
+            while (c.moveToNext()) {
+                out.add(TagColorRow(c.getString(0), c.getString(1)?.takeIf { it.isNotBlank() }, c.getLong(2)))
+            }
+        }
+        return out
+    }
+
+    /**
+     * Remote colour with LWW on updatedAt. `color == null` is the server tombstone, which removes
+     * the local row (there is nothing to show) but records nothing dirty.
+     * Returns true when the local map changed.
+     */
+    fun applyRemoteTagColor(tag: String, color: String?, updatedAt: Long): Boolean {
+        val name = tag.trim()
+        if (name.isEmpty()) return false
+        val local = writableDatabase.rawQuery(
+            "SELECT color, updatedAt, dirty FROM tag_colors WHERE tag=?", arrayOf(name),
+        ).use { c ->
+            if (c.moveToFirst()) Triple(c.getString(0), c.getLong(1), c.getInt(2) == 1) else null
+        }
+        // LWW: an equal or older incoming stamp loses, and so does anything older than a pending
+        // local edit — dropping the local row here would silently undo the user's tap before the
+        // push that is still queued.
+        if (local != null && updatedAt <= local.second) return false
+        val normalized = color?.takeIf { TagColors.isValid(it) }?.let { TagColors.toHex(TagColors.parse(it)!!) }
+        if (normalized == null) {
+            if (local == null) return false
+            writableDatabase.delete("tag_colors", "tag=?", arrayOf(name))
+            return true
+        }
+        val cv = ContentValues().apply {
+            put("tag", name)
+            put("color", normalized)
+            put("updatedAt", updatedAt)
+            put("dirty", 0)
+        }
+        writableDatabase.insertWithOnConflict("tag_colors", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+        return local?.first != normalized
+    }
+
+    fun clearTagColorDirty(tag: String) {
+        val cv = ContentValues().apply { put("dirty", 0) }
+        writableDatabase.update("tag_colors", cv, "tag=?", arrayOf(tag))
+    }
+
+    fun tagColorUpdatedAt(tag: String): Long? =
+        writableDatabase.rawQuery("SELECT updatedAt FROM tag_colors WHERE tag=?", arrayOf(tag)).use { c ->
+            if (c.moveToFirst()) c.getLong(0) else null
+        }
+
+    /** Used by backup restore: replace the whole colour map in one go. */
+    fun replaceAllTagColors(colors: Map<String, String>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("tag_colors", null, null)
+            for ((tag, hex) in colors) {
+                val parsed = TagColors.parse(hex) ?: continue
+                val cv = ContentValues().apply {
+                    put("tag", tag)
+                    put("color", TagColors.toHex(parsed))
+                    put("updatedAt", System.currentTimeMillis())
+                    put("dirty", 1)
+                }
+                db.insertWithOnConflict("tag_colors", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
 
     fun replaceAllTasks(tasks: List<Task>) {
         val db = writableDatabase

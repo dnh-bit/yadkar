@@ -88,4 +88,23 @@ class BackupTest {
         val res = Backup.parseJson("""{"schemaVersion":2,"tasks":[]}""")
         assertTrue(res.tasks.isEmpty())
     }
+
+    @Test fun tag_colors_roundtrip_through_backup() {
+        val t = Task(id = 1, title = "درس")
+        val json = Backup.exportJson(
+            listOf(t),
+            exportedAt = 7L,
+            tagColors = mapOf("درس" to "#2563EB", "خراب" to "not-a-colour"),
+        )
+        val res = Backup.parseJson(json)
+        // Only valid colours survive; an invalid entry is dropped rather than shown as black.
+        assertEquals(mapOf("درس" to "#2563EB"), res.tagColors)
+    }
+
+    @Test fun old_backup_without_tagColors_imports_with_no_colours() {
+        val v3 = """{"schemaVersion":3,"tasks":[{"title":"قدیمی","priority":"NONE","tags":["درس"]}]}"""
+        val res = Backup.parseJson(v3)
+        assertTrue(res.tagColors.isEmpty())
+        assertTrue(res.migrated)
+    }
 }
