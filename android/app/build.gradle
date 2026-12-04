@@ -19,8 +19,8 @@ def hasReleaseSigning = releaseStoreFile && releaseStorePassword && releaseKeyAl
 // --- Versioning (reset to 0.0.1) -------------------------------------------
 // versionCode is derived, never hard-coded:
 //   * YADKAR_VERSION_CODE wins when the environment provides it (both workflows do);
-//   * otherwise it is 1 + the number of commits made after the commit that
-//     introduced CHANGELOG.md, i.e. the version-reset commit.
+//   * otherwise it is 1 + the number of commits made after the commit whose
+//     message starts with 'version reset point' (that commit itself builds as 1).
 def runGit = { List<String> args ->
     try {
         def proc = new ProcessBuilder(args).directory(rootProject.projectDir.parentFile).start()
@@ -33,7 +33,7 @@ def runGit = { List<String> args ->
     }
 }
 
-def versionResetCommit = runGit(['git', 'log', '--diff-filter=A', '-n', '1', '--format=%H', '--', 'CHANGELOG.md'])
+def versionResetCommit = runGit(['git', 'log', '-1', '--format=%H', '--grep=^version reset point'])
 def commitsSinceReset = 0
 if (versionResetCommit) {
     def counted = runGit(['git', 'rev-list', '--count', versionResetCommit + '..HEAD'])
