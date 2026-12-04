@@ -20,6 +20,7 @@
         tools:text="پروژه‌ها" />
 
     <TextView
+        android:id="@+id/tvListsHint"
         style="@style/TextAppearance.Yadkar.BodySmall"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

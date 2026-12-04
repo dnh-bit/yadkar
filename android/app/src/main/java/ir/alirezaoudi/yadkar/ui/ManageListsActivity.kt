@@ -1,5 +1,6 @@
 package ir.alirezaoudi.yadkar.ui
 
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -13,11 +14,17 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.appcompat.app.AppCompatActivity
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Db
+import ir.alirezaoudi.yadkar.data.SyncEngine
+import ir.alirezaoudi.yadkar.data.TagColors
 
 /**
  * Projects / tags manager. Names are derived from tasks, so "add" only explains
  * how a new name comes into existence; tapping an existing name renames every
  * task that uses it. The behaviour is the old one, wrapped in brand rows.
+ *
+ * Tags additionally carry a colour, so on that screen a tap opens the palette
+ * ([TagColorSheet]) and the row shows the current colour as a swatch. Renaming moved to the long
+ * press, because colour is the far more frequent action here.
  */
 class ManageListsActivity : AppCompatActivity() {
 
@@ -25,6 +32,7 @@ class ManageListsActivity : AppCompatActivity() {
     private lateinit var listView: ListView
     private val mode: String by lazy { intent.getStringExtra("mode") ?: "projects" }
     private var data: List<String> = emptyList()
+    private var colors: Map<String, String> = emptyMap()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,6 +41,9 @@ class ManageListsActivity : AppCompatActivity() {
 
         findViewById<TextView>(R.id.tvListsTitle).text =
             getString(if (mode == "tags") R.string.tags_label else R.string.projects)
+        findViewById<TextView>(R.id.tvListsHint).setText(
+            if (mode == "tags") R.string.lists_tags_hint else R.string.lists_hint
+        )
 
         listView = findViewById(R.id.listNames)
         listView.adapter = object : BaseAdapter() {
@@ -46,20 +57,54 @@ class ManageListsActivity : AppCompatActivity() {
                     .inflate(R.layout.item_list_name, parent, false)
                 val tv = v.findViewById<TextView>(R.id.nameText)
                 val chevron = v.findViewById<View>(R.id.nameChevron)
+                val dot = v.findViewById<View>(R.id.nameColorDot)
                 if (position < data.size) {
-                    tv.text = data[position]
+                    val name = data[position]
+                    tv.text = name
                     tv.setTextColor(getColor(R.color.md_on_surface))
                     chevron.visibility = View.VISIBLE
+                    if (mode == "tags") {
+                        // A colourless tag shows a hollow ring, so "no colour" is a visible state
+                        // rather than a swatch that simply is not there.
+                        val color = TagColors.parse(colors[name])
+                        dot.visibility = View.VISIBLE
+                        dot.background = GradientDrawable().apply {
+                            shape = GradientDrawable.OVAL
+                            if (color != null) {
+                                setColor(color)
+                            } else {
+                                setColor(0x00000000)
+                                setStroke(dp(1.5f), getColor(R.color.md_outline))
+                            }
+                        }
+                    } else {
+                        dot.visibility = View.GONE
+                    }
                 } else {
                     tv.text = "+ " + getString(R.string.add)
                     tv.setTextColor(getColor(R.color.md_primary))
                     chevron.visibility = View.GONE
+                    dot.visibility = View.GONE
                 }
                 return v
             }
         }
         listView.setOnItemClickListener { _, _, pos, _ ->
-            if (pos == data.size) onAdd() else onRename(data[pos])
+            if (pos == data.size) onAdd() else onRowTap(data[pos])
+        }
+        listView.setOnItemLongClickListener { _, _, pos, _ ->
+            if (pos < data.size) {
+                onRename(data[pos])
+                true
+            } else {
+                false
+            }
+        }
+        supportFragmentManager.setFragmentResultListener(TagColorSheet.RESULT_KEY, this) { _, result ->
+            onColorPicked(
+                result.getString(TagColorSheet.ARG_TAG).orEmpty(),
+                result.getString(TagColorSheet.ARG_COLOR)?.takeIf { TagColors.isValid(it) },
+            )
         }
         refresh()
     }
@@ -80,7 +125,31 @@ class ManageListsActivity : AppCompatActivity() {
 
     private fun refresh() {
         data = items()
+        colors = db.tagColors()
         (listView.adapter as BaseAdapter).notifyDataSetChanged()
+    }
+
+    /** Tags open the palette; projects keep the rename dialog they always had. */
+    private fun onRowTap(name: String) {
+        if (mode != "tags") {
+            onRename(name)
+            return
+        }
+        TagColorSheet.newInstance(name, colors[name])
+            .show(supportFragmentManager, "tag-color")
+    }
+
+    /**
+     * Result of the palette. Registered in onCreate (not after show()) so a tap that lands after
+     * the activity was recreated still saves.
+     */
+    private fun onColorPicked(tag: String, color: String?) {
+        if (tag.isEmpty()) return
+        if (color == null) db.clearTagColor(tag) else db.setTagColor(tag, color)
+        refresh()
+        // Colour changes are tiny; push right away so the server (and any agent reading it) sees
+        // the same palette without waiting for the next full sync.
+        SyncEngine.pushAsync(this)
     }
 
     private fun onAdd() {
@@ -119,10 +188,21 @@ class ManageListsActivity : AppCompatActivity() {
                             db.updateTask(t.copy(tags = t.tags.map { if (it == old) nv else it }))
                         }
                     }
+                    // The colour belongs to the name, so it follows the rename instead of
+                    // silently detaching from the tag the user just renamed.
+                    if (mode == "tags") {
+                        db.tagColor(old)?.let {
+                            db.setTagColor(nv, it)
+                            db.clearTagColor(old)
+                        }
+                    }
                     refresh()
+                    SyncEngine.pushAsync(this)
                 }
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
+
+    private fun dp(value: Float): Int = (value * resources.displayMetrics.density).toInt()
 }

@@ -12,6 +12,16 @@
     android:paddingStart="@dimen/space_4"
     android:paddingEnd="@dimen/space_3">
 
+    <!-- The swatch comes first so RTL puts it directly beside the name; the weighted name then
+         pushes the chevron to the far end, where it belongs. -->
+    <View
+        android:id="@+id/nameColorDot"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:layout_marginEnd="@dimen/space_3"
+        android:visibility="gone"
+        tools:background="@color/tag_swatch_preview" />
+
     <TextView
         android:id="@+id/nameText"
         style="@style/TextAppearance.Yadkar.Body"
