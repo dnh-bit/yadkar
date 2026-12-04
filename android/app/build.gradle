@@ -43,7 +43,13 @@ def envVersionCode = System.getenv('YADKAR_VERSION_CODE')?.trim()
 def appVersionCode = (envVersionCode && envVersionCode.isInteger())
         ? envVersionCode as Integer
         : 1 + commitsSinceReset
-def appVersionName = '0.0.1'
+// versionName is '0.0.1-<release counter>' (user-facing build number):
+// the counter lives in android/release-counter.txt and is bumped by hand
+// exactly once per release. versionCode stays commit-derived (internal,
+// Android-only) and must only ever rise so in-place updates keep working.
+def releaseCounterFile = new File(rootProject.projectDir, 'release-counter.txt')
+def releaseCounter = releaseCounterFile.exists() ? releaseCounterFile.text.trim() : '1'
+def appVersionName = '0.0.1-' + releaseCounter
 
 println "yadkar version: ${appVersionName} (versionCode ${appVersionCode}, resetCommit ${versionResetCommit ?: 'none'}, commitsSinceReset ${commitsSinceReset})"
 
