@@ -15,7 +15,7 @@ class BackupTest {
         )
         val json = Backup.exportJson(listOf(t), exportedAt=1700000000000L)
         val res = Backup.parseJson(json)
-        assertEquals(2, res.sourceVersion)
+        assertEquals(Backup.SCHEMA_VERSION, res.sourceVersion)
         assertFalse(res.migrated)
         assertEquals(1, res.tasks.size)
         val r = res.tasks[0]
@@ -69,6 +69,19 @@ class BackupTest {
         assertEquals(1, res.sourceVersion)
         assertEquals(1, res.tasks.size)
         assertNull(res.tasks[0].repeatRule)
+    }
+
+    @Test fun serverId_roundtrips() {
+        val t = Task(id=1, title="همگام", updatedAt=5L, serverId="uuid-1")
+        val back = Backup.parseJson(Backup.exportJson(listOf(t), exportedAt=6L)).tasks[0]
+        assertEquals("uuid-1", back.serverId)
+    }
+
+    @Test fun old_backup_without_serverId_still_imports() {
+        val v2 = """{"schemaVersion":2,"tasks":[{"title":"قدیمی","priority":"NONE","tags":[],"repeatDays":0,"updatedAt":7}]}"""
+        val res = Backup.parseJson(v2)
+        assertEquals(1, res.tasks.size)
+        assertNull(res.tasks[0].serverId)
     }
 
     @Test fun import_empty_tasks() {
