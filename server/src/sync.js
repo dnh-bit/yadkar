@@ -50,7 +50,7 @@ export function applyTaskPush(db, userId, incomingRaw) {
   db.prepare(`
     INSERT INTO tasks (id,user_id,list_id,title,notes,due_millis,has_time,priority,project,tags,remind_millis,done,done_at,pinned,archived,deleted_at,created_at,updated_at,repeat_rule,sort_order)
     VALUES (@id,@user_id,@list_id,@title,@notes,@due_millis,@has_time,@priority,@project,@tags,@remind_millis,@done,@done_at,@pinned,@archived,@deleted_at,@created_at,@updated_at,@repeat_rule,@sort_order)
-    ON CONFLICT(id) DO UPDATE SET
+    ON CONFLICT(user_id,id) DO UPDATE SET
       list_id=excluded.list_id,title=excluded.title,notes=excluded.notes,due_millis=excluded.due_millis,has_time=excluded.has_time,
       priority=excluded.priority,project=excluded.project,tags=excluded.tags,remind_millis=excluded.remind_millis,done=excluded.done,
       done_at=excluded.done_at,pinned=excluded.pinned,archived=excluded.archived,deleted_at=excluded.deleted_at,

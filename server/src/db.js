@@ -91,7 +91,7 @@ function migrate(db) {
       deleted_at INTEGER
     );
     CREATE TABLE IF NOT EXISTS tasks (
-      id TEXT PRIMARY KEY,
+      id TEXT NOT NULL,
       user_id TEXT NOT NULL REFERENCES users(id),
       list_id TEXT REFERENCES task_lists(id),
       title TEXT NOT NULL,
@@ -110,7 +110,8 @@ function migrate(db) {
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL,
       repeat_rule TEXT,
-      sort_order INTEGER NOT NULL DEFAULT 0
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (user_id, id)
     );
     CREATE INDEX IF NOT EXISTS idx_tasks_user_updated ON tasks(user_id, updated_at);
     CREATE INDEX IF NOT EXISTS idx_tasks_user_deleted ON tasks(user_id, deleted_at);
@@ -123,5 +124,53 @@ function migrate(db) {
       action TEXT NOT NULL,
       at INTEGER NOT NULL
     );
+  `);
+  migrateTasksToUserScopedKey(db);
+}
+
+/**
+ * Older databases keyed tasks by `id` alone, so a task id was global: user B
+ * pushing the same id as user A silently overwrote/absorbed A's row and got a
+ * null task back. Rebuild the table with PRIMARY KEY (user_id, id) so a task id
+ * is only unique inside one user's account. Existing rows keep their user_id.
+ */
+function migrateTasksToUserScopedKey(db) {
+  const info = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='tasks'").get();
+  if (!info?.sql) return;
+  const alreadyScoped = /PRIMARY\s+KEY\s*\(\s*user_id\s*,\s*id\s*\)/i.test(info.sql);
+  if (alreadyScoped) return;
+
+  db.exec(`
+    BEGIN;
+    CREATE TABLE tasks_migrated (
+      id TEXT NOT NULL,
+      user_id TEXT NOT NULL REFERENCES users(id),
+      list_id TEXT REFERENCES task_lists(id),
+      title TEXT NOT NULL,
+      notes TEXT NOT NULL DEFAULT '',
+      due_millis INTEGER,
+      has_time INTEGER NOT NULL DEFAULT 0,
+      priority TEXT NOT NULL DEFAULT 'NONE',
+      project TEXT NOT NULL DEFAULT 'Inbox',
+      tags TEXT NOT NULL DEFAULT '[]',
+      remind_millis INTEGER,
+      done INTEGER NOT NULL DEFAULT 0,
+      done_at INTEGER,
+      pinned INTEGER NOT NULL DEFAULT 0,
+      archived INTEGER NOT NULL DEFAULT 0,
+      deleted_at INTEGER,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      repeat_rule TEXT,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (user_id, id)
+    );
+    INSERT INTO tasks_migrated (id,user_id,list_id,title,notes,due_millis,has_time,priority,project,tags,remind_millis,done,done_at,pinned,archived,deleted_at,created_at,updated_at,repeat_rule,sort_order)
+      SELECT id,user_id,list_id,title,notes,due_millis,has_time,priority,project,tags,remind_millis,done,done_at,pinned,archived,deleted_at,created_at,updated_at,repeat_rule,sort_order FROM tasks;
+    DROP TABLE tasks;
+    ALTER TABLE tasks_migrated RENAME TO tasks;
+    CREATE INDEX IF NOT EXISTS idx_tasks_user_updated ON tasks(user_id, updated_at);
+    CREATE INDEX IF NOT EXISTS idx_tasks_user_deleted ON tasks(user_id, deleted_at);
+    COMMIT;
   `);
 }
