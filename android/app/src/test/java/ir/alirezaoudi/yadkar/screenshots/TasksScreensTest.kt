@@ -75,6 +75,21 @@ class TasksScreensTest : ScreenshotTestBase() {
         shotDark("tasks_edge_cases_dark") { edgeView(now) }
     }
 
+    // A user who raised the system font size saw the search hint clipped: that is the case the
+    // fixed 48dp field could not survive, so render it at 1.3x and keep it honest.
+    @Test
+    fun tasks_large_font_light() {
+        assumeEnabled()
+        val now = System.currentTimeMillis()
+        val big = light.copy(fontScale = 1.30f)
+        paparazzi.unsafeUpdateConfig(deviceConfig = big, theme = "Theme.Yadkar")
+        try {
+            shot("tasks_large_font_light") { tasksView(now) }
+        } finally {
+            paparazzi.unsafeUpdateConfig(deviceConfig = light, theme = "Theme.Yadkar")
+        }
+    }
+
     private fun edgeView(now: Long): View =
         ScreenFiller.tasksScreen(
             inflate<View>(R.layout.fragment_tasks),
