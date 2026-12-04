@@ -103,10 +103,17 @@ object SyncEngine {
         var guard = 0
         val db = Db(ctx)
         try {
+            // Colours are small and unbounded by `since`, so they are applied once per pull
+            // (first page only) and never advance the task cursor.
+            var colorsApplied = false
             while (guard++ < 20) {
                 val body = JSONObject().put("since", since).put("limit", PAGE)
                 val resp = AgentApi.postJson(base, "/v1/sync/pull", key, body)
                 val tasks = resp.optJSONArray("tasks") ?: JSONArray()
+                if (!colorsApplied) {
+                    colorsApplied = true
+                    if (applyIncomingTagColors(db, resp)) changedAny = true
+                }
                 if (tasks.length() == 0) break
 
                 var changedThisPage = false
@@ -167,6 +174,36 @@ object SyncEngine {
         }
     }
 
+    /**
+     * Server colour list → local map. Accepts the versioned `tag_colors` array (preferred, it
+     * carries updatedAt for LWW) and falls back to the plain `tag_color_map` object.
+     * Returns true when anything changed locally.
+     */
+    private fun applyIncomingTagColors(db: Db, resp: JSONObject): Boolean {
+        var changed = false
+        val list = resp.optJSONArray("tag_colors")
+        if (list != null) {
+            for (i in 0 until list.length()) {
+                val o = list.optJSONObject(i) ?: continue
+                val tag = o.optString("tag", "").trim()
+                if (tag.isEmpty()) continue
+                val color = if (o.isNull("color")) null else o.optString("color", "").takeIf { it.isNotBlank() }
+                val updatedAt = o.optLong("updatedAt", 0L)
+                if (updatedAt <= 0L) continue
+                if (db.applyRemoteTagColor(tag, color, updatedAt)) changed = true
+            }
+            return changed
+        }
+        val map = resp.optJSONObject("tag_color_map") ?: return false
+        val now = System.currentTimeMillis()
+        map.keys().forEach { tag ->
+            val hex = map.optString(tag, "").takeIf { it.isNotBlank() }
+            val color = TagColors.parse(hex)?.let { TagColors.toHex(it) }
+            if (color != null && db.applyRemoteTagColor(tag, color, now)) changed = true
+        }
+        return changed
+    }
+
     /** Arms the alarm through the existing scheduler; the reminder logic itself is untouched. */
     private fun scheduleIfNeeded(ctx: Context, t: Task) {
         val at = t.remindMillis ?: return
@@ -189,7 +226,8 @@ object SyncEngine {
         var accepted = 0
         try {
             val pending = db.dirtyTasks(200)
-            if (pending.isEmpty()) return 0
+            val colorPending = db.dirtyTagColors(500)
+            if (pending.isEmpty() && colorPending.isEmpty()) return 0
             val sent = JSONArray()
             // Persist the generated server id first: a failed request must never mint a
             // second id for the same row on the next attempt.
@@ -198,10 +236,21 @@ object SyncEngine {
                 if (t.serverId == null) db.setServerId(t.id, sid)
                 sent.put(SyncJson.toServer(t, sid))
             }
+            val colors = JSONArray()
+            for (c in colorPending) {
+                colors.put(JSONObject().apply {
+                    put("tag", c.tag)
+                    // null is the server's "this tag has no colour" tombstone.
+                    put("color", c.color ?: JSONObject.NULL)
+                    put("updatedAt", c.updatedAt)
+                })
+            }
+            val payload = JSONObject().put("tasks", sent)
+            if (colors.length() > 0) payload.put("tag_colors", colors)
             // Deterministic per payload, so a retry of the same batch is idempotent server-side.
-            val stamp = pending.maxOf { it.updatedAt }
-            val idem = "push-${pending.size}-$stamp"
-            val resp = AgentApi.postJson(base, "/v1/sync/push", key, JSONObject().put("tasks", sent), idem)
+            val stamp = maxOf(pending.maxOfOrNull { it.updatedAt } ?: 0L, colorPending.maxOfOrNull { it.updatedAt } ?: 0L)
+            val idem = "push-${pending.size}-${colorPending.size}-$stamp"
+            val resp = AgentApi.postJson(base, "/v1/sync/push", key, payload, idem)
             val results = resp.optJSONArray("results") ?: JSONArray()
             for (i in 0 until results.length()) {
                 val r = results.optJSONObject(i) ?: continue
@@ -209,6 +258,19 @@ object SyncEngine {
                 if (!r.optBoolean("applied", false)) continue
                 db.taskByServerId(sid)?.let { db.clearDirty(it.id) }
                 accepted++
+            }
+            // A colour the server rejected as stale is not ours to keep pushing: the pull that
+            // follows this push will bring the winning value down.
+            val colorResults = resp.optJSONArray("tag_color_results")
+            if (colorResults != null) {
+                for (i in 0 until colorResults.length()) {
+                    val r = colorResults.optJSONObject(i) ?: continue
+                    val tag = r.optString("tag", "")
+                    if (tag.isEmpty()) continue
+                    if (r.optBoolean("applied", false) || r.optString("reason", "") == "stale") {
+                        db.clearTagColorDirty(tag)
+                    }
+                }
             }
         } finally {
             db.close()
