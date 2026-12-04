@@ -24,14 +24,17 @@ Auth: `Authorization: Bearer <api_key>`
 - `POST /v1/bootstrap` — public registration: create user/device/api key (per-IP rate-limited)
 - `GET /v1/me`
 - `GET /v1/tasks?since=<ms>&include_deleted=true`
-- `POST /v1/sync/push` body `{ tasks: [...] }`
-- `POST /v1/sync/pull` body `{ since, limit }`
+- `POST /v1/sync/push` body `{ tasks: [...], tag_colors: [...] }`
+- `POST /v1/sync/pull` body `{ since, limit }` — also returns `tag_colors` (versioned) and `tag_color_map`
+- `GET /v1/tag-colors` / `PUT /v1/tag-colors` — per-user tag colours
 - `PUT /v1/tasks/:id`
 - `DELETE /v1/tasks/:id` (tombstone)
 - `POST /v1/api-keys` / `GET /v1/api-keys` / `DELETE /v1/api-keys/:id`
 - `GET /v1/sync/status`
 
 Sync model: offline-first, last-write-wins by `updatedAt`, tombstones via `deletedAt`. Server stores canonical per-user task rows; clients push local changes and pull since last cursor.
+
+Tag colours are a separate per-user map (`(user_id, tag) → #RRGGBB`), so the task `tags` field stays a plain string array and old backups keep importing. Conflict rule is LWW **per tag** — two devices editing two different tags never clobber each other. `color: null` is a tombstone that still carries an `updatedAt`, so a removal cannot be resurrected by an older client.
 
 Task ids are scoped per user: the primary key of `tasks` is `(user_id, id)`, so two accounts can each hold a task with the same id and neither sees the other's copy. `GET`/`PUT`/`DELETE /v1/tasks/:id` return 404 for an id owned by another user. Existing databases keyed by `id` alone are rebuilt in place on startup with all rows preserved.
 
