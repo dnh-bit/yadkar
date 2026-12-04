@@ -13,6 +13,22 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve versionCode
+        id: version
+        run: |
+          set -euo pipefail
+          # Same rule as android/app/build.gradle: always hand the code in explicitly.
+          reset=$(git log --diff-filter=A -n 1 --format=%H -- CHANGELOG.md)
+          code=1
+          if [ -n "$reset" ]; then
+            code=$((1 + $(git rev-list --count "$reset..HEAD")))
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "YADKAR_VERSION_CODE=$code" >> "$GITHUB_ENV"
+          echo "versionName=0.0.1 versionCode=$code reset=${reset:-none}"
 
       - uses: actions/setup-java@v4
         with:
@@ -91,6 +107,17 @@ jobs:
             --ks-key-alias="$YADKAR_KEY_ALIAS" \
             --key-pass="pass:$YADKAR_KEY_PASSWORD"
           unzip -p "$RUNNER_TEMP/yadkar-universal.apks" universal.apk > "$RUNNER_TEMP/yadkar-universal-release.apk"
+
+      - name: Verify APK version (aapt badging)
+        run: |
+          set -euo pipefail
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | head -n1)
+          for APK in android/app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/yadkar-universal-release.apk"; do
+            echo "--- $APK"
+            "$AAPT" dump badging "$APK" | grep -E "^package:" | tee /tmp/badging-release.txt
+            grep -q "versionName='0.0.1'" /tmp/badging-release.txt
+            grep -q "versionCode='${{ steps.version.outputs.code }}'" /tmp/badging-release.txt
+          done
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
