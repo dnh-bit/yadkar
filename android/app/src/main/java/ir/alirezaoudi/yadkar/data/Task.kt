@@ -32,6 +32,8 @@ data class Task(
     val repeatDays: Int = 0,           // legacy simple repeat; prefer repeatRule
     val repeatRule: String? = null,    // encoded RecurrenceRule
     val sortOrder: Int = 0,
+    /** Server-side UUID. Null until the row has been pushed once; never replaces [id]. */
+    val serverId: String? = null,
 ) {
     fun recurrence(): RecurrenceRule? = RecurrenceRule.parse(repeatRule) ?: legacyRecurrence()
     private fun legacyRecurrence(): RecurrenceRule? = when (repeatDays) {
