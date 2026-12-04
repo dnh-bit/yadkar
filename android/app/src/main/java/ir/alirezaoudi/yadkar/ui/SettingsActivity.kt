@@ -20,6 +20,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.appcompat.app.AppCompatActivity
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.AgentApi
+import ir.alirezaoudi.yadkar.data.SyncEngine
 import ir.alirezaoudi.yadkar.data.Backup
 import ir.alirezaoudi.yadkar.data.Db
 import java.io.BufferedReader
@@ -268,6 +269,8 @@ class SettingsActivity : AppCompatActivity() {
                 }
                     .onSuccess { fresh ->
                         AgentApi.saveKey(ctx, fresh)
+                        // Fresh key: pick up whatever the agent already put on the server.
+                        runCatching { SyncEngine.pull(ctx) }
                         runOnUiThread {
                             // The raw key is already shown once in its own box below, so the
                             // status line above stays masked and is not duplicated.

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import ir.alirezaoudi.yadkar.data.Db
 import ir.alirezaoudi.yadkar.data.Recurrence
+import ir.alirezaoudi.yadkar.data.SyncEngine
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
@@ -54,6 +55,8 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
                 ReminderScheduler.cancel(ctx, id)
                 ReminderScheduler.cancelNotification(ctx, id)
+                // Completing from the notification is a local write like any other.
+                SyncEngine.pushAsync(ctx)
             }
             ReminderLogic.ACTION_SNOOZE -> {
                 if (task.done || task.deleted) {
@@ -70,6 +73,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
                 ReminderScheduler.scheduleAt(ctx, id, at)
                 ReminderScheduler.cancelNotification(ctx, id)
+                SyncEngine.pushAsync(ctx)
             }
             else -> {
                 // A stale alarm (reminder cleared, task completed/deleted or rescheduled) must not notify.

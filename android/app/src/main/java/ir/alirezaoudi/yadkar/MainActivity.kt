@@ -93,6 +93,18 @@ class MainActivity : AppCompatActivity(), EditTaskSheet.Parent {
         AutoBackup.maybeRun(this)
         // Notification actions (done/snooze) write to the DB while the app is in background.
         if (::pager.isInitialized) onSaved()
+        syncQuietly()
+    }
+
+    /**
+     * Pull/push in the background when the agent key exists. The throttle keeps this cheap on
+     * every resume, and a pull that changed rows refreshes the visible lists in place.
+     */
+    private fun syncQuietly() {
+        if (!ir.alirezaoudi.yadkar.data.AgentApi.isRegistered(this)) return
+        ir.alirezaoudi.yadkar.data.SyncEngine.syncThrottled(this) {
+            runOnUiThread { if (!isFinishing && !isDestroyed) onSaved() }
+        }
     }
 
     override fun onSaved() {
@@ -156,7 +168,12 @@ class MainActivity : AppCompatActivity(), EditTaskSheet.Parent {
         prefs.edit().putBoolean("agent_auto_tried", true).apply()
         kotlin.concurrent.thread {
             runCatching { ir.alirezaoudi.yadkar.data.AgentApi.bootstrap(this, base) }
-                .onSuccess { ir.alirezaoudi.yadkar.data.AgentApi.saveKey(this, it) }
+                .onSuccess { r ->
+                    ir.alirezaoudi.yadkar.data.AgentApi.saveKey(this, r)
+                    ir.alirezaoudi.yadkar.data.SyncEngine.syncAsync(this) {
+                        runOnUiThread { if (!isFinishing && !isDestroyed) onSaved() }
+                    }
+                }
         }
     }
 }

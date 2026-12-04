@@ -18,6 +18,7 @@ import com.google.android.material.materialswitch.MaterialSwitch
 import ir.alirezaoudi.yadkar.MainActivity
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Db
+import ir.alirezaoudi.yadkar.data.SyncEngine
 import ir.alirezaoudi.yadkar.data.Jalali
 import ir.alirezaoudi.yadkar.data.Priority
 import ir.alirezaoudi.yadkar.data.RecurrenceRule
@@ -395,6 +396,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                 if (msg != 0) android.widget.Toast.makeText(requireContext(), msg, android.widget.Toast.LENGTH_LONG).show()
                 if (cal == null) android.widget.Toast.makeText(requireContext(), R.string.remind_no_due_hint, android.widget.Toast.LENGTH_LONG).show()
             } else ReminderScheduler.cancel(requireContext(), saved.id)
+            SyncEngine.pushAsync(requireContext())
             (activity as? Parent)?.onSaved()
             dismiss()
         }
@@ -406,6 +408,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                     .setPositiveButton("حذف") { _, _ ->
                         db.softDeleteTask(editingId)
                         ReminderScheduler.cancel(requireContext(), editingId)
+                        SyncEngine.pushAsync(requireContext())
                         (activity as? Parent)?.onSaved()
                         dismiss()
                     }

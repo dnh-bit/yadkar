@@ -3,6 +3,7 @@ package ir.alirezaoudi.yadkar.ui
 import android.content.Context
 import ir.alirezaoudi.yadkar.data.Db
 import ir.alirezaoudi.yadkar.data.Recurrence
+import ir.alirezaoudi.yadkar.data.SyncEngine
 import ir.alirezaoudi.yadkar.data.Task
 import ir.alirezaoudi.yadkar.reminder.ReminderScheduler
 
@@ -42,6 +43,7 @@ object TaskActions {
         } finally {
             db.close()
         }
+        SyncEngine.pushAsync(ctx)
         return nextId
     }
 
@@ -60,6 +62,7 @@ object TaskActions {
         } finally {
             db.close()
         }
+        SyncEngine.pushAsync(ctx)
     }
 
     fun togglePinned(ctx: Context, task: Task) {
@@ -69,5 +72,6 @@ object TaskActions {
         } finally {
             db.close()
         }
+        SyncEngine.pushAsync(ctx)
     }
 }
