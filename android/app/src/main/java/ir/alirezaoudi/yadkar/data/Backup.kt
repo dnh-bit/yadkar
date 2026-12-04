@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object Backup {
-    const val SCHEMA_VERSION = 2
+    const val SCHEMA_VERSION = 3
 
     fun exportJson(tasks: List<Task>, exportedAt: Long = System.currentTimeMillis()): String {
         val root = JSONObject()
@@ -37,6 +37,8 @@ object Backup {
         put("repeatDays", t.repeatDays)
         put("repeatRule", t.repeatRule ?: JSONObject.NULL)
         put("sortOrder", t.sortOrder)
+        // Schema 3. Absent in older backups -> null, which just means "push as new".
+        put("serverId", t.serverId ?: JSONObject.NULL)
     }
 
     data class ImportResult(val tasks: List<Task>, val sourceVersion: Int, val migrated: Boolean)
@@ -87,6 +89,7 @@ object Backup {
             repeatDays = repeatDays,
             repeatRule = repeatRule ?: migrateLegacyRepeat(repeatDays),
             sortOrder = o.optInt("sortOrder", 0),
+            serverId = if (o.isNull("serverId")) null else o.optString("serverId", null)?.takeIf { it.isNotBlank() },
         )
     }
 
