@@ -64,6 +64,6 @@ curl -s http://127.0.0.1:8787/healthz
 
 ## Notes
 
-- RSS target < 100MB: single process, no Redis/ORM/queue. Keep Node 22, avoid large in-memory caches.
+- RSS target < 100MB: single process, no Redis/ORM/queue. Node **24+** is required: the server imports `node:sqlite`, which needs the `--experimental-sqlite` flag on Node 22. Avoid large in-memory caches.
 - SQLite WAL allows concurrent reads during backup via `sqlite3 .backup`.
 - Do final deploy with project manager; this repo only provides code/docs.
