@@ -56,6 +56,33 @@ class TasksScreensTest : ScreenshotTestBase() {
         shotDark("tasks_empty_dark") { ScreenFiller.tasksEmpty(inflate<View>(R.layout.fragment_tasks)) }
     }
 
+
+    // ---------------------------------------------------------------- edge cases
+    // Content designed to break the card layout: very long titles, long notes, six tags, a long
+    // project name and a fully populated row — both themes.
+
+    @Test
+    fun tasks_edge_cases_light() {
+        assumeEnabled()
+        val now = System.currentTimeMillis()
+        shot("tasks_edge_cases_light") { edgeView(now) }
+    }
+
+    @Test
+    fun tasks_edge_cases_dark() {
+        assumeEnabled()
+        val now = System.currentTimeMillis()
+        shotDark("tasks_edge_cases_dark") { edgeView(now) }
+    }
+
+    private fun edgeView(now: Long): View =
+        ScreenFiller.tasksScreen(
+            inflate<View>(R.layout.fragment_tasks),
+            Samples.edgeTasksFull(now),
+            R.string.tab_tasks,
+            now,
+        )
+
     private fun tasksView(now: Long): View =
         ScreenFiller.tasksScreen(
             inflate<View>(R.layout.fragment_tasks),

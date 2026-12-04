@@ -142,4 +142,71 @@ object Samples {
     /** Everything the stats screen needs: open work, overdue work and history. */
     fun statsTasks(now: Long = System.currentTimeMillis()): List<Task> =
         tasks(now) + history(now)
+
+    /**
+     * Worst-case rows for the screenshot harness: content that is easy to clip, overflow or
+     * overlap. Each task isolates one stress: a two-line title, a long single-line note, six
+     * tags, a long project name and a task with every field populated.
+     */
+    fun edgeTasks(now: Long = System.currentTimeMillis()): List<Task> = listOf(
+        Task(
+            id = 201,
+            title = "تحویل پروژهٔ پایانی درس ریاضی گسسته به همراه ارائهٔ شفاهی و دفترچهٔ محاسبات",
+            notes = "دقیقاً همهٔ فصل‌ها را مرور کنم.",
+            dueMillis = at(0, 18),
+            hasTime = true,
+            priority = Priority.URGENT,
+            project = "دانشگاه",
+            tags = listOf("پایان‌ترم"),
+            remindMillis = at(0, 17, 30),
+            pinned = true,
+            createdAt = now - 6 * DAY,
+        ),
+        Task(
+            id = 202,
+            title = "یادداشت بلند",
+            notes = "این یادداشت عمداً بلند است تا رفتار ellipsize و ارتفاع کارت وقتی متن یادداشت از عرض کارت بیشتر می‌شود بررسی شود؛ جمله ادامه دارد و ادامه دارد.",
+            dueMillis = at(1, 9),
+            hasTime = true,
+            priority = Priority.MEDIUM,
+            project = "خانه",
+            createdAt = now - 3 * DAY,
+        ),
+        Task(
+            id = 203,
+            title = "برچسب‌های زیاد",
+            dueMillis = at(2, 12),
+            priority = Priority.HIGH,
+            project = "خرید",
+            tags = listOf("خانه", "خرید", "هفتگی", "خانواده", "مالی", "برنامه‌ریزی"),
+            createdAt = now - 2 * DAY,
+        ),
+        Task(
+            id = 204,
+            title = "نام پروژهٔ بلند",
+            dueMillis = at(0, 20),
+            hasTime = true,
+            priority = Priority.LOW,
+            project = "پروژهٔ مشترک دانشکدهٔ علوم پایه با گروه ۲۴ دانشگاه فرهنگیان",
+            createdAt = now - DAY,
+        ),
+        Task(
+            id = 205,
+            title = "همهٔ فیلدها پر",
+            notes = "سنجش هم‌زمان سنجاق، برچسب، پروژه، اولویت، زمان و یادآوری در یک کارت.",
+            dueMillis = at(0, 22, 15),
+            hasTime = true,
+            priority = Priority.URGENT,
+            project = "یادکار",
+            tags = listOf("آزمون", "چیدمان", "بصری"),
+            remindMillis = at(0, 21, 30),
+            pinned = true,
+            repeatDays = 7,
+            createdAt = now - 2 * DAY,
+        ),
+    )
+
+    /** [edgeTasks] plus two finished rows so the «کارها» header numbers stay realistic. */
+    fun edgeTasksFull(now: Long = System.currentTimeMillis()): List<Task> =
+        edgeTasks(now) + tasks(now).filter { it.done }
 }
