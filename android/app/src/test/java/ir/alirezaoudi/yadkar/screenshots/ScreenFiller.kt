@@ -123,7 +123,9 @@ object ScreenFiller {
         val adapter = TaskCardAdapter(noop, true, tagColors)
         adapter.submit(tasks)
         tasks.indices.forEach { index ->
-            val holder = adapter.onCreateViewHolder(column, 0)
+            // Ask the adapter for the view type instead of assuming 0: the adapter has two
+            // view types now (section header and card), so a hard-coded 0 builds headers.
+            val holder = adapter.onCreateViewHolder(column, adapter.getItemViewType(index))
             adapter.onBindViewHolder(holder, index)
             column.addView(holder.itemView, holder.itemView.layoutParams)
         }
