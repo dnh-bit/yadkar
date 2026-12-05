@@ -326,7 +326,14 @@ export function buildServer(opts = {}) {
         for (const t of tasks) {
           const errors = taskFieldErrors(t);
           if (errors.length) { results.push({ id: t?.id ?? null, applied: false, reason: 'invalid_input', fields: errors }); continue; }
-          results.push(applyTaskPush(db, req.auth.userId, { ...t, id: normalizeId(t?.id) }));
+          const id = normalizeId(t?.id);
+          // Same rule as the bulk route: a push that omits `subtasks` is an update of the
+          // other fields, not "clear the checklist". Without this, any client that predates
+          // the field — or an agent that PUTs a task without it — silently wiped checklists
+          // that were already stored. `subtasks: null` still means "no checklist".
+          const prev = db.prepare('SELECT subtasks FROM tasks WHERE id=? AND user_id=?').get(id, req.auth.userId);
+          const carried = t.subtasks === undefined && prev ? { subtasks: rowToTask(prev).subtasks } : {};
+          results.push(applyTaskPush(db, req.auth.userId, { ...t, ...carried, id }));
         }
         // Colours ride along with the same payload so a device that made an
         // offline colour change uploads it in the same round-trip as its tasks.
