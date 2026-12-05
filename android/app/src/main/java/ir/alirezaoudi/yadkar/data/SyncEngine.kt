@@ -99,6 +99,7 @@ object SyncEngine {
         if (base.isBlank() || key.isBlank()) return false
 
         var since = AgentApi.pullCursor(ctx)
+        var sinceId = AgentApi.pullCursorId(ctx)
         var changedAny = false
         var guard = 0
         val db = Db(ctx)
@@ -108,6 +109,7 @@ object SyncEngine {
             var colorsApplied = false
             while (guard++ < 20) {
                 val body = JSONObject().put("since", since).put("limit", PAGE)
+                if (sinceId != null) body.put("since_id", sinceId)
                 val resp = AgentApi.postJson(base, "/v1/sync/pull", key, body)
                 val tasks = resp.optJSONArray("tasks") ?: JSONArray()
                 if (!colorsApplied) {
@@ -117,21 +119,36 @@ object SyncEngine {
                 if (tasks.length() == 0) break
 
                 var changedThisPage = false
-                var newest = since
                 for (i in 0 until tasks.length()) {
                     val o = tasks.optJSONObject(i) ?: continue
                     if (applyIncoming(ctx, db, o)) changedThisPage = true
-                    val u = o.optLong("updatedAt", 0L)
-                    if (u > newest) newest = u
                 }
                 changedAny = changedAny || changedThisPage
 
-                // Advance to the newest row we actually consumed, never to server_time: the
-                // server pages with `updated_at > since`, so a clock-based cursor could step
-                // over a row written in the same millisecond.
-                if (newest <= since) break
-                since = newest
+                // Resume from the server's own cursor when it sends one: a timestamp alone
+                // cannot continue inside a group of equal timestamps, so the rest of that
+                // group used to be skipped for good. The local fallback keeps working against
+                // a server that predates the cursor.
+                val next = resp.optJSONObject("next")?.let {
+                    SyncCursor.Next(
+                        since = it.optLong("since", -1L),
+                        sinceId = it.optString("since_id", "").takeIf { id -> id.isNotEmpty() },
+                    )
+                }
+                var newest = since
+                if (next == null) {
+                    // Old-server path: advance to the newest row we actually consumed, never to
+                    // server_time, so a clock-based cursor cannot step over a row.
+                    for (i in 0 until tasks.length()) {
+                        val u = tasks.optJSONObject(i)?.optLong("updatedAt", 0L) ?: 0L
+                        if (u > newest) newest = u
+                    }
+                }
+                val cursor = SyncCursor.advance(since, sinceId, next, newest) ?: break
+                since = cursor.since
+                sinceId = cursor.sinceId
                 AgentApi.setPullCursor(ctx, since)
+                AgentApi.setPullCursorId(ctx, sinceId)
                 if (tasks.length() < PAGE) break
             }
         } finally {

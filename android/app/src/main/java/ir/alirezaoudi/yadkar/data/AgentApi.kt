@@ -18,6 +18,7 @@ object AgentApi {
 
     /** Sync bookkeeping kept next to the registration data. */
     private const val K_PULL_CURSOR = "sync_pull_cursor"
+    private const val K_PULL_CURSOR_ID = "sync_pull_cursor_id"
     private const val K_LAST_SYNC = "sync_last_run"
 
     data class BootstrapResult(val apiKey: String, val keyId: String, val userId: String, val deviceId: String, val prefix: String)
@@ -50,6 +51,19 @@ object AgentApi {
 
     fun setPullCursor(ctx: Context, value: Long) {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(K_PULL_CURSOR, value).apply()
+    }
+
+    /**
+     * Second half of the pull cursor: the id of the last row consumed. A timestamp
+     * alone cannot resume inside a group of equal timestamps, so paging skipped
+     * rows that a restore had stamped together.
+     */
+    fun pullCursorId(ctx: Context): String? =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(K_PULL_CURSOR_ID, null)
+
+    fun setPullCursorId(ctx: Context, value: String?) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(K_PULL_CURSOR_ID, value).apply()
     }
 
     fun lastSyncAt(ctx: Context): Long =
