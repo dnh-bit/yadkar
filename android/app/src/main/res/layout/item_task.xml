@@ -136,6 +136,15 @@
                 tools:text="فوری" />
 
             <com.google.android.material.chip.Chip
+                android:id="@+id/tv_subtask_progress"
+                style="@style/Widget.Yadkar.Chip.Meta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                tools:text="۲/۳"
+                tools:visibility="visible" />
+
+            <com.google.android.material.chip.Chip
                 android:id="@+id/tv_category"
                 style="@style/Widget.Yadkar.Chip.Meta"
                 android:layout_width="wrap_content"
