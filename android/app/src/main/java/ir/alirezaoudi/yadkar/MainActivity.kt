@@ -14,6 +14,9 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.viewpager2.adapter.FragmentStateAdapter
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -90,7 +93,9 @@ class MainActivity : AppCompatActivity(), EditTaskSheet.Parent {
 
     override fun onResume() {
         super.onResume()
-        AutoBackup.maybeRun(this)
+        lifecycleScope.launch(Dispatchers.IO) {
+            AutoBackup.maybeRun(applicationContext)
+        }
         // Notification actions (done/snooze) write to the DB while the app is in background.
         if (::pager.isInitialized) onSaved()
         syncQuietly()

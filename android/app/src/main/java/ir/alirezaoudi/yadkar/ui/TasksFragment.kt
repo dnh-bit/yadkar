@@ -17,6 +17,10 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -42,6 +46,7 @@ class TasksFragment : Fragment(R.layout.fragment_tasks) {
     private var sort: SortMode = SortMode.DUE
     private var query: String = ""
     private var allTasks: List<Task> = emptyList()
+    private var loadGeneration = 0
     private lateinit var adapter: TaskCardAdapter
 
     private lateinit var recycler: RecyclerView
@@ -182,23 +187,22 @@ class TasksFragment : Fragment(R.layout.fragment_tasks) {
     }
 
     private fun load() {
-        val db = Db(requireContext())
-        allTasks = try {
-            db.query()
-        } finally {
-            db.close()
-        }
-        adapter.setTagColors(readTagColors())
-        render()
-    }
-
-    /** Colour map, read on the fly so a change made in «برچسب‌ها» shows up on return. */
-    private fun readTagColors(): Map<String, String> {
-        val db = Db(requireContext())
-        return try {
-            db.tagColors()
-        } finally {
-            db.close()
+        if (!isAdded) return
+        val request = ++loadGeneration
+        val appContext = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                val db = Db(appContext)
+                try {
+                    db.query() to db.tagColors()
+                } finally {
+                    db.close()
+                }
+            }
+            if (!isAdded || request != loadGeneration) return@launch
+            allTasks = result.first
+            adapter.setTagColors(result.second)
+            render()
         }
     }
 
@@ -254,7 +258,7 @@ class TasksFragment : Fragment(R.layout.fragment_tasks) {
         val base = allTasks.filter { matchesFilter(it, filter, now) }
         val items = visible(now)
 
-        adapter.submit(items)
+        adapter.submit(items, grouped = mode != "today", now = now)
         recycler.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
 
         // progress for the current scope

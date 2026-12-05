@@ -10,6 +10,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.Snackbar
@@ -30,6 +34,7 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
     private var selectedJdn: Int = 0
     private var tasks: List<Task> = emptyList()
     private var counts: Map<String, Int> = emptyMap()
+    private var loadGeneration = 0
     private lateinit var adapter: TaskCardAdapter
 
     private lateinit var monthLabel: TextView
@@ -119,26 +124,26 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
     }
 
     private fun load() {
-        val db = Db(requireContext())
-        tasks = try {
-            db.query()
-        } finally {
-            db.close()
-        }
-        adapter.setTagColors(readTagColors())
-        counts = tasks.filter { it.dueMillis != null }
-            .groupingBy { Stats.dayKey(it.dueMillis!!) }
-            .eachCount()
-        buildGrid()
-        renderAgenda()
-    }
-
-    private fun readTagColors(): Map<String, String> {
-        val db = Db(requireContext())
-        return try {
-            db.tagColors()
-        } finally {
-            db.close()
+        if (!isAdded) return
+        val request = ++loadGeneration
+        val appContext = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                val db = Db(appContext)
+                try {
+                    db.query() to db.tagColors()
+                } finally {
+                    db.close()
+                }
+            }
+            if (!isAdded || request != loadGeneration) return@launch
+            tasks = result.first
+            adapter.setTagColors(result.second)
+            counts = tasks.filter { it.dueMillis != null }
+                .groupingBy { Stats.dayKey(it.dueMillis!!) }
+                .eachCount()
+            buildGrid()
+            renderAgenda()
         }
     }
 

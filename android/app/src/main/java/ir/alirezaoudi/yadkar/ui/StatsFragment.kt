@@ -6,6 +6,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Db
 import ir.alirezaoudi.yadkar.data.Jalali
@@ -31,6 +34,7 @@ class StatsFragment : Fragment() {
     private lateinit var heatmapCard: View
     private lateinit var bars: BarChartView
     private lateinit var heatmap: HeatmapView
+    private var reloadGeneration = 0
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, saved: Bundle?): View =
         inflater.inflate(R.layout.fragment_stats, container, false)
@@ -53,12 +57,23 @@ class StatsFragment : Fragment() {
 
     fun reload() {
         if (!isAdded) return
-        val db = Db(requireContext())
-        val tasks: List<Task> = try {
-            db.query("deleted=0 AND archived=0")
-        } finally {
-            db.close()
+        val request = ++reloadGeneration
+        val appContext = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val tasks: List<Task> = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                val db = Db(appContext)
+                try {
+                    db.query("deleted=0 AND archived=0")
+                } finally {
+                    db.close()
+                }
+            }
+            if (!isAdded || request != reloadGeneration) return@launch
+            render(tasks)
         }
+    }
+
+    private fun render(tasks: List<Task>) {
         val s = Stats.summary(tasks)
         // With no tasks at all every figure is zero, and a lone "۰" reads like a stray dot;
         // show a dash instead and hide the charts, which would be empty tracks.
