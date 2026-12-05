@@ -2,6 +2,7 @@ package ir.alirezaoudi.yadkar.ui
 
 import android.content.res.ColorStateList
 import android.graphics.Paint
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -15,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import ir.alirezaoudi.yadkar.R
+import ir.alirezaoudi.yadkar.data.DisplayPrefs
 import ir.alirezaoudi.yadkar.data.TagColors
 import ir.alirezaoudi.yadkar.data.Task
 import ir.alirezaoudi.yadkar.data.TaskGrouping
@@ -34,6 +36,19 @@ class TaskCardAdapter(
     /** Tag → "#RRGGBB". A tag missing here keeps the plain default chip look. */
     private var tagColors: Map<String, String> = initialTagColors
     private var items: List<TaskListItem> = emptyList()
+
+    /**
+     * Density, scale and the two on/off switches. Presentation only, so it is applied while binding
+     * rather than rebuilding the list: changing a preference re-binds the visible cards and the
+     * screen updates without a restart.
+     */
+    private var display: DisplayPrefs = DisplayPrefs()
+
+    fun setDisplay(prefs: DisplayPrefs) {
+        if (prefs == display) return
+        display = prefs
+        if (itemCount > 0) notifyItemRangeChanged(0, itemCount, DISPLAY_PAYLOAD)
+    }
 
     /** Colours arrive after the first render (from the database or a sync), so rebind rows only. */
     fun setTagColors(colors: Map<String, String>) {
@@ -89,7 +104,9 @@ class TaskCardAdapter(
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int, payloads: MutableList<Any>) {
-        if (payloads.contains(TAG_COLOR_PAYLOAD) && holder is VH && items[position] is TaskListItem.TaskRow) {
+        if (holder is VH && items[position] is TaskListItem.TaskRow &&
+            (payloads.contains(TAG_COLOR_PAYLOAD) || payloads.contains(DISPLAY_PAYLOAD))
+        ) {
             holder.bind((items[position] as TaskListItem.TaskRow).task)
         } else {
             super.onBindViewHolder(holder, position, payloads)
@@ -128,6 +145,8 @@ class TaskCardAdapter(
             itemView.scaleX = 1f
             itemView.scaleY = 1f
 
+            applyDisplay(ctx, itemView, title, notes)
+
             bar.backgroundTintList = ColorStateList.valueOf(Format.priorityColor(ctx, t.priority))
 
             check.setOnCheckedChangeListener(null)
@@ -149,7 +168,7 @@ class TaskCardAdapter(
                 title.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
             }
 
-            if (t.notes.isBlank()) {
+            if (t.notes.isBlank() || !display.showNotes) {
                 notes.visibility = View.GONE
             } else {
                 notes.visibility = View.VISIBLE
@@ -217,7 +236,7 @@ class TaskCardAdapter(
                 )
             }
 
-            if (t.subtasks.isEmpty()) {
+            if (t.subtasks.isEmpty() || !display.showSubtaskProgress) {
                 subtaskChip.visibility = View.GONE
             } else {
                 val (complete, total) = t.subtaskProgress()
@@ -287,6 +306,19 @@ class TaskCardAdapter(
         }
     }
 
+    /**
+     * Sizes the card for the current density. Text is set in sp through the views' own scaled
+     * density, so the user's system font setting still multiplies in; only the app's own extra
+     * multiplier is applied here.
+     */
+    private fun applyDisplay(ctx: android.content.Context, row: View, title: TextView, notes: TextView) {
+        val dp = ctx.resources.displayMetrics.density
+        val pad = (display.cardPaddingDp() * dp).toInt()
+        row.setPadding(row.paddingLeft, pad, row.paddingRight, 0)
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, display.titleSp())
+        notes.setTextSize(TypedValue.COMPLEX_UNIT_SP, display.notesSp())
+    }
+
     private fun TaskSection.titleRes(): Int = when (this) {
         TaskSection.TODAY -> R.string.section_today
         TaskSection.TOMORROW -> R.string.section_tomorrow
@@ -300,5 +332,6 @@ class TaskCardAdapter(
         const val TYPE_HEADER = 0
         const val TYPE_TASK = 1
         val TAG_COLOR_PAYLOAD = Any()
+        val DISPLAY_PAYLOAD = Any()
     }
 }

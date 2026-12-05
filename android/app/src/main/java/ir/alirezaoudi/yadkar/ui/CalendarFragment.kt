@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.Snackbar
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Db
+import ir.alirezaoudi.yadkar.data.DisplayPrefs
 import ir.alirezaoudi.yadkar.data.Jalali
 import ir.alirezaoudi.yadkar.data.Stats
 import ir.alirezaoudi.yadkar.data.Task
@@ -131,7 +132,7 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
             val result = withContext(Dispatchers.IO) {
                 val db = Db(appContext)
                 try {
-                    db.query() to db.tagColors()
+                    Triple(db.query(), db.tagColors(), DisplayPrefs.load(appContext))
                 } finally {
                     db.close()
                 }
@@ -139,6 +140,7 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
             if (!isAdded || request != loadGeneration) return@launch
             tasks = result.first
             adapter.setTagColors(result.second)
+            adapter.setDisplay(result.third)
             counts = tasks.filter { it.dueMillis != null }
                 .groupingBy { Stats.dayKey(it.dueMillis!!) }
                 .eachCount()

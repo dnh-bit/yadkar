@@ -29,6 +29,7 @@ import com.google.android.material.chip.ChipGroup
 import com.google.android.material.snackbar.Snackbar
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Db
+import ir.alirezaoudi.yadkar.data.DisplayPrefs
 import ir.alirezaoudi.yadkar.data.Priority
 import ir.alirezaoudi.yadkar.data.Recurrence
 import ir.alirezaoudi.yadkar.data.Stats
@@ -194,7 +195,7 @@ class TasksFragment : Fragment(R.layout.fragment_tasks) {
             val result = withContext(Dispatchers.IO) {
                 val db = Db(appContext)
                 try {
-                    db.query() to db.tagColors()
+                    Triple(db.query(), db.tagColors(), DisplayPrefs.load(appContext))
                 } finally {
                     db.close()
                 }
@@ -202,6 +203,7 @@ class TasksFragment : Fragment(R.layout.fragment_tasks) {
             if (!isAdded || request != loadGeneration) return@launch
             allTasks = result.first
             adapter.setTagColors(result.second)
+            adapter.setDisplay(result.third)
             render()
         }
     }
