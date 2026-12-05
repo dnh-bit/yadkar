@@ -34,7 +34,7 @@ jobs:
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "YADKAR_VERSION_CODE=$code" >> "$GITHUB_ENV"
-          echo "versionName=0.0.1 versionCode=$code reset=${reset:-none}"
+          echo "versionName=0.0.2 versionCode=$code reset=${reset:-none}"
       - name: Assemble debug APK
         env:
           YADKAR_VERSION_CODE: ${{ steps.version.outputs.code }}
@@ -47,7 +47,7 @@ jobs:
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | head -n1)
           APK=$(ls android/app/build/outputs/apk/debug/*.apk | head -n1)
           "$AAPT" dump badging "$APK" | grep -E "^package:" | tee /tmp/badging.txt
-          grep -q "versionName='0.0.1-$(cat android/release-counter.txt)'" /tmp/badging.txt
+          grep -q "versionName='0.0.2-$(cat android/release-counter.txt)'" /tmp/badging.txt
           grep -q "versionCode='${{ steps.version.outputs.code }}'" /tmp/badging.txt
       - uses: actions/upload-artifact@v4
         with:
