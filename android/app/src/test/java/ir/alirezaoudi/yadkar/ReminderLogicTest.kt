@@ -148,4 +148,59 @@ class ReminderLogicTest {
         assertEquals(ReminderLogic.RelativeUnit.MINUTES, past.unit)
         assertEquals(1, past.value)
     }
+
+    /** A reminder moved into the past must cancel its alarm, not leave the old one armed. */
+    @Test fun alarm_action_cancels_a_reminder_that_went_past() {
+        val now = 1_700_000_000_000L
+        val t = Task(title = "t", remindMillis = now - 1)
+        assertEquals(ReminderLogic.AlarmAction.CANCEL, ReminderLogic.alarmAction(t, now, true))
+        // Even without the exact-alarm permission, a past moment is never armed inexactly.
+        assertEquals(ReminderLogic.AlarmAction.CANCEL, ReminderLogic.alarmAction(t, now, false))
+    }
+
+    @Test fun alarm_action_arms_only_a_future_reminder() {
+        val now = 1_700_000_000_000L
+        val future = Task(title = "t", remindMillis = now + 60_000L)
+        assertEquals(ReminderLogic.AlarmAction.SCHEDULE_EXACT, ReminderLogic.alarmAction(future, now, true))
+        assertEquals(ReminderLogic.AlarmAction.SCHEDULE_INEXACT, ReminderLogic.alarmAction(future, now, false))
+    }
+
+    @Test fun alarm_action_cancels_a_finished_or_deleted_task() {
+        val now = 1_700_000_000_000L
+        val at = now + 60_000L
+        assertEquals(
+            ReminderLogic.AlarmAction.CANCEL,
+            ReminderLogic.alarmAction(Task(title = "t", remindMillis = at, done = true), now, true)
+        )
+        assertEquals(
+            ReminderLogic.AlarmAction.CANCEL,
+            ReminderLogic.alarmAction(Task(title = "t", remindMillis = at, deleted = true), now, true)
+        )
+        assertEquals(
+            ReminderLogic.AlarmAction.CANCEL,
+            ReminderLogic.alarmAction(Task(title = "t", remindMillis = null), now, true)
+        )
+    }
+
+    /**
+     * A snooze that lands in the past (device clock moved, or the app was frozen in Doze long
+     * enough) must not be treated as armable; the reminder becomes overdue instead.
+     */
+    @Test fun a_snooze_that_lands_before_now_is_past_not_scheduled() {
+        val now = 1_700_000_000_000L
+        val at = ReminderLogic.snoozeTarget(now, 10)
+        assertEquals(now + 600_000L, at)
+        assertEquals(ReminderLogic.ScheduleOutcome.PAST, ReminderLogic.outcomeFor(at - 700_000L, now, true))
+    }
+
+    /** An archived task is out of the list, so it must not ring either. */
+    @Test fun archived_tasks_are_not_armed_nudged_or_fired() {
+        val now = 1_700_000_000_000L
+        val arch = Task(title = "t", remindMillis = now + 60_000L, archived = true)
+        assertTrue(ReminderLogic.upcomingAlarms(listOf(arch), now).isEmpty())
+        assertFalse(ReminderLogic.shouldFire(arch.copy(remindMillis = now - 1), now))
+        assertTrue(ReminderLogic.overdueTasks(listOf(arch.copy(remindMillis = now - 1)), now).isEmpty())
+        // The same task, un-archived, is still armed.
+        assertEquals(1, ReminderLogic.upcomingAlarms(listOf(arch.copy(archived = false)), now).size)
+    }
 }

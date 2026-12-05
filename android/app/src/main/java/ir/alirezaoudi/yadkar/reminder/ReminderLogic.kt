@@ -62,17 +62,36 @@ object ReminderLogic {
         else -> ScheduleOutcome.INEXACT
     }
 
+    /** What the scheduler should actually do with the system alarm for one task. */
+    enum class AlarmAction { SCHEDULE_EXACT, SCHEDULE_INEXACT, CANCEL }
+
+    /**
+     * Decide the system alarm independently of the message shown in the UI.
+     *
+     * The important case is PAST: a reminder that has already passed used to leave whatever
+     * alarm was previously armed for that task sitting in AlarmManager. Editing "remind me in
+     * three days" into a past time therefore still woke the device three days later, and
+     * [shouldFire] then saw a past remindMillis and posted a notification for an old moment.
+     * Anything that no longer has a future instant behind it must cancel instead.
+     */
+    fun alarmAction(task: Task, nowMillis: Long, exactAllowed: Boolean): AlarmAction {
+        if (task.done || task.deleted) return AlarmAction.CANCEL
+        val at = task.remindMillis ?: return AlarmAction.CANCEL
+        if (at <= nowMillis) return AlarmAction.CANCEL
+        return if (exactAllowed) AlarmAction.SCHEDULE_EXACT else AlarmAction.SCHEDULE_INEXACT
+    }
+
     fun isOverdueUnnotified(task: Task, nowMillis: Long): Boolean =
         !task.done && !task.deleted && task.remindMillis != null && task.remindMillis <= nowMillis
 
     /** Alarms that must exist right now: not done, not deleted, reminder still in the future. */
     fun upcomingAlarms(tasks: List<Task>, nowMillis: Long): List<Task> =
-        tasks.filter { !it.done && !it.deleted && it.remindMillis != null && it.remindMillis > nowMillis }
+        tasks.filter { !it.done && !it.deleted && !it.archived && it.remindMillis != null && it.remindMillis > nowMillis }
             .sortedBy { it.remindMillis }
 
-    /** Overdue reminders that still deserve a nudge. */
+    /** Overdue reminders that still deserve a nudge. Archived tasks are out of sight, so out of mind. */
     fun overdueTasks(tasks: List<Task>, nowMillis: Long): List<Task> =
-        tasks.filter { isOverdueUnnotified(it, nowMillis) }
+        tasks.filter { !it.archived && isOverdueUnnotified(it, nowMillis) }
 
     /**
      * True when a fired alarm still belongs to a live reminder.
@@ -80,7 +99,7 @@ object ReminderLogic {
      * deleted, or rescheduled into the future.
      */
     fun shouldFire(task: Task, nowMillis: Long, slackMillis: Long = FIRE_SLACK_MILLIS): Boolean =
-        !task.done && !task.deleted &&
+        !task.done && !task.deleted && !task.archived &&
             task.remindMillis != null &&
             task.remindMillis <= nowMillis + slackMillis
 

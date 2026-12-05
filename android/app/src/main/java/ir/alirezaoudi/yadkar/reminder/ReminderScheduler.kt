@@ -97,23 +97,29 @@ object ReminderScheduler {
      */
     fun schedule(ctx: Context, task: Task): ReminderLogic.ScheduleOutcome {
         val now = System.currentTimeMillis()
+        // Keep the old return value for a dead task: callers use it to pick the hint message,
+        // and "nothing to schedule" is what they mean by NONE.
         if (task.done || task.deleted) {
             cancel(ctx, task.id)
             return ReminderLogic.ScheduleOutcome.NONE
         }
         val exact = canExactAlarms(ctx)
         val outcome = ReminderLogic.outcomeFor(task.remindMillis, now, exact)
-        val at = task.remindMillis
-        when {
-            outcome == ReminderLogic.ScheduleOutcome.NONE -> cancel(ctx, task.id)
-            outcome == ReminderLogic.ScheduleOutcome.PAST -> Unit
-            at != null -> {
-                val pi = alarmPi(ctx, task.id)
-                if (outcome == ReminderLogic.ScheduleOutcome.EXACT) {
-                    alarmManager(ctx).setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-                } else {
-                    alarmManager(ctx).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-                }
+        when (ReminderLogic.alarmAction(task, now, exact)) {
+            // A cleared / already-past / completed reminder must not keep an old alarm armed:
+            // otherwise the device wakes at a moment the user long ago replaced.
+            ReminderLogic.AlarmAction.CANCEL -> cancel(ctx, task.id)
+            ReminderLogic.AlarmAction.SCHEDULE_EXACT -> {
+                val at = task.remindMillis ?: return outcome
+                alarmManager(ctx).setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP, at, alarmPi(ctx, task.id)
+                )
+            }
+            ReminderLogic.AlarmAction.SCHEDULE_INEXACT -> {
+                val at = task.remindMillis ?: return outcome
+                alarmManager(ctx).setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP, at, alarmPi(ctx, task.id)
+                )
             }
         }
         return outcome
@@ -123,7 +129,13 @@ object ReminderScheduler {
     fun scheduleAt(ctx: Context, taskId: Long, at: Long): ReminderLogic.ScheduleOutcome {
         val now = System.currentTimeMillis()
         val outcome = ReminderLogic.outcomeFor(at, now, canExactAlarms(ctx))
-        if (outcome == ReminderLogic.ScheduleOutcome.PAST || outcome == ReminderLogic.ScheduleOutcome.NONE) return outcome
+        if (outcome == ReminderLogic.ScheduleOutcome.PAST) {
+            // Same rule as [schedule]: a moment that has already passed cannot be armed, and a
+            // stale alarm left behind would fire with the wrong task title.
+            cancel(ctx, taskId)
+            return outcome
+        }
+        if (outcome == ReminderLogic.ScheduleOutcome.NONE) return outcome
         val pi = alarmPi(ctx, taskId)
         if (outcome == ReminderLogic.ScheduleOutcome.EXACT) {
             alarmManager(ctx).setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
