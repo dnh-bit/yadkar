@@ -23,11 +23,17 @@ object AutoBackup {
         if (now - last < interval) return
         runCatching {
             val db = Db(context)
-            val json = Backup.exportJson(db.allTasksForBackup(), now, db.tagColors())
-            val dir = File(context.filesDir, "backups").apply { mkdirs() }
-            File(dir, "yadkar-auto-$now.json").writeText(json, Charsets.UTF_8)
-            prune(dir)
-            prefs.edit().putLong(KEY_LAST, now).apply()
+            try {
+                // Subtasks are attached to their task here (Backup schema 5), so the automatic
+                // snapshot is as complete as the manual export.
+                val json = Backup.exportJson(db.allTasksForBackup(), now, db.tagColors())
+                val dir = File(context.filesDir, "backups").apply { mkdirs() }
+                File(dir, "yadkar-auto-$now.json").writeText(json, Charsets.UTF_8)
+                prune(dir)
+                prefs.edit().putLong(KEY_LAST, now).apply()
+            } finally {
+                db.close()
+            }
         }
     }
 

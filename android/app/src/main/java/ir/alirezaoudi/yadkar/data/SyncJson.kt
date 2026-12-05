@@ -55,6 +55,10 @@ object SyncJson {
         else -> emptyList()
     }
 
+    fun subtasksToServer(subtasks: List<Subtask>): JSONArray = SubtaskJson.encode(subtasks)
+
+    fun subtasksFromServer(o: JSONObject): List<Subtask> = SubtaskJson.decode(o.optJSONArray("subtasks"))
+
     /**
      * Server row → local task. [localId] is 0 for a row the device has never stored; the
      * caller assigns a fresh local id when it actually inserts.
@@ -83,6 +87,7 @@ object SyncJson {
             updatedAt = numOrNull(o, "updatedAt") ?: 0L,
             repeatRule = o.optString("repeatRule", "").takeIf { it.isNotBlank() },
             sortOrder = (numOrNull(o, "sortOrder") ?: 0L).toInt(),
+            subtasks = subtasksFromServer(o),
             serverId = serverId,
         )
     }
@@ -112,6 +117,8 @@ object SyncJson {
         put("updatedAt", t.updatedAt)
         put("repeatRule", t.repeatRule ?: JSONObject.NULL)
         put("sortOrder", t.sortOrder)
+        // Whole array, so adding/removing/reordering a checklist item is one task update.
+        put("subtasks", subtasksToServer(t.subtasks))
     }
 }
 

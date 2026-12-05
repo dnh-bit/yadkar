@@ -147,8 +147,12 @@ object SyncEngine {
     private fun applyIncoming(ctx: Context, db: Db, o: JSONObject): Boolean {
         val serverId = o.optString("id", "").trim()
         if (serverId.isEmpty()) return false
-        val incoming = SyncJson.fromServer(o)
         val local = db.taskByServerId(serverId)
+        // Older servers omit this field entirely; do not erase a locally stored checklist.
+        // An explicit [] still clears it under the existing whole-task LWW rules.
+        val parsed = SyncJson.fromServer(o)
+        val incoming = if (!o.has("subtasks") && local != null)
+            parsed.copy(subtasks = local.subtasks) else parsed
         return when (SyncMerge.decide(local, incoming)) {
             SyncMerge.Decision.INSERT -> {
                 // Fresh local numeric id; the server id travels separately.
@@ -231,6 +235,8 @@ object SyncEngine {
             val sent = JSONArray()
             // Persist the generated server id first: a failed request must never mint a
             // second id for the same row on the next attempt.
+            // Subtasks are part of the task row on the server, so they ride along in the same
+            // payload — `SyncJson.toServer` writes the whole `subtasks` array for each task.
             for (t in pending) {
                 val sid = t.serverId ?: UUID.randomUUID().toString()
                 if (t.serverId == null) db.setServerId(t.id, sid)

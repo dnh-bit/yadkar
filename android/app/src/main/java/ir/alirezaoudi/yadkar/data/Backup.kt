@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object Backup {
-    const val SCHEMA_VERSION = 4
+    const val SCHEMA_VERSION = 5
 
     fun exportJson(
         tasks: List<Task>,
@@ -49,7 +49,16 @@ object Backup {
         put("sortOrder", t.sortOrder)
         // Schema 3. Absent in older backups -> null, which just means "push as new".
         put("serverId", t.serverId ?: JSONObject.NULL)
+        // Schema 5. Subtasks live inside their task; an empty list keeps the shape stable.
+        put("subtasks", subtaskArray(t.subtasks))
     }
+
+    /**
+     * Subtasks in backup shape: `[{id, title, done, order}]`. Ids are the local per-task ids;
+     * import keeps them, which is what makes a restored checklist (and a later sync round-trip)
+     * stable.
+     */
+    private fun subtaskArray(subtasks: List<Subtask>): JSONArray = SubtaskJson.encode(subtasks)
 
     data class ImportResult(
         val tasks: List<Task>,
@@ -78,6 +87,12 @@ object Backup {
         val migrated = srcVersion < SCHEMA_VERSION
         return ImportResult(tasks, srcVersion, migrated, colors)
     }
+
+    /**
+     * The `subtasks` member of one backup task. Missing for schema < 5 → empty list, so an old
+     * backup restores exactly as before (no checklist), never an error.
+     */
+    private fun subtasksFromJson(o: JSONObject): List<Subtask> = SubtaskJson.decode(o.optJSONArray("subtasks"))
 
     fun taskFromJson(o: JSONObject, srcVersion: Int): Task {
         // v1 migration: may lack repeatRule, may have tags as string
@@ -112,6 +127,7 @@ object Backup {
             repeatDays = repeatDays,
             repeatRule = repeatRule ?: migrateLegacyRepeat(repeatDays),
             sortOrder = o.optInt("sortOrder", 0),
+            subtasks = subtasksFromJson(o),
             serverId = if (o.isNull("serverId")) null else o.optString("serverId", null)?.takeIf { it.isNotBlank() },
         )
     }

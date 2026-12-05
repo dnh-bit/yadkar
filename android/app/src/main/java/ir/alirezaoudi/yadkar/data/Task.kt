@@ -1,15 +1,16 @@
 package ir.alirezaoudi.yadkar.data
 
 import java.util.Calendar
+import java.util.UUID
 
 enum class Priority(val rank: Int) { NONE(0), LOW(1), MEDIUM(2), HIGH(3), URGENT(4) }
 
+/** Stable checklist identity, independent of the parent's local SQLite/reminder id. */
 data class Subtask(
-    val id: Long = 0,
-    val taskId: Long = 0,
+    val id: String = UUID.randomUUID().toString(),
     val title: String,
     val done: Boolean = false,
-    val sort: Int = 0,
+    val sortOrder: Int = 0,
 )
 
 data class Task(
@@ -34,7 +35,12 @@ data class Task(
     val sortOrder: Int = 0,
     /** Server-side UUID. Null until the row has been pushed once; never replaces [id]. */
     val serverId: String? = null,
+    /** Checklist carried atomically with the task; absent in old data means empty. */
+    val subtasks: List<Subtask> = emptyList(),
 ) {
+    /** Checked-off / total subtask counts — the card shows "۳/۵", nothing when empty. */
+    fun subtaskProgress(): Pair<Int, Int> = subtasks.count { it.done } to subtasks.size
+
     fun recurrence(): RecurrenceRule? = RecurrenceRule.parse(repeatRule) ?: legacyRecurrence()
     private fun legacyRecurrence(): RecurrenceRule? = when (repeatDays) {
         1 -> RecurrenceRule(RepeatFreq.DAILY, 1)

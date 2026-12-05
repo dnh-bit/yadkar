@@ -107,4 +107,44 @@ class BackupTest {
         assertTrue(res.tagColors.isEmpty())
         assertTrue(res.migrated)
     }
+
+    @Test fun subtasks_roundtrip_through_backup() {
+        val t = Task(
+            id = 5, title = "گزارش", updatedAt = 7L,
+            subtasks = listOf(
+                Subtask(id = "12", title = "مقدمه", done = true, sortOrder = 1),
+                Subtask(id = "11", title = "نتیجه", done = false, sortOrder = 0),
+            ),
+        )
+        val json = Backup.exportJson(listOf(t), exportedAt = 8L)
+        assertEquals(5, Backup.SCHEMA_VERSION)
+        val back = Backup.parseJson(json).tasks[0]
+        assertEquals(t.subtasks, back.subtasks)
+    }
+
+    @Test fun task_without_subtasks_exports_empty_array() {
+        val json = Backup.taskToJson(Task(id = 1, title = "t"))
+        assertTrue(json.has("subtasks"))
+        assertEquals(0, json.getJSONArray("subtasks").length())
+    }
+
+    @Test fun old_backup_without_subtasks_imports_with_empty_list() {
+        val v4 = """{"schemaVersion":4,"tasks":[{"title":"قدیمی","priority":"NONE","tags":[],"updatedAt":7}]}"""
+        val res = Backup.parseJson(v4)
+        assertEquals(1, res.tasks.size)
+        assertTrue(res.tasks[0].subtasks.isEmpty())
+        assertTrue(res.migrated) // v4 -> v5
+    }
+
+    @Test fun backup_subtask_content_and_missing_order_kept() {
+        val v5 = """
+        {"schemaVersion":5,"tasks":[{"title":"t","priority":"NONE","tags":[],"subtasks":[
+          {"title":"  "},{"title":"ب"},{"title":"الف","done":true}
+        ]}]}
+        """.trimIndent()
+        val t = Backup.parseJson(v5).tasks[0]
+        assertEquals(listOf("  ", "ب", "الف"), t.subtasks.map { it.title })
+        assertTrue(t.subtasks[2].done)
+        assertEquals(listOf(0, 1, 2), t.subtasks.map { it.sortOrder })
+    }
 }

@@ -5,7 +5,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 4) {
+class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 5) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""
             CREATE TABLE tasks(
@@ -29,21 +29,28 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 4) {
               repeatRule TEXT,
               sortOrder INTEGER DEFAULT 0,
               server_id TEXT,
-              dirty INTEGER DEFAULT 0
+              dirty INTEGER DEFAULT 0,
+              subtasks TEXT NOT NULL DEFAULT '[]'
             )""")
+        createSubtasks(db)
+        db.execSQL("CREATE INDEX idx_tasks_due ON tasks(dueMillis)")
+        db.execSQL("CREATE INDEX idx_tasks_done ON tasks(done)")
+        db.execSQL("CREATE UNIQUE INDEX idx_tasks_server_id ON tasks(server_id)")
+        db.execSQL("CREATE INDEX idx_tasks_dirty ON tasks(dirty)")
+        createTagColors(db)
+    }
+
+    /** Legacy table retained only to make upgrades additive and lossless. */
+    private fun createSubtasks(db: SQLiteDatabase) {
         db.execSQL("""
-            CREATE TABLE subtasks(
+            CREATE TABLE IF NOT EXISTS subtasks(
               id INTEGER PRIMARY KEY AUTOINCREMENT,
               taskId INTEGER NOT NULL,
               title TEXT NOT NULL,
               done INTEGER DEFAULT 0,
               sort INTEGER DEFAULT 0
             )""")
-        db.execSQL("CREATE INDEX idx_tasks_due ON tasks(dueMillis)")
-        db.execSQL("CREATE INDEX idx_tasks_done ON tasks(done)")
-        db.execSQL("CREATE UNIQUE INDEX idx_tasks_server_id ON tasks(server_id)")
-        db.execSQL("CREATE INDEX idx_tasks_dirty ON tasks(dirty)")
-        createTagColors(db)
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_subtasks_task ON subtasks(taskId, sort)")
     }
 
     /**
@@ -80,6 +87,31 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 4) {
             // exactly the "default appearance" the app already shows for colourless tags.
             createTagColors(db)
         }
+        if (oldV < 5) {
+            migrateSubtasksV5(db)
+        }
+    }
+
+    /** Additive migration; legacy rows remain intact and are copied into their parent. */
+    private fun migrateSubtasksV5(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE tasks ADD COLUMN subtasks TEXT NOT NULL DEFAULT '[]'")
+        createSubtasks(db)
+        db.rawQuery("SELECT id, taskId, title, done, sort FROM subtasks ORDER BY taskId, sort, id", null).use { c ->
+            val grouped = linkedMapOf<Long, MutableList<Subtask>>()
+            while (c.moveToNext()) {
+                grouped.getOrPut(c.getLong(1)) { mutableListOf() }.add(Subtask(
+                    id = "legacy-${c.getLong(0)}", title = c.getString(2),
+                    done = c.getInt(3) == 1, sortOrder = c.getInt(4),
+                ))
+            }
+            for ((id, items) in grouped) {
+                val cv = ContentValues().apply {
+                    put("subtasks", SubtaskJson.encode(items).toString())
+                    put("dirty", 1)
+                }
+                db.update("tasks", cv, "id=?", arrayOf(id.toString()))
+            }
+        }
     }
 
     private fun values(t: Task, updatedAt: Long, dirty: Int): ContentValues = ContentValues().apply {
@@ -92,11 +124,12 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 4) {
         put("createdAt", t.createdAt); put("updatedAt", updatedAt)
         put("repeatDays", t.repeatDays); put("repeatRule", t.repeatRule); put("sortOrder", t.sortOrder)
         put("dirty", dirty)
+        put("subtasks", SubtaskJson.encode(t.subtasks).toString())
     }
 
     fun insertTask(t: Task): Long {
         val cv = values(t, t.updatedAt, 1).apply { put("server_id", t.serverId) }
-        return writableDatabase.insert("tasks", null, cv)
+        return writableDatabase.insertOrThrow("tasks", null, cv)
     }
 
     /**
@@ -107,7 +140,7 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 4) {
      * rejects as stale.
      */
     fun updateTask(t: Task) {
-        val cv = values(t, nextStamp(t.updatedAt), 1)
+        val cv = values(t, nextStamp(maxOf(t.updatedAt, currentUpdatedAt(t.id) ?: 0L)), 1)
         writableDatabase.update("tasks", cv, "id=?", arrayOf(t.id.toString()))
     }
 
@@ -135,7 +168,17 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 4) {
     /** Clock-skew safe: strictly greater than [previous], and never less than "now". */
     private fun nextStamp(previous: Long): Long = maxOf(System.currentTimeMillis(), previous + 1)
 
-    fun hardDeleteTask(id: Long) { writableDatabase.delete("tasks", "id=?", arrayOf(id.toString())) }
+    fun hardDeleteTask(id: Long) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("subtasks", "taskId=?", arrayOf(id.toString()))
+            db.delete("tasks", "id=?", arrayOf(id.toString()))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
 
     fun setServerId(id: Long, serverId: String) {
         val cv = ContentValues().apply { put("server_id", serverId) }
@@ -180,6 +223,7 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 4) {
             repeatRule = row.getString(row.getColumnIndexOrThrow("repeatRule")),
             sortOrder = row.getInt(row.getColumnIndexOrThrow("sortOrder")),
             serverId = if (row.isNull(serverIdIdx)) null else row.getString(serverIdIdx),
+            subtasks = SubtaskJson.decodeString(row.getString(row.getColumnIndexOrThrow("subtasks"))),
         )
     }
 
@@ -211,30 +255,17 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 4) {
     fun allProjects(): List<String> =
         query("deleted=0").map { it.project }.distinct()
 
-    fun addSubtask(taskId: Long, title: String): Long {
-        val cv = ContentValues().apply { put("taskId", taskId); put("title", title); put("done", 0) }
-        return writableDatabase.insert("subtasks", null, cv)
+    // ------------------------------------------------------------ subtasks
+
+    /** Local checklist edit: same dirty/LWW semantics as editing the task itself. */
+    fun setSubtasks(taskId: Long, subtasks: List<Subtask>) {
+        val t = getTask(taskId) ?: return
+        updateTask(t.copy(subtasks = subtasks))
     }
 
-    fun setSubtaskDone(id: Long, done: Boolean) {
-        writableDatabase.execSQL("UPDATE subtasks SET done=${if (done) 1 else 0} WHERE id=$id")
-    }
+    fun subtasksOf(taskId: Long): List<Subtask> = getTask(taskId)?.subtasks ?: emptyList()
 
-    fun subtasksOf(taskId: Long): List<Subtask> {
-        val out = mutableListOf<Subtask>()
-        writableDatabase.query("subtasks", null, "taskId=?", arrayOf(taskId.toString()), null, null, "sort").use { c ->
-            while (c.moveToNext()) out.add(Subtask(
-                id = c.getLong(c.getColumnIndexOrThrow("id")),
-                taskId = c.getLong(c.getColumnIndexOrThrow("taskId")),
-                title = c.getString(c.getColumnIndexOrThrow("title")),
-                done = c.getInt(c.getColumnIndexOrThrow("done")) == 1,
-                sort = c.getInt(c.getColumnIndexOrThrow("sort")),
-            ))
-        }
-        return out
-    }
-
-    fun deleteSubtasksOf(taskId: Long) { writableDatabase.delete("subtasks", "taskId=?", arrayOf(taskId.toString())) }
+    fun deleteSubtasksOf(taskId: Long) = setSubtasks(taskId, emptyList())
 
     fun allTasksForBackup(): List<Task> = query("1=1", null, "id ASC")
 
@@ -371,6 +402,8 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 4) {
         try {
             db.delete("subtasks", null, null)
             db.delete("tasks", null, null)
+            // Each insert writes the task and checklist atomically; the outer transaction
+            // makes the entire restore all-or-nothing.
             for (t in tasks) insertTask(t.copy(id = 0))
             db.setTransactionSuccessful()
         } finally {
