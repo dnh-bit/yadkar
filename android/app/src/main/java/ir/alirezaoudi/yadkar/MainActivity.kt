@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -20,14 +21,17 @@ import kotlinx.coroutines.launch
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.snackbar.Snackbar
 import ir.alirezaoudi.yadkar.data.AutoBackup
+import ir.alirezaoudi.yadkar.data.Task
 import ir.alirezaoudi.yadkar.reminder.ReminderScheduler
 import ir.alirezaoudi.yadkar.ui.CalendarFragment
 import ir.alirezaoudi.yadkar.ui.EditTaskSheet
 import ir.alirezaoudi.yadkar.ui.StatsFragment
+import ir.alirezaoudi.yadkar.ui.TaskActions
 import ir.alirezaoudi.yadkar.ui.TasksFragment
 
-class MainActivity : AppCompatActivity(), EditTaskSheet.Parent {
+class MainActivity : AppCompatActivity(), EditTaskSheet.Parent, EditTaskSheet.UndoHost {
     private lateinit var pager: ViewPager2
     private lateinit var bottomNav: BottomNavigationView
     private val REQ_NOTIF = 1001
@@ -110,6 +114,20 @@ class MainActivity : AppCompatActivity(), EditTaskSheet.Parent {
         ir.alirezaoudi.yadkar.data.SyncEngine.syncThrottled(this) {
             runOnUiThread { if (!isFinishing && !isDestroyed) onSaved() }
         }
+    }
+
+    /**
+     * A deletion is undoable from the screen that still has a list to show. The sheet hands the task
+     * over before it dismisses, so the Snackbar survives the dismissal.
+     */
+    override fun onTaskDeleted(task: Task) {
+        val root = findViewById<View>(R.id.root) ?: return
+        Snackbar.make(root, getString(R.string.task_deleted), Snackbar.LENGTH_LONG)
+            .setAction(R.string.undo) {
+                TaskActions.undoDelete(this, task)
+                onSaved()
+            }
+            .show()
     }
 
     override fun onSaved() {

@@ -65,6 +65,20 @@ object TaskActions {
         SyncEngine.pushAsync(ctx)
     }
 
+    /** Brings a soft-deleted task back, including its reminder if it is still in the future. */
+    fun undoDelete(ctx: Context, task: Task, now: Long = System.currentTimeMillis()) {
+        val db = Db(ctx)
+        try {
+            db.restoreTask(task.id)
+            if (!task.done && task.remindMillis != null && task.remindMillis > now) {
+                ReminderScheduler.schedule(ctx, task)
+            }
+        } finally {
+            db.close()
+        }
+        SyncEngine.pushAsync(ctx)
+    }
+
     fun togglePinned(ctx: Context, task: Task) {
         val db = Db(ctx)
         try {

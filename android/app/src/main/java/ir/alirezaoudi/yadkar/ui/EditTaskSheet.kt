@@ -41,6 +41,12 @@ import java.util.Locale
 class EditTaskSheet : BottomSheetDialogFragment() {
     interface Parent { fun onSaved() }
 
+    /**
+     * Reports an undoable deletion so the screen that owns the list can offer «بازگردانی». The sheet
+     * is already gone by then, so a Snackbar anchored here would vanish with it.
+     */
+    interface UndoHost { fun onTaskDeleted(task: Task) }
+
     private lateinit var db: Db
     private var editingId: Long = 0
     private var dueCal: Calendar? = null
@@ -542,10 +548,12 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                 MaterialAlertDialogBuilder(requireContext())
                     .setMessage(getString(R.string.delete_confirm))
                     .setPositiveButton("حذف") { _, _ ->
+                        val removed = db.getTask(editingId)
                         db.softDeleteTask(editingId)
                         ReminderScheduler.cancel(requireContext(), editingId)
                         SyncEngine.pushAsync(requireContext())
                         (activity as? Parent)?.onSaved()
+                        if (removed != null) (activity as? UndoHost)?.onTaskDeleted(removed)
                         dismiss()
                     }
                     .setNegativeButton("لغو", null).show()
