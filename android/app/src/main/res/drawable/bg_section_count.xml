@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <corners android:radius="100dp" />
-    <!-- Slightly darker than the page background so the chip reads as a shape, not a smudge. -->
-    <solid android:color="@color/md_surface_container_highest" />
+    <!--
+      Brand-tinted like the filter chips. A neutral fill vanished into the page background in the
+      dark theme, and the light container alone was only a shade off the light background, so the
+      badge gets a hairline edge to hold its shape in both themes.
+    -->
+    <solid android:color="@color/md_primary_container" />
+    <stroke android:width="1dp" android:color="@color/md_primary_inverse" />
 </shape>
