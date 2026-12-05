@@ -14,6 +14,9 @@ export const LIMITS = {
   tag: 100,
   tags: 50,
   batchItems: 1000,
+  subtasks: 100,
+  subtaskId: 200,
+  subtaskTitle: 500,
 };
 
 /** Length in characters (unicode code points), not UTF-16 units. */
@@ -45,6 +48,42 @@ export function taskFieldErrors(t) {
       if (charLen(src.tags[i]) > LIMITS.tag) {
         out.push({ field: `tags[${i}]`, reason: 'too_long', max: LIMITS.tag });
         break;
+      }
+    }
+  }
+
+  // Subtasks are optional. Absent/null is fine (it means "none"), an array is
+  // checked entry by entry: every entry must be an object, carry a title and
+  // stay inside the caps. The whole array is still capped so one task cannot
+  // smuggle in an unbounded list.
+  if (src.subtasks !== undefined && src.subtasks !== null) {
+    if (!Array.isArray(src.subtasks)) {
+      out.push({ field: 'subtasks', reason: 'must_be_array' });
+    } else {
+      if (src.subtasks.length > LIMITS.subtasks) {
+        out.push({ field: 'subtasks', reason: 'too_many', max: LIMITS.subtasks });
+      }
+      const seen = new Set();
+      for (let i = 0; i < Math.min(src.subtasks.length, LIMITS.subtasks); i++) {
+        const s = src.subtasks[i];
+        if (!s || typeof s !== 'object' || Array.isArray(s)) {
+          out.push({ field: `subtasks[${i}]`, reason: 'must_be_object' });
+          continue;
+        }
+        const title = typeof s.title === 'string' ? s.title : '';
+        if (!title.trim()) out.push({ field: `subtasks[${i}].title`, reason: 'required' });
+        else if (charLen(title) > LIMITS.subtaskTitle) {
+          out.push({ field: `subtasks[${i}].title`, reason: 'too_long', max: LIMITS.subtaskTitle });
+        }
+        if (s.id !== undefined && s.id !== null && charLen(s.id) > LIMITS.subtaskId) {
+          out.push({ field: `subtasks[${i}].id`, reason: 'too_long', max: LIMITS.subtaskId });
+        }
+        // A duplicate id inside one task would make "which row is this?" ambiguous.
+        if (s.id !== undefined && s.id !== null) {
+          const key = String(s.id);
+          if (seen.has(key)) out.push({ field: `subtasks[${i}].id`, reason: 'duplicate' });
+          seen.add(key);
+        }
       }
     }
   }
