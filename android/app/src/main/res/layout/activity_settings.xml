@@ -88,6 +88,33 @@
                 android:paddingBottom="@dimen/space_1" />
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Display -->
+        <TextView
+            style="@style/TextAppearance.Yadkar.Section"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:layout_marginBottom="@dimen/space_2"
+            android:text="@string/settings_section_display"
+            android:textColor="?attr/colorOnSurface" />
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Yadkar.Card.Flat"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardCornerRadius="@dimen/radius_lg"
+            app:strokeColor="?attr/colorOutlineVariant"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:id="@+id/groupDisplay"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="@dimen/space_1"
+                android:paddingBottom="@dimen/space_1" />
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- Data -->
         <TextView
             style="@style/TextAppearance.Yadkar.Section"

@@ -23,6 +23,8 @@ import ir.alirezaoudi.yadkar.data.AgentApi
 import ir.alirezaoudi.yadkar.data.SyncEngine
 import ir.alirezaoudi.yadkar.data.Backup
 import ir.alirezaoudi.yadkar.data.Db
+import ir.alirezaoudi.yadkar.data.Density
+import ir.alirezaoudi.yadkar.data.DisplayPrefs
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import kotlin.concurrent.thread
@@ -121,6 +123,9 @@ class SettingsActivity : AppCompatActivity() {
             startActivity(Intent(this, ManageListsActivity::class.java).putExtra("mode", "tags"))
         }
 
+        val display = findViewById<LinearLayout>(R.id.groupDisplay)
+        refreshDisplayRows(display)
+
         val data = findViewById<LinearLayout>(R.id.groupData)
         row(data, R.drawable.ic_export, R.string.backup_export, R.string.settings_backup_export_desc) {
             exportLauncher.launch("yadkar-backup.json")
@@ -150,18 +155,109 @@ class SettingsActivity : AppCompatActivity() {
         packageManager.getPackageInfo(packageName, 0).versionName ?: ""
     }.getOrDefault("")
 
+    /**
+     * Rebuilds the three display rows. They are rebuilt (not just re-labelled) because each row's
+     * subtitle is the current value, so after a change the card shows the new setting without
+     * leaving the screen.
+     */
+    private fun refreshDisplayRows(group: LinearLayout) {
+        group.removeAllViews()
+        val current = DisplayPrefs.load(this)
+
+        row(group, R.drawable.ic_tune, R.string.display_density, getString(densityLabel(current.density))) {
+            val labels = arrayOf(
+                getString(R.string.display_density_compact),
+                getString(R.string.display_density_normal),
+                getString(R.string.display_density_large),
+            )
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.display_density)
+                .setSingleChoiceItems(labels, current.density.ordinal) { dialog, which ->
+                    val next = Density.entries[which]
+                    DisplayPrefs.save(this, DisplayPrefs.load(this).copy(density = next))
+                    refreshDisplayRows(group)
+                    dialog.dismiss()
+                }
+                .setNegativeButton(R.string.close, null)
+                .show()
+        }
+
+        row(group, R.drawable.ic_tune, R.string.display_font_scale, fontScaleLabel(current.fontScale)) {
+            showFontScaleDialog(group)
+        }
+
+        row(
+            group,
+            R.drawable.ic_tune,
+            R.string.display_show_notes,
+            getString(if (current.showNotes) R.string.display_on else R.string.display_off),
+        ) {
+            DisplayPrefs.save(this, DisplayPrefs.load(this).copy(showNotes = !current.showNotes))
+            refreshDisplayRows(group)
+        }
+
+        row(
+            group,
+            R.drawable.ic_tune,
+            R.string.display_show_subtasks,
+            getString(if (current.showSubtaskProgress) R.string.display_on else R.string.display_off),
+        ) {
+            DisplayPrefs.save(
+                this,
+                DisplayPrefs.load(this).copy(showSubtaskProgress = !current.showSubtaskProgress),
+            )
+            refreshDisplayRows(group)
+        }
+    }
+
+    private fun densityLabel(density: Density): Int = when (density) {
+        Density.COMPACT -> R.string.display_density_compact
+        Density.NORMAL -> R.string.display_density_normal
+        Density.LARGE -> R.string.display_density_large
+    }
+
+    /** «۹۵٪» — one place formats the value, so the row and the picker always agree. */
+    private fun fontScaleLabel(scale: Float): String =
+        getString(R.string.display_font_scale_value, Format.fa(percent(scale)))
+
+    private fun percent(scale: Float): String = ((scale * 100 + 0.5f).toInt()).toString()
+
+    private fun showFontScaleDialog(group: LinearLayout) {
+        val steps = DisplayPrefs.FONT_STEPS
+        val labels = steps.map { fontScaleLabel(it) }.toTypedArray()
+        val selected = steps.indexOf(DisplayPrefs.load(this).fontScale)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.display_font_scale)
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                DisplayPrefs.save(this, DisplayPrefs.load(this).copy(fontScale = steps[which]))
+                refreshDisplayRows(group)
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.close, null)
+            .show()
+    }
+
     private fun row(
         parent: LinearLayout,
         iconRes: Int,
         titleRes: Int,
         subtitleRes: Int,
         onClick: () -> Unit
+    ) = row(parent, iconRes, titleRes, getString(subtitleRes), onClick)
+
+    /** Same row, with a value already formatted (a density name, «۹۵٪», on/off). */
+    private fun row(
+        parent: LinearLayout,
+        iconRes: Int,
+        titleRes: Int,
+        subtitle: CharSequence,
+        onClick: () -> Unit
     ) {
         val v = LayoutInflater.from(this).inflate(R.layout.item_setting_row, parent, false)
         v.findViewById<ImageView>(R.id.rowIcon).setImageResource(iconRes)
         v.findViewById<TextView>(R.id.rowTitle).setText(titleRes)
         v.findViewById<TextView>(R.id.rowSubtitle).apply {
-            setText(subtitleRes)
+            text = subtitle
             visibility = View.VISIBLE
         }
         v.setOnClickListener { onClick() }

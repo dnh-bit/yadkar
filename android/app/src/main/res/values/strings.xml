@@ -253,6 +253,17 @@ Alirezaoudi@cfu.ac.ir</string>
     <string name="stats_subtitle">%1$d کار · بهترین زنجیره %2$d روز</string>
     <string name="settings_subtitle">یادآوری‌ها، داده‌ها و حساب ایجنت</string>
     <string name="settings_section_lists">فهرست‌ها</string>
+    <string name="settings_section_display">نمایش</string>
+    <string name="display_density">تراکم فهرست</string>
+    <string name="display_density_compact">فشرده</string>
+    <string name="display_density_normal">معمولی</string>
+    <string name="display_density_large">بزرگ</string>
+    <string name="display_font_scale">اندازهٔ متن برنامه</string>
+    <string name="display_font_scale_value">%1$s٪</string>
+    <string name="display_show_notes">پیش‌نمایش یادداشت</string>
+    <string name="display_show_subtasks">چیپ پیشرفت زیرکارها</string>
+    <string name="display_on">روشن</string>
+    <string name="display_off">خاموش</string>
     <string name="settings_section_agent">ایجنت</string>
     <string name="settings_version">نسخهٔ %1$s</string>
     <string name="close">بستن</string>
