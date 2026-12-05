@@ -107,7 +107,14 @@ export function buildServer(opts = {}) {
       }
     }
     const result = await handler();
-    if (key) storeIdempotent(db, req.auth.userId, key, req.method, req.routerPath || req.url, reply.statusCode || 200, result);
+    // Only a success is worth replaying. Caching a 4xx pinned that key to the
+    // failure: the client's corrected retry — same key, by design a retry — got
+    // the old 400 back and the write never happened, so a rejected payload
+    // permanently blocked that idempotency key.
+    const status = reply.statusCode || 200;
+    if (key && status < 400) {
+      storeIdempotent(db, req.auth.userId, key, req.method, req.routerPath || req.url, status, result);
+    }
     return result;
   }
 
