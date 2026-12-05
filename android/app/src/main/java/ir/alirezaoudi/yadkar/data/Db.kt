@@ -338,8 +338,14 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 5) {
     }
 
     /**
-     * Remote colour with LWW on updatedAt. `color == null` is the server tombstone, which removes
-     * the local row (there is nothing to show) but records nothing dirty.
+     * Remote colour with LWW on updatedAt.
+     *
+     * A server tombstone (`color == null`) is stored *as* a tombstone row rather than deleted,
+     * because that row is the only evidence of when the tag lost its colour: dropping it would
+     * let a re-pull carrying any older colour be accepted, resurrecting a colour the user
+     * removed. [tagColors] and [tagColor] already read a blank value as "no colour", so the
+     * tombstone never leaks into the UI.
+     *
      * Returns true when the local map changed.
      */
     fun applyRemoteTagColor(tag: String, color: String?, updatedAt: Long): Boolean {
@@ -348,26 +354,34 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 5) {
         val local = writableDatabase.rawQuery(
             "SELECT color, updatedAt, dirty FROM tag_colors WHERE tag=?", arrayOf(name),
         ).use { c ->
-            if (c.moveToFirst()) Triple(c.getString(0), c.getLong(1), c.getInt(2) == 1) else null
+            if (c.moveToFirst()) TagColorMerge.Local(c.getString(0), c.getLong(1), c.getInt(2) == 1) else null
         }
-        // LWW: an equal or older incoming stamp loses, and so does anything older than a pending
-        // local edit — dropping the local row here would silently undo the user's tap before the
-        // push that is still queued.
-        if (local != null && updatedAt <= local.second) return false
-        val normalized = color?.takeIf { TagColors.isValid(it) }?.let { TagColors.toHex(TagColors.parse(it)!!) }
-        if (normalized == null) {
-            if (local == null) return false
-            writableDatabase.delete("tag_colors", "tag=?", arrayOf(name))
-            return true
+        val normalized = color?.let { raw ->
+            TagColors.parse(raw)?.let { TagColors.toHex(it) }
         }
-        val cv = ContentValues().apply {
-            put("tag", name)
-            put("color", normalized)
-            put("updatedAt", updatedAt)
-            put("dirty", 0)
+        return when (TagColorMerge.decide(local, normalized, updatedAt)) {
+            TagColorMerge.Decision.SKIP -> false
+            TagColorMerge.Decision.DELETE -> {
+                val cv = ContentValues().apply {
+                    put("tag", name)
+                    put("color", "")
+                    put("updatedAt", updatedAt)
+                    put("dirty", 0)
+                }
+                writableDatabase.insertWithOnConflict("tag_colors", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+                true
+            }
+            TagColorMerge.Decision.APPLY -> {
+                val cv = ContentValues().apply {
+                    put("tag", name)
+                    put("color", normalized)
+                    put("updatedAt", updatedAt)
+                    put("dirty", 0)
+                }
+                writableDatabase.insertWithOnConflict("tag_colors", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+                local?.color != normalized
+            }
         }
-        writableDatabase.insertWithOnConflict("tag_colors", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
-        return local?.first != normalized
     }
 
     fun clearTagColorDirty(tag: String) {
