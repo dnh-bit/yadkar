@@ -16,6 +16,7 @@ import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Jalali
 import ir.alirezaoudi.yadkar.data.Stats
 import ir.alirezaoudi.yadkar.data.Task
+import ir.alirezaoudi.yadkar.data.Subtask
 import ir.alirezaoudi.yadkar.ui.BarChartView
 import ir.alirezaoudi.yadkar.ui.DateGrid
 import ir.alirezaoudi.yadkar.ui.Format
@@ -408,6 +409,7 @@ object ScreenFillerScreens {
         root.findViewById<TextView>(R.id.sheetTitle)
             .setText(if (editing) R.string.sheet_edit_title else R.string.add_task)
         root.findViewById<View>(R.id.btnDelete).visibility = if (editing) View.VISIBLE else View.GONE
+        root.findViewById<View>(R.id.btnMore).visibility = if (editing) View.VISIBLE else View.GONE
 
         val title = root.findViewById<TextView>(R.id.inputTitle)
         title.text = task?.title ?: ""
@@ -430,6 +432,46 @@ object ScreenFillerScreens {
         root.findViewById<TextView>(R.id.btnRepeat).text = ctx.getString(R.string.repeat_none)
         root.findViewById<TextView>(R.id.inputProject).text = task?.project ?: "Inbox"
         root.findViewById<TextView>(R.id.inputTags).text = task?.tags?.joinToString("، ") ?: ""
+        val checklist = root.findViewById<LinearLayout>(R.id.checklistRows)
+        checklist.removeAllViews()
+        task?.subtasks.orEmpty().sortedBy { it.sortOrder }.forEach { subtask ->
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(ctx, 48)
+                setPadding(dp(ctx, 8), 0, dp(ctx, 4), 0)
+                setBackgroundResource(R.drawable.bg_row_field)
+            }
+            val check = android.widget.CheckBox(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(ctx, 48), dp(ctx, 48))
+                buttonDrawable = ContextCompat.getDrawable(ctx, R.drawable.chk_circle)
+                isChecked = subtask.done
+                contentDescription = subtask.title
+            }
+            val label = TextView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                text = subtask.title
+                textSize = 14f
+                setTextColor(ContextCompat.getColor(ctx, if (subtask.done) R.color.md_on_surface_variant else R.color.md_on_surface))
+                if (subtask.done) {
+                    paintFlags = paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
+                    alpha = 0.65f
+                }
+            }
+            val remove = android.widget.ImageView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(ctx, 48), dp(ctx, 48))
+                setImageResource(R.drawable.ic_delete)
+                imageTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.md_error))
+                contentDescription = ctx.getString(R.string.delete_subtask)
+                setPadding(dp(ctx, 12), dp(ctx, 12), dp(ctx, 12), dp(ctx, 12))
+            }
+            row.addView(check)
+            row.addView(label)
+            row.addView(remove)
+            checklist.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(ctx, 8)
+            })
+        }
         root.findViewById<android.widget.CompoundButton>(R.id.switchPin).isChecked =
             task?.pinned == true
 

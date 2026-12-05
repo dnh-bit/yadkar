@@ -1,6 +1,7 @@
 package ir.alirezaoudi.yadkar.screenshots
 
 import ir.alirezaoudi.yadkar.data.Priority
+import ir.alirezaoudi.yadkar.data.Subtask
 import ir.alirezaoudi.yadkar.data.Task
 import java.util.Calendar
 
@@ -34,6 +35,11 @@ object Samples {
             tags = listOf("پایان‌ترم", "درس"),
             remindMillis = at(0, 17, 30),
             pinned = true,
+            subtasks = listOf(
+                Subtask(title = "مرور فصل چهارم", done = true, sortOrder = 0),
+                Subtask(title = "بارگذاری فایل نهایی", sortOrder = 1),
+                Subtask(title = "ارسال برای استاد", sortOrder = 2),
+            ),
         ),
         Task(
             id = 2,

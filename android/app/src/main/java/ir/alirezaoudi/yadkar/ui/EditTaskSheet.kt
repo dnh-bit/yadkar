@@ -2,9 +2,14 @@ package ir.alirezaoudi.yadkar.ui
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.os.Bundle
+import android.graphics.Paint
 import android.view.LayoutInflater
+import android.view.Gravity
+import android.view.Menu
+import android.view.ViewGroup.LayoutParams
 import android.view.View
 import android.view.ViewGroup
+import android.util.TypedValue
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.EditText
@@ -12,6 +17,8 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
+import android.widget.PopupMenu
+import androidx.core.content.ContextCompat
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -24,7 +31,9 @@ import ir.alirezaoudi.yadkar.data.Priority
 import ir.alirezaoudi.yadkar.data.RecurrenceRule
 import ir.alirezaoudi.yadkar.data.RepeatFreq
 import ir.alirezaoudi.yadkar.data.RepeatMode
+import ir.alirezaoudi.yadkar.data.Subtask
 import ir.alirezaoudi.yadkar.data.Task
+import ir.alirezaoudi.yadkar.data.Duplicate
 import ir.alirezaoudi.yadkar.reminder.ReminderScheduler
 import java.util.Calendar
 import java.util.Locale
@@ -37,6 +46,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
     private var dueCal: Calendar? = null
     private var remindOffsetMin: Int? = null
     private var repeatRule: RecurrenceRule? = null
+    private var pendingSubtasks: MutableList<Subtask> = mutableListOf()
 
     companion object {
         fun newInstance(taskId: Long) = EditTaskSheet().apply { arguments = Bundle().apply { putLong("id", taskId) } }
@@ -45,6 +55,14 @@ class EditTaskSheet : BottomSheetDialogFragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         editingId = arguments?.getLong("id") ?: 0L
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList("subtask_ids", ArrayList(pendingSubtasks.map { it.id }))
+        outState.putStringArrayList("subtask_titles", ArrayList(pendingSubtasks.map { it.title }))
+        outState.putBooleanArray("subtask_done", pendingSubtasks.map { it.done }.toBooleanArray())
+        outState.putIntArray("subtask_orders", pendingSubtasks.map { it.sortOrder }.toIntArray())
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, saved: Bundle?): View =
@@ -72,9 +90,106 @@ class EditTaskSheet : BottomSheetDialogFragment() {
         val pinSwitch = v.findViewById<MaterialSwitch>(R.id.switchPin)
         val save = v.findViewById<MaterialButton>(R.id.btnSave)
         val delete = v.findViewById<ImageButton>(R.id.btnDelete)
+        val more = v.findViewById<ImageButton>(R.id.btnMore)
+        val checklistRows = v.findViewById<LinearLayout>(R.id.checklistRows)
+        val subtaskInput = v.findViewById<EditText>(R.id.inputSubtask)
+        val addSubtask = v.findViewById<MaterialButton>(R.id.btnAddSubtask)
 
         sheetTitle.text = getString(if (editingId > 0) R.string.sheet_edit_title else R.string.add_task)
         delete.visibility = if (editingId > 0) View.VISIBLE else View.GONE
+        more.visibility = if (editingId > 0) View.VISIBLE else View.GONE
+
+        val restoredIds = saved?.getStringArrayList("subtask_ids")
+        val restoredTitles = saved?.getStringArrayList("subtask_titles")
+        val restoredDone = saved?.getBooleanArray("subtask_done")
+        val restoredOrders = saved?.getIntArray("subtask_orders")
+        pendingSubtasks = if (restoredIds != null && restoredTitles != null && restoredDone != null && restoredOrders != null) {
+            restoredIds.indices.mapNotNull { index ->
+                if (index >= restoredTitles.size || index >= restoredDone.size || index >= restoredOrders.size) null
+                else Subtask(restoredIds[index], restoredTitles[index], restoredDone[index], restoredOrders[index])
+            }.toMutableList()
+        } else {
+            existing?.subtasks.orEmpty().sortedBy { it.sortOrder }.toMutableList()
+        }
+
+        fun renderChecklist() {
+            checklistRows.removeAllViews()
+            pendingSubtasks.forEach { subtask ->
+                val row = LinearLayout(requireContext()).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = resources.getDimensionPixelSize(R.dimen.touch_target)
+                    setPadding(
+                        resources.getDimensionPixelSize(R.dimen.space_2), 0,
+                        resources.getDimensionPixelSize(R.dimen.space_1), 0,
+                    )
+                    setBackgroundResource(R.drawable.bg_row_field)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                }
+                val rowParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = resources.getDimensionPixelSize(R.dimen.space_2)
+                }
+                val check = android.widget.CheckBox(requireContext()).apply {
+                    layoutParams = LinearLayout.LayoutParams(resources.getDimensionPixelSize(R.dimen.touch_target), resources.getDimensionPixelSize(R.dimen.touch_target))
+                    buttonDrawable = ContextCompat.getDrawable(requireContext(), R.drawable.chk_circle)
+                    contentDescription = subtask.title
+                    isChecked = subtask.done
+                    setOnCheckedChangeListener { _, checked ->
+                        pendingSubtasks = pendingSubtasks.map { item ->
+                            if (item.id == subtask.id) item.copy(done = checked) else item
+                        }.toMutableList()
+                        renderChecklist()
+                    }
+                }
+                val label = TextView(requireContext()).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginStart = resources.getDimensionPixelSize(R.dimen.space_1)
+                        marginEnd = resources.getDimensionPixelSize(R.dimen.space_1)
+                    }
+                    setTextAppearance(R.style.TextAppearance_Yadkar_Body)
+                    text = subtask.title
+                    setTextColor(ContextCompat.getColor(requireContext(), if (subtask.done) R.color.md_on_surface_variant else R.color.md_on_surface))
+                    if (subtask.done) {
+                        paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+                        alpha = 0.65f
+                    }
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                }
+                val remove = ImageButton(requireContext()).apply {
+                    layoutParams = LinearLayout.LayoutParams(resources.getDimensionPixelSize(R.dimen.touch_target), resources.getDimensionPixelSize(R.dimen.touch_target))
+                    val selectable = TypedValue()
+                    requireContext().theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, selectable, true)
+                    setBackgroundResource(selectable.resourceId)
+                    setImageResource(R.drawable.ic_delete)
+                    imageTintList = android.content.res.ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.md_error))
+                    contentDescription = getString(R.string.delete_subtask)
+                    setOnClickListener {
+                        pendingSubtasks = pendingSubtasks.filterNot { it.id == subtask.id }.toMutableList()
+                        renderChecklist()
+                    }
+                }
+                row.addView(check)
+                row.addView(label)
+                row.addView(remove)
+                checklistRows.addView(row, rowParams)
+            }
+        }
+
+        fun addPendingSubtask() {
+            val text = subtaskInput.text.toString().trim()
+            if (text.isEmpty()) return
+            pendingSubtasks.add(Subtask(title = text, sortOrder = pendingSubtasks.size))
+            subtaskInput.text = null
+            renderChecklist()
+        }
+        addSubtask.setOnClickListener { addPendingSubtask() }
+        subtaskInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                addPendingSubtask()
+                true
+            } else false
+        }
+        renderChecklist()
 
         remindBtn.text = getString(R.string.reminder_none)
 
@@ -361,31 +476,52 @@ class EditTaskSheet : BottomSheetDialogFragment() {
             }
         }
 
-        save.setOnClickListener {
-            val t = title.text.toString().trim()
-            if (t.isEmpty()) return@setOnClickListener
+        fun buildFormTask(): Task? {
+            val taskTitle = title.text.toString().trim()
+            if (taskTitle.isEmpty()) return null
             val prio = Priority.entries.toTypedArray()[prioSpin.selectedItemPosition]
             val cal = dueCal
             val offset = remindOffsetMin
             val remindAt = if (offset != null) {
                 if (cal != null) cal.timeInMillis - offset * 60000L
-                // No due date: "remind me in N minutes from now" instead of silently dropping the reminder.
                 else System.currentTimeMillis() + offset * 60000L
             } else null
-            val task = (existing ?: Task(title = ""))
-                .copy(
-                    title = t,
-                    notes = notes.text.toString(),
-                    dueMillis = cal?.timeInMillis,
-                    hasTime = cal != null && timeBtn.text.toString().contains(":"),
-                    priority = prio,
-                    project = projectIn.text.toString().ifBlank { "Inbox" },
-                    tags = tagsIn.text.toString().split("|").map { it.trim() }.filter { it.isNotEmpty() },
-                    remindMillis = remindAt,
-                    pinned = pinSwitch.isChecked,
-                    repeatRule = repeatRule?.encode(),
-                )
+            return (existing ?: Task(title = "")).copy(
+                title = taskTitle,
+                notes = notes.text.toString(),
+                dueMillis = cal?.timeInMillis,
+                hasTime = cal != null && timeBtn.text.toString().contains(":"),
+                priority = prio,
+                project = projectIn.text.toString().ifBlank { "Inbox" },
+                tags = tagsIn.text.toString().split("|", "،").map { it.trim() }.filter { it.isNotEmpty() },
+                remindMillis = remindAt,
+                pinned = pinSwitch.isChecked,
+                repeatRule = repeatRule?.encode(),
+                subtasks = pendingSubtasks.mapIndexed { index, item -> item.copy(sortOrder = index) },
+            )
+        }
+
+        more.setOnClickListener { anchor ->
+            PopupMenu(requireContext(), anchor, Gravity.END).apply {
+                menu.add(Menu.NONE, Menu.FIRST, Menu.NONE, R.string.duplicate_task)
+                setOnMenuItemClickListener {
+                    val source = buildFormTask() ?: return@setOnMenuItemClickListener true
+                    val copy = Duplicate.task(source)
+                    val copyId = db.insertTask(copy)
+                    SyncEngine.pushAsync(requireContext())
+                    (activity as? Parent)?.onSaved()
+                    android.widget.Toast.makeText(requireContext(), R.string.duplicate_created, android.widget.Toast.LENGTH_SHORT).show()
+                    if (copyId > 0) dismiss()
+                    true
+                }
+                show()
+            }
+        }
+
+        save.setOnClickListener {
+            val task = buildFormTask() ?: return@setOnClickListener
             val saved = if (existing == null) task.copy(id = db.insertTask(task)) else task.also { db.updateTask(it) }
+            val cal = dueCal
             if (saved.remindMillis != null) {
                 val outcome = ReminderScheduler.schedule(requireContext(), saved)
                 val msg = when (outcome) {

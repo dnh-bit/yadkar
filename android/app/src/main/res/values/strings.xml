@@ -9,6 +9,13 @@
     <string name="save">ذخیره</string>
     <string name="cancel">لغو</string>
     <string name="delete">حذف</string>
+    <string name="task_actions">عملیات کار</string>
+    <string name="duplicate_task">ساخت نسخهٔ کپی</string>
+    <string name="duplicate_created">نسخهٔ کپی ساخته شد</string>
+    <string name="checklist">چک‌لیست</string>
+    <string name="subtask_title">عنوان مورد</string>
+    <string name="add_subtask">افزودن</string>
+    <string name="delete_subtask">حذف مورد چک‌لیست</string>
     <string name="pin">سنجاق</string>
     <string name="unpin">برداشتن سنجاق</string>
     <string name="undo">برگردان</string>
