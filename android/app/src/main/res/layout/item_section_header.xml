@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Section header for the grouped task list.
+  The count sits directly after the title rather than at the far edge: a lone number floating
+  across the screen reads as a separate control, while «امروز ۲» reads as one label. The header
+  carries no horizontal padding of its own, so it lines up with the cards' text edge.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingTop="@dimen/space_4"
+    android:paddingBottom="@dimen/space_2">
+
+    <TextView
+        android:id="@+id/tv_section_title"
+        style="@style/TextAppearance.Yadkar.Section"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="?attr/colorOnSurface"
+        tools:text="امروز" />
+
+    <TextView
+        android:id="@+id/tv_section_count"
+        style="@style/TextAppearance.Yadkar.BodySmall"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_2"
+        android:background="@drawable/bg_section_count"
+        android:gravity="center"
+        android:minWidth="22dp"
+        android:paddingStart="@dimen/space_2"
+        android:paddingTop="1dp"
+        android:paddingEnd="@dimen/space_2"
+        android:paddingBottom="1dp"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        tools:text="۳" />
+</LinearLayout>

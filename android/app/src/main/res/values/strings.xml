@@ -186,6 +186,14 @@ Alirezaoudi@cfu.ac.ir</string>
     <string name="priority_none_label">بدون اولویت</string>
     <string name="priority_low">کم</string>
     <string name="priority_medium">متوسط</string>
+    <string name="section_today">امروز</string>
+    <string name="section_tomorrow">فردا</string>
+    <string name="section_future">روزهای آینده</string>
+    <string name="section_past">گذشته</string>
+    <string name="section_no_date">بدون تاریخ</string>
+    <string name="section_done">انجام‌شده</string>
+    <string name="subtask_progress">%1$s/%2$s</string>
+    <string name="subtask_progress_cd">%1$d از %2$d زیرکار انجام شده</string>
     <string name="progress_title">پیشرفت امروز</string>
     <string name="tasks_subtitle">%1$d کار باز · %2$d انجام‌شده</string>
     <string name="today_subtitle">برای امروز %1$d کار مانده</string>
