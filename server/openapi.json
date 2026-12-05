@@ -90,6 +90,37 @@
               "string",
               "null"
             ]
+          },
+          "sortOrder": {
+            "type": "integer"
+          },
+          "subtasks": {
+            "type": "array",
+            "description": "Optional checklist. Omitted on a PUT/bulk upsert keeps the stored list; an array replaces it; null clears it. Always present (possibly empty) in responses.",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "required": [
+                "title"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "Stable per-task id; the server assigns one if omitted."
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "done": {
+                  "type": "boolean"
+                },
+                "sortOrder": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         }
       },

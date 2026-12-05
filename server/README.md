@@ -38,6 +38,8 @@ Tag colours are a separate per-user map (`(user_id, tag) → #RRGGBB`), so the t
 
 Task ids are scoped per user: the primary key of `tasks` is `(user_id, id)`, so two accounts can each hold a task with the same id and neither sees the other's copy. `GET`/`PUT`/`DELETE /v1/tasks/:id` return 404 for an id owned by another user. Existing databases keyed by `id` alone are rebuilt in place on startup with all rows preserved.
 
+Subtasks are an optional array on the task: `{ id, title, done, sortOrder }`, stored as JSON in the `tasks.subtasks` column. A task that has none reads back `subtasks: []`, so older clients and existing rows keep working unchanged. Caps: 100 per task, `title` ≤ 500, `id` ≤ 200, ids unique inside one task. Single-task routes answer 400 `invalid_input` naming the offending `subtasks[i].title`; `/v1/tasks/bulk` and `/v1/sync/push` skip just that item. On `PUT` and bulk `upsert`, omitting `subtasks` keeps the stored list (a patch is not a replace), `null` clears it, an array replaces it. `sync/push` and `sync/pull` carry the field as-is. Databases created before the column existed get it added on startup with a default of `'[]'`.
+
 ## Security notes
 
 - Keep behind Caddy/TLS.
