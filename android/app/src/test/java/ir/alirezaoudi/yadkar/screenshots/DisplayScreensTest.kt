@@ -47,6 +47,20 @@ class DisplayScreensTest : ScreenshotTestBase() {
         shot("text_scale_130_light", view(DisplayPrefs(fontScale = 1.3f)))
     }
 
+    /**
+     * The scale extremes in the dark theme too. The smallest step is where a dimmed secondary colour
+     * and small text combine, so it is worth its own frame rather than trusting the light one.
+     */
+    @Test fun text_scale_smallest_dark() {
+        assumeEnabled()
+        shotDark("text_scale_85_dark") { view(DisplayPrefs(fontScale = 0.85f)) }
+    }
+
+    @Test fun text_scale_largest_dark() {
+        assumeEnabled()
+        shotDark("text_scale_130_dark") { view(DisplayPrefs(fontScale = 1.3f)) }
+    }
+
     /** Both card helpers switched off: no notes preview line and no progress chip. */
     @Test fun card_options_hidden_light() {
         assumeEnabled()
