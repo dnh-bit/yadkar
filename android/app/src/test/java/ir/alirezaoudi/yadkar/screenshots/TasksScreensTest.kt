@@ -2,6 +2,7 @@ package ir.alirezaoudi.yadkar.screenshots
 
 import android.view.View
 import ir.alirezaoudi.yadkar.R
+import ir.alirezaoudi.yadkar.data.Subtask
 import org.junit.Test
 
 /**
@@ -98,11 +99,20 @@ class TasksScreensTest : ScreenshotTestBase() {
             now,
         )
 
-    private fun tasksView(now: Long): View =
-        ScreenFiller.tasksScreen(
+    private fun tasksView(now: Long): View {
+        val sampleTasks = Samples.tasks(now).mapIndexed { index, task ->
+            when (index) {
+                0 -> task.copy(subtasks = listOf(Subtask(id = "a", title = "بخش اول", done = true), Subtask(id = "b", title = "بخش دوم")))
+                1 -> task.copy(subtasks = listOf(Subtask(id = "c", title = "خرید")))
+                else -> task
+            }
+        }
+        return ScreenFiller.tasksScreen(
             inflate<View>(R.layout.fragment_tasks),
-            Samples.tasks(now),
+            sampleTasks,
             R.string.tab_tasks,
             now,
+            grouped = true,
         )
+    }
 }

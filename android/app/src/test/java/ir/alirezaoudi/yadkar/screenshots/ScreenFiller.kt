@@ -43,6 +43,7 @@ object ScreenFiller {
         tasks: List<Task>,
         headerRes: Int,
         now: Long = System.currentTimeMillis(),
+        grouped: Boolean = false,
     ): View {
         val ctx = root.context
         val open = tasks.count { !it.done }
@@ -58,7 +59,7 @@ object ScreenFiller {
 
         val recycler: RecyclerView = root.findViewById(R.id.rv_tasks)
         recycler.layoutManager = LinearLayoutManager(ctx)
-        recycler.adapter = TaskCardAdapter(noop).also { it.submit(tasks) }
+        recycler.adapter = TaskCardAdapter(noop).also { it.submit(tasks, grouped = grouped, now = now) }
         root.findViewById<View>(R.id.layout_empty).visibility = View.GONE
         root.findViewById<View>(R.id.layout_no_results).visibility = View.GONE
         return root
