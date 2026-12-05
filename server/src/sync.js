@@ -28,7 +28,38 @@ export function normalizeTask(t, userId) {
     updated_at: millisOr(t.updated_at ?? t.updatedAt, now),
     repeat_rule: t.repeat_rule ?? t.repeatRule ?? null,
     sort_order: numOr(t.sort_order ?? t.sortOrder, 0),
+    subtasks: JSON.stringify(normalizeSubtasks(t.subtasks)),
   };
+}
+
+/**
+ * Subtasks as stored: a JSON array of {id,title,done,sortOrder}, in the given
+ * order. Anything that is not an array (absent on an older client, null, a
+ * stray object) becomes an empty list rather than an error, so existing data
+ * keeps syncing untouched. Ids are kept as strings; a subtask without one gets
+ * a fresh UUID so a later edit can address it, and repeated ids inside one task
+ * are dropped (the first wins) so the list is always addressable.
+ */
+export function normalizeSubtasks(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  const seen = new Set();
+  for (let i = 0; i < raw.length; i++) {
+    const s = raw[i];
+    if (!s || typeof s !== 'object' || Array.isArray(s)) continue;
+    const title = String(s.title ?? '');
+    let id = s.id === undefined || s.id === null || String(s.id).trim() === '' ? crypto.randomUUID() : String(s.id);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const sortOrder = Number(s.sortOrder ?? s.sort_order ?? s.sort);
+    out.push({
+      id,
+      title,
+      done: s.done === true || s.done === 1 || s.done === 'true',
+      sortOrder: Number.isFinite(sortOrder) ? Math.trunc(sortOrder) : i,
+    });
+  }
+  return out;
 }
 
 /**
@@ -73,13 +104,13 @@ export function applyTaskPush(db, userId, incomingRaw) {
   if (decision === 'skip') return { id: incoming.id, applied: false, reason: 'stale' };
 
   db.prepare(`
-    INSERT INTO tasks (id,user_id,list_id,title,notes,due_millis,has_time,priority,project,tags,remind_millis,done,done_at,pinned,archived,deleted_at,created_at,updated_at,repeat_rule,sort_order)
-    VALUES (@id,@user_id,@list_id,@title,@notes,@due_millis,@has_time,@priority,@project,@tags,@remind_millis,@done,@done_at,@pinned,@archived,@deleted_at,@created_at,@updated_at,@repeat_rule,@sort_order)
+    INSERT INTO tasks (id,user_id,list_id,title,notes,due_millis,has_time,priority,project,tags,remind_millis,done,done_at,pinned,archived,deleted_at,created_at,updated_at,repeat_rule,sort_order,subtasks)
+    VALUES (@id,@user_id,@list_id,@title,@notes,@due_millis,@has_time,@priority,@project,@tags,@remind_millis,@done,@done_at,@pinned,@archived,@deleted_at,@created_at,@updated_at,@repeat_rule,@sort_order,@subtasks)
     ON CONFLICT(user_id,id) DO UPDATE SET
       list_id=excluded.list_id,title=excluded.title,notes=excluded.notes,due_millis=excluded.due_millis,has_time=excluded.has_time,
       priority=excluded.priority,project=excluded.project,tags=excluded.tags,remind_millis=excluded.remind_millis,done=excluded.done,
       done_at=excluded.done_at,pinned=excluded.pinned,archived=excluded.archived,deleted_at=excluded.deleted_at,
-      updated_at=excluded.updated_at,repeat_rule=excluded.repeat_rule,sort_order=excluded.sort_order
+      updated_at=excluded.updated_at,repeat_rule=excluded.repeat_rule,sort_order=excluded.sort_order,subtasks=excluded.subtasks
   `).run(incoming);
 
   db.prepare('INSERT INTO sync_log (user_id,device_id,entity,entity_id,action,at) VALUES (?,?,?,?,?,?)')
@@ -115,7 +146,27 @@ export function rowToTask(r) {
     updatedAt: r.updated_at,
     repeatRule: r.repeat_rule,
     sortOrder: r.sort_order,
+    subtasks: readSubtasks(r.subtasks),
   };
+}
+
+/** Stored JSON -> list of {id,title,done,sortOrder}. Missing/corrupt = []. */
+function readSubtasks(raw) {
+  if (raw === null || raw === undefined || raw === '') return [];
+  try {
+    const v = JSON.parse(raw);
+    if (!Array.isArray(v)) return [];
+    return v
+      .filter((s) => s && typeof s === 'object' && !Array.isArray(s))
+      .map((s, i) => ({
+        id: s.id === undefined || s.id === null ? null : String(s.id),
+        title: String(s.title ?? ''),
+        done: s.done === true,
+        sortOrder: Number.isFinite(Number(s.sortOrder)) ? Math.trunc(Number(s.sortOrder)) : i,
+      }));
+  } catch {
+    return [];
+  }
 }
 
 function safeJsonArray(s) { try { const v = JSON.parse(s || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } }

@@ -249,7 +249,12 @@ export function buildServer(opts = {}) {
             const errors = taskFieldErrors(t);
             if (errors.length) { results.push({ id: t?.id ?? null, applied: false, reason: 'invalid_input', fields: errors }); continue; }
             const id = normalizeId(t.id);
-            results.push(applyTaskPush(db, req.auth.userId, { ...t, id, updatedAt: t.updatedAt ?? t.updated_at ?? Date.now() }));
+            // An upsert that omits `subtasks` is an update of the other fields,
+            // not "clear the checklist": carry the stored list so a partial
+            // edit cannot silently drop it. `subtasks: null` still clears.
+            const prev = db.prepare('SELECT subtasks FROM tasks WHERE id=? AND user_id=?').get(id, req.auth.userId);
+            const carried = t.subtasks === undefined && prev ? { subtasks: rowToTask(prev).subtasks } : {};
+            results.push(applyTaskPush(db, req.auth.userId, { ...t, ...carried, id, updatedAt: t.updatedAt ?? t.updated_at ?? Date.now() }));
           } else if (type === 'delete') {
             const id = String(op.id || op.task?.id || '');
             const existing = db.prepare('SELECT * FROM tasks WHERE id=? AND user_id=?').get(id, req.auth.userId);

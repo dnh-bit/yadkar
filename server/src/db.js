@@ -111,6 +111,7 @@ function migrate(db) {
       updated_at INTEGER NOT NULL,
       repeat_rule TEXT,
       sort_order INTEGER NOT NULL DEFAULT 0,
+      subtasks TEXT NOT NULL DEFAULT '[]',
       PRIMARY KEY (user_id, id)
     );
     CREATE INDEX IF NOT EXISTS idx_tasks_user_updated ON tasks(user_id, updated_at);
@@ -134,6 +135,20 @@ function migrate(db) {
     );
   `);
   migrateTasksToUserScopedKey(db);
+  addSubtaskColumn(db);
+}
+
+/**
+ * Subtasks arrived after the table did, so a database created by an older
+ * server has no `subtasks` column. Add it in place with a default of '[]':
+ * every existing row reads back an empty list, nothing is rewritten, and
+ * running this again (or on a fresh database, where CREATE TABLE already has
+ * the column) is a no-op.
+ */
+function addSubtaskColumn(db) {
+  const cols = db.prepare('PRAGMA table_info(tasks)').all();
+  if (cols.some((c) => c.name === 'subtasks')) return;
+  db.exec("BEGIN; ALTER TABLE tasks ADD COLUMN subtasks TEXT NOT NULL DEFAULT '[]'; COMMIT;");
 }
 
 /**
@@ -147,6 +162,12 @@ function migrateTasksToUserScopedKey(db) {
   if (!info?.sql) return;
   const alreadyScoped = /PRIMARY\s+KEY\s*\(\s*user_id\s*,\s*id\s*\)/i.test(info.sql);
   if (alreadyScoped) return;
+
+  // The rebuild happens before the subtasks column is added, so a database
+  // that never had subtasks is handled by the later ALTER. If one somehow
+  // does, carry the values across instead of dropping them.
+  const hasSubtasks = db.prepare('PRAGMA table_info(tasks)').all().some((c) => c.name === 'subtasks');
+  const subtasksCol = hasSubtasks ? 'subtasks' : "'[]'";
 
   db.exec(`
     BEGIN;
@@ -171,10 +192,11 @@ function migrateTasksToUserScopedKey(db) {
       updated_at INTEGER NOT NULL,
       repeat_rule TEXT,
       sort_order INTEGER NOT NULL DEFAULT 0,
+      subtasks TEXT NOT NULL DEFAULT '[]',
       PRIMARY KEY (user_id, id)
     );
-    INSERT INTO tasks_migrated (id,user_id,list_id,title,notes,due_millis,has_time,priority,project,tags,remind_millis,done,done_at,pinned,archived,deleted_at,created_at,updated_at,repeat_rule,sort_order)
-      SELECT id,user_id,list_id,title,notes,due_millis,has_time,priority,project,tags,remind_millis,done,done_at,pinned,archived,deleted_at,created_at,updated_at,repeat_rule,sort_order FROM tasks;
+    INSERT INTO tasks_migrated (id,user_id,list_id,title,notes,due_millis,has_time,priority,project,tags,remind_millis,done,done_at,pinned,archived,deleted_at,created_at,updated_at,repeat_rule,sort_order,subtasks)
+      SELECT id,user_id,list_id,title,notes,due_millis,has_time,priority,project,tags,remind_millis,done,done_at,pinned,archived,deleted_at,created_at,updated_at,repeat_rule,sort_order,${subtasksCol} FROM tasks;
     DROP TABLE tasks;
     ALTER TABLE tasks_migrated RENAME TO tasks;
     CREATE INDEX IF NOT EXISTS idx_tasks_user_updated ON tasks(user_id, updated_at);
