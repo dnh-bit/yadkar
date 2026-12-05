@@ -118,11 +118,37 @@ export function applyTaskPush(db, userId, incomingRaw) {
   return { id: incoming.id, applied: true };
 }
 
-export function pullTasks(db, userId, since = 0, limit = 500) {
-  const rows = db.prepare(
-    'SELECT * FROM tasks WHERE user_id=? AND updated_at > ? ORDER BY updated_at ASC LIMIT ?'
-  ).all(userId, Number(since) || 0, Math.min(Number(limit) || 500, 1000));
+/**
+ * Keyset pagination over (updated_at, id).
+ *
+ * Paging on `updated_at > since` alone loses rows: a restore or a bulk import
+ * stamps many tasks with the same millisecond, and a page boundary falling
+ * inside that group dragged the cursor past the rest of it — 100 of 600 real
+ * tasks never reached the client. The id breaks the tie, and because it is part
+ * of an indexable comparison the plan still uses the (user_id, updated_at)
+ * index rather than a full scan.
+ *
+ * `sinceId` is optional so a caller that only knows a timestamp keeps working;
+ * it then gets the old behaviour instead of an error.
+ */
+export function pullTasks(db, userId, since = 0, limit = 500, sinceId = null) {
+  const n = Math.min(Number(limit) || 500, 1000);
+  const ts = Number(since) || 0;
+  const rows = sinceId === null || sinceId === undefined
+    ? db.prepare(
+      'SELECT * FROM tasks WHERE user_id=? AND updated_at > ? ORDER BY updated_at ASC, id ASC LIMIT ?'
+    ).all(userId, ts, n)
+    : db.prepare(
+      'SELECT * FROM tasks WHERE user_id=? AND (updated_at > ? OR (updated_at = ? AND id > ?)) ORDER BY updated_at ASC, id ASC LIMIT ?'
+    ).all(userId, ts, ts, String(sinceId), n);
   return rows.map(rowToTask);
+}
+
+/** Cursor to send with the next pull: the last row consumed, or null for an empty page. */
+export function nextCursor(rows) {
+  if (rows.length === 0) return null;
+  const last = rows[rows.length - 1];
+  return { since: Number(last.updatedAt) || 0, since_id: last.id };
 }
 
 export function rowToTask(r) {

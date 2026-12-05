@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
 import { authPreHandler, requireScope, createApiKey } from './auth.js';
-import { applyTaskPush, pullTasks, rowToTask, normalizeId } from './sync.js';
+import { applyTaskPush, pullTasks, nextCursor, rowToTask, normalizeId } from './sync.js';
 import { createRateLimiter, ensureIdempotencyTable, getIdempotent, storeIdempotent } from './middleware.js';
 import { taskFieldErrors, batchTooLarge, LIMITS } from './validation.js';
 import {
@@ -351,13 +351,18 @@ export function buildServer(opts = {}) {
   app.post('/v1/sync/pull', { preHandler: pre }, async (req, reply) => {
     if (!requireScope(req, reply, 'read')) return;
     const since = parseIntQ(req.body?.since, 0, 0);
+    const sinceId = typeof req.body?.since_id === 'string' && req.body.since_id ? req.body.since_id : null;
     const limit = parseIntQ(req.body?.limit, 500, 1, 1000);
     // Tag colours travel with the same call: they are small, and a second
     // round-trip just to learn them would make an offline-first client show
     // colourless chips until the next sync.
     const colors = tagColorSyncRows(db, req.auth.userId);
+    const tasks = pullTasks(db, req.auth.userId, since, limit, sinceId);
     return {
-      tasks: pullTasks(db, req.auth.userId, since, limit),
+      tasks,
+      // Echoed so a client knows exactly where this page ended. `since_id` is
+      // what makes the next pull resume inside a group of equal timestamps.
+      next: nextCursor(tasks),
       tag_colors: colors,
       tag_color_map: tagColorMap(colors),
       server_time: Date.now(),
