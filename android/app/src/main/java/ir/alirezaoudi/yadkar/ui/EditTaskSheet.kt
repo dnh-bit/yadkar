@@ -550,7 +550,11 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                     .setPositiveButton("حذف") { _, _ ->
                         val removed = db.getTask(editingId)
                         db.softDeleteTask(editingId)
+                        // Both halves of the reminder: the alarm and anything already shown.
+                        // A notification left on the shade would still offer «انجام شد» for a
+                        // task the user just deleted.
                         ReminderScheduler.cancel(requireContext(), editingId)
+                        ReminderScheduler.cancelNotification(requireContext(), editingId)
                         SyncEngine.pushAsync(requireContext())
                         (activity as? Parent)?.onSaved()
                         if (removed != null) (activity as? UndoHost)?.onTaskDeleted(removed)
