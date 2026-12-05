@@ -147,4 +147,62 @@ class BackupTest {
         assertTrue(t.subtasks[2].done)
         assertEquals(listOf(0, 1, 2), t.subtasks.map { it.sortOrder })
     }
+
+    /** A schema-4 backup (colours, no checklists) must restore every other field intact. */
+    @Test fun schema4_backup_keeps_everything_but_checklists() {
+        val v4 = """
+        {"schemaVersion":4,"exportedAt":9,"tasks":[{
+          "id":3,"title":"پروژه","notes":"یادداشت","dueMillis":1700000000000,"hasTime":true,
+          "priority":"HIGH","project":"دانشگاه","tags":["درس","پایان‌ترم"],
+          "remindMillis":1699999400000,"done":false,"pinned":true,"archived":false,
+          "deleted":false,"createdAt":5,"updatedAt":6,"sortOrder":2,"serverId":"srv-4"
+        }],"tagColors":{"درس":"#2563EB"}}
+        """.trimIndent()
+        val res = Backup.parseJson(v4)
+        assertTrue(res.migrated)
+        val t = res.tasks.single()
+        assertEquals("پروژه", t.title)
+        assertEquals("یادداشت", t.notes)
+        assertEquals(1700000000000L, t.dueMillis)
+        assertEquals(Priority.HIGH, t.priority)
+        assertEquals("دانشگاه", t.project)
+        assertEquals(listOf("درس", "پایان‌ترم"), t.tags)
+        assertEquals(1699999400000L, t.remindMillis)
+        assertTrue(t.pinned)
+        assertEquals("srv-4", t.serverId)
+        assertEquals(2, t.sortOrder)
+        assertTrue(t.subtasks.isEmpty())
+        assertEquals(mapOf("درس" to "#2563EB"), res.tagColors)
+    }
+
+    /** Schema 3 has no colours and no checklists: restoring it must not throw or invent data. */
+    @Test fun schema3_backup_restores_with_no_colours_and_no_serverId() {
+        val v3 = """
+        {"schemaVersion":3,"tasks":[{
+          "title":"قدیمی","notes":"","priority":"LOW","project":"خانه","tags":["قبض"],
+          "deleted":false,"createdAt":1,"updatedAt":2
+        }]}
+        """.trimIndent()
+        val res = Backup.parseJson(v3)
+        assertTrue(res.migrated)
+        val t = res.tasks.single()
+        assertEquals("قدیمی", t.title)
+        assertEquals(Priority.LOW, t.priority)
+        assertEquals(listOf("قبض"), t.tags)
+        assertNull(t.serverId)
+        assertNull(t.dueMillis)
+        assertTrue(t.subtasks.isEmpty())
+        assertTrue(res.tagColors.isEmpty())
+    }
+
+    /** A backup whose schemaVersion is newer than this build must not be silently mis-read. */
+    @Test fun a_future_schema_is_still_parsed_not_rejected() {
+        val v9 = """
+        {"schemaVersion":9,"tasks":[{"title":"آینده","priority":"NONE","tags":[],"updatedAt":3}]}
+        """.trimIndent()
+        val res = Backup.parseJson(v9)
+        assertEquals(9, res.sourceVersion)
+        assertFalse(res.migrated)
+        assertEquals("آینده", res.tasks.single().title)
+    }
 }

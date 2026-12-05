@@ -25,6 +25,7 @@ import ir.alirezaoudi.yadkar.data.Backup
 import ir.alirezaoudi.yadkar.data.Db
 import ir.alirezaoudi.yadkar.data.Density
 import ir.alirezaoudi.yadkar.data.DisplayPrefs
+import ir.alirezaoudi.yadkar.reminder.ReminderScheduler
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import kotlin.concurrent.thread
@@ -60,15 +61,21 @@ class SettingsActivity : AppCompatActivity() {
                     .setMessage(getString(R.string.backup_import_confirm_body, res.tasks.size, res.sourceVersion))
                     .setPositiveButton(R.string.backup_restore) { _, _ ->
                         val db = Db(this)
+                        var restored = 0
                         try {
                             db.replaceAllTasks(res.tasks)
                             // Colours restore with the tasks; an older backup has none, which
                             // clears any stale palette instead of leaving orphan colours.
                             db.replaceAllTagColors(res.tagColors)
+                            restored = db.countTasks()
                         } finally {
                             db.close()
                         }
-                        Toast.makeText(this, getString(R.string.backup_import_ok, res.tasks.size), Toast.LENGTH_LONG).show()
+                        // Restored rows get fresh local ids, so every alarm the old rows had is
+                        // orphaned and nothing would ever fire. Rebuild them from the restored
+                        // data, exactly as a reboot does.
+                        ReminderScheduler.rescheduleAll(this)
+                        Toast.makeText(this, getString(R.string.backup_import_ok, restored), Toast.LENGTH_LONG).show()
                     }
                     .setNegativeButton(R.string.cancel, null)
                     .show()

@@ -269,6 +269,12 @@ class Db(context: Context) : SQLiteOpenHelper(context, "yadkar.db", null, 5) {
 
     fun allTasksForBackup(): List<Task> = query("1=1", null, "id ASC")
 
+    /** Row count after a restore, so the confirmation reports what actually landed. */
+    fun countTasks(): Int =
+        writableDatabase.rawQuery("SELECT COUNT(*) FROM tasks", null).use { c ->
+            if (c.moveToFirst()) c.getInt(0) else 0
+        }
+
     // ------------------------------------------------------------ tag colours
 
     /** {tag: "#RRGGBB"} — only tags that actually have a colour. */
