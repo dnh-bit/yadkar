@@ -67,21 +67,7 @@ class TaskCardAdapter(
         val next = if (grouped) TaskGrouping.grouped(list, now) else list.map { TaskListItem.TaskRow(it) }
         val previous = items
         items = next
-        DiffUtil.calculateDiff(object : DiffUtil.Callback() {
-            override fun getOldListSize(): Int = previous.size
-            override fun getNewListSize(): Int = next.size
-            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
-                val old = previous[oldItemPosition]
-                val new = next[newItemPosition]
-                return when {
-                    old is TaskListItem.Header && new is TaskListItem.Header -> old.section == new.section
-                    old is TaskListItem.TaskRow && new is TaskListItem.TaskRow -> old.task.id == new.task.id
-                    else -> false
-                }
-            }
-            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
-                previous[oldItemPosition] == next[newItemPosition]
-        }).dispatchUpdatesTo(this)
+        DiffUtil.calculateDiff(TaskListDiff(previous, next)).dispatchUpdatesTo(this)
     }
 
     override fun getItemViewType(position: Int): Int =
