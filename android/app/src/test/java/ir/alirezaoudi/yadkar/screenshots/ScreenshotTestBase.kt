@@ -114,6 +114,31 @@ abstract class ScreenshotTestBase {
     }
 
     /**
+     * A screen rendered with the system font size raised — the setting that actually breaks
+     * Android layouts, because every text grows while paddings, fixed heights and chip rows do
+     * not. Restores the default config afterwards so the next shot is unaffected.
+     */
+    protected fun shotScaled(
+        name: String,
+        scale: Float = 1.3f,
+        dark: Boolean = false,
+        tallScreen: Boolean = false,
+        build: () -> View,
+    ) {
+        val base = if (tallScreen) tall else light
+        val cfg = base.copy(
+            fontScale = scale,
+            nightMode = if (dark) NightMode.NIGHT else NightMode.NOTNIGHT,
+        )
+        config(cfg)
+        try {
+            paparazzi.snapshot(build(), name)
+        } finally {
+            config(light)
+        }
+    }
+
+    /**
      * Guard for the regular CI run: the Gradle task excludes this package unless
      * `-Pyadkar.screenshots=true`, and this keeps the class inert even if it is executed.
      */

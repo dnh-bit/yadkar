@@ -87,10 +87,12 @@ class BarChartView @JvmOverloads constructor(
             if (value > 0) {
                 val bar = RectF(left, barTop, right, chartBottom)
                 canvas.drawRoundRect(bar, barWidth / 2f, barWidth / 2f, barPaint)
+                // The gap scales with the text: a fixed 6px offset closes up at larger system
+                // font sizes and the digits end up sitting on the bar cap.
                 canvas.drawText(
                     Format.fa(value),
                     centerX,
-                    barTop - 6f,
+                    barTop - valuePaint.textSize * 0.22f,
                     valuePaint
                 )
             }
