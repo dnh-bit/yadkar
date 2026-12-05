@@ -8,7 +8,7 @@ import { openDb } from './db.js';
 import { authPreHandler, requireScope, createApiKey } from './auth.js';
 import { applyTaskPush, pullTasks, nextCursor, rowToTask, normalizeId } from './sync.js';
 import { createRateLimiter, ensureIdempotencyTable, getIdempotent, storeIdempotent } from './middleware.js';
-import { taskFieldErrors, batchTooLarge, LIMITS } from './validation.js';
+import { taskFieldErrors, batchTooLarge, LIMITS, titleError } from './validation.js';
 import {
   listTagColors, tagColorMap, tagColorSyncRows,
   applyTagColorsPush, parseTagColorEntries,
@@ -181,8 +181,14 @@ export function buildServer(opts = {}) {
 
   // Single-task routes answer 400 with the offending fields; batch routes
   // (below) skip just that item and report the reason.
-  function rejectInvalidTask(reply, task) {
+  function rejectInvalidTask(reply, task, mode = 'update') {
     const errors = taskFieldErrors(task);
+    // 'none' means the row is merged (part stored data), so its title is not the caller's
+    // input: a task written before this rule existed must stay editable.
+    if (mode !== 'none') {
+      const t = titleError(task, mode);
+      if (t) errors.unshift(t);
+    }
     if (!errors.length) return false;
     reply.code(400).send({ error: 'invalid_input', fields: errors });
     return true;
@@ -192,7 +198,7 @@ export function buildServer(opts = {}) {
     if (!requireScope(req, reply, 'write')) return;
     return withIdempotency(req, reply, async () => {
       const body = req.body || {};
-      if (rejectInvalidTask(reply, body)) return reply;
+      if (rejectInvalidTask(reply, body, 'create')) return reply;
       const id = normalizeId(body.id);
       const now = Date.now();
       const task = { ...body, id, createdAt: body.createdAt ?? body.created_at ?? now, updatedAt: body.updatedAt ?? body.updated_at ?? now };
@@ -220,7 +226,10 @@ export function buildServer(opts = {}) {
       // no silent create, no edit of the foreign row.
       if (!existing && taskExistsForOtherUser(id, req.auth.userId)) return reply.code(404).send({ error: 'not_found' });
       const merged = existing ? { ...rowToTask(existing), ...body, id } : { ...body, id };
-      if (rejectInvalidTask(reply, merged)) return reply;
+      // The raw body is what the caller meant: a blank title in it is an error, while an
+      // absent title just means "keep the stored one".
+      if (rejectInvalidTask(reply, body, existing ? 'update' : 'create')) return reply;
+      if (rejectInvalidTask(reply, merged, 'none')) return reply;
       merged.updatedAt = body.updatedAt ?? body.updated_at ?? Date.now();
       const r = applyTaskPush(db, req.auth.userId, merged);
       const row = db.prepare('SELECT * FROM tasks WHERE id=? AND user_id=?').get(id, req.auth.userId);

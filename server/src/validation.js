@@ -90,7 +90,29 @@ export function taskFieldErrors(t) {
   return out;
 }
 
-/** Batch container size guard (sync/push tasks array, bulk operations array). */
+/**
+ * Batch container size guard (sync/push tasks array, bulk operations array).
+ */
 export function batchTooLarge(list) {
   return Array.isArray(list) && list.length > LIMITS.batchItems;
+}
+
+/**
+ * A title is the one thing a task cannot do without: the list, the reminder and the
+ * notification all show it, so a blank one is a card with nothing on it.
+ *
+ * Checked against the raw payload rather than the merged row, so a task that was
+ * already blank (written before this rule) can still be edited field by field
+ * instead of being locked out.
+ *
+ * `mode` is 'create' when there is no stored row to fall back on (so the title must
+ * be present) and 'update' when an absent title simply means "leave it alone".
+ */
+export function titleError(raw, mode = 'update') {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const present = src.title !== undefined && src.title !== null;
+  if (!present) {
+    return mode === 'create' ? { field: 'title', reason: 'required' } : null;
+  }
+  return String(src.title).trim() === '' ? { field: 'title', reason: 'required' } : null;
 }
