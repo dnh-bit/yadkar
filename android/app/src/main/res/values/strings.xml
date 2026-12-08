@@ -83,12 +83,12 @@ Alirezaoudi@cfu.ac.ir</string>
     <!-- Connect-agent dialog copy. The explanation sits at the top so the five controls below it
          stop being a puzzle; the buttons themselves are state-driven in SettingsActivity. -->
     <string name="agent_intro">با این بخش می‌توانید یک ایجنت هوش مصنوعی را به کارهای یادکار وصل کنید. پس از ثبت دستگاه، یک کلید API ساخته می‌شود که فقط یک‌بار نمایش داده می‌شود؛ همان کلید به ایجنت داده می‌شود تا بتواند کارها را بخواند و بسازد.</string>
-    <string name="agent_default_server_url">https://yadkar.cfu.dpdns.org</string>
+    <string name="agent_default_server_url">https://yadkar.alirezaoudi.ir</string>
     <string name="agent_key_hint">کلید فقط یک‌بار کامل نمایش داده می‌شود. اگر گم شد، کلید جدید بسازید.</string>
     <string name="agent_key_warning">این کلید را جای امن نگه دارید؛ هر کسی که آن را داشته باشد به کارهای شما دسترسی دارد.</string>
     <string name="agent_revoke_confirm">کلید فعلی باطل شود؟ تا ساخت کلید تازه، ایجنت به کارها دسترسی ندارد.</string>
     <string name="agent_server_url">آدرس سرور</string>
-    <string name="agent_server_url_hint">https://yadkar.cfu.dpdns.org</string>
+    <string name="agent_server_url_hint">https://yadkar.alirezaoudi.ir</string>
     <string name="agent_register">ثبت دستگاه و ساخت کلید</string>
     <string name="agent_registering">در حال ثبت…</string>
     <string name="agent_key_created">کلید ساخته شد (فقط همین یک‌بار نمایش داده می‌شود)</string>

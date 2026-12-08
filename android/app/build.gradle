@@ -16,7 +16,7 @@ def releaseKeyAlias = System.getenv("YADKAR_KEY_ALIAS") ?: keystoreProperties["k
 def releaseKeyPassword = System.getenv("YADKAR_KEY_PASSWORD") ?: keystoreProperties["keyPassword"]
 def hasReleaseSigning = releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword
 
-// --- Versioning (reset to 0.0.2) -------------------------------------------
+// --- Versioning (base 0.0.3) ---------------------------------------------
 // versionCode is derived, never hard-coded:
 //   * YADKAR_VERSION_CODE wins when the environment provides it (both workflows do);
 //   * otherwise it is 1 + the number of commits made after the commit whose
@@ -43,13 +43,13 @@ def envVersionCode = System.getenv('YADKAR_VERSION_CODE')?.trim()
 def appVersionCode = (envVersionCode && envVersionCode.isInteger())
         ? envVersionCode as Integer
         : 1 + commitsSinceReset
-// versionName is '0.0.2-<release counter>' (user-facing build number):
+// versionName is '0.0.3-<release counter>' (user-facing build number):
 // the counter lives in android/release-counter.txt and is bumped by hand
 // exactly once per release. versionCode stays commit-derived (internal,
 // Android-only) and must only ever rise so in-place updates keep working.
 def releaseCounterFile = new File(rootProject.projectDir, 'release-counter.txt')
 def releaseCounter = releaseCounterFile.exists() ? releaseCounterFile.text.trim() : '1'
-def appVersionName = '0.0.2-' + releaseCounter
+def appVersionName = '0.0.3-' + releaseCounter
 
 println "yadkar version: ${appVersionName} (versionCode ${appVersionCode}, resetCommit ${versionResetCommit ?: 'none'}, commitsSinceReset ${commitsSinceReset})"
 
