@@ -28,7 +28,7 @@ jobs:
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "YADKAR_VERSION_CODE=$code" >> "$GITHUB_ENV"
-          echo "versionName=0.0.2-$(cat android/release-counter.txt) versionCode=$code reset=${reset:-none}"
+          echo "versionName=0.0.3-$(cat android/release-counter.txt) versionCode=$code reset=${reset:-none}"
 
       - uses: actions/setup-java@v4
         with:
