@@ -40,7 +40,7 @@ object ScreenFillerScreens {
     private val noop = object : TaskCardAdapter.Listener {
         override fun onOpen(task: Task) = Unit
         override fun onToggle(task: Task, done: Boolean, source: View) = Unit
-        override fun onPin(task: Task) = Unit
+        override fun onSelect(task: Task) = Unit
     }
 
     // ------------------------------------------------------------------ calendar
@@ -147,7 +147,7 @@ object ScreenFillerScreens {
                     .thenByDescending { it.priority.rank },
             )
 
-        val adapter = TaskCardAdapter(noop, showPinHint = false)
+        val adapter = TaskCardAdapter(noop)
         adapter.submit(dayTasks)
         val list: RecyclerView = root.findViewById(R.id.agendaList)
         list.layoutManager = LinearLayoutManager(ctx)
@@ -214,7 +214,9 @@ object ScreenFillerScreens {
     // ------------------------------------------------------------------ settings
 
     /** Settings rows exactly as `SettingsActivity.onCreate` adds them. */
-    fun settings(root: View): View {
+    fun settings(root: View, appearance: ir.alirezaoudi.yadkar.data.Appearance = ir.alirezaoudi.yadkar.data.Appearance()): View {
+        ir.alirezaoudi.yadkar.ui.AppearancePanel.bind(root.findViewById(R.id.groupAppearance), appearance) {}
+        ir.alirezaoudi.yadkar.ui.TaskSwipe.settings(root.findViewById(R.id.groupSwipe), ir.alirezaoudi.yadkar.data.SwipePrefs())
         val ctx = root.context
         root.findViewById<TextView>(R.id.tvVersion).text =
             Format.fa(ctx.getString(R.string.settings_version, ScreenFiller.APP_VERSION))

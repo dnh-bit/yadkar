@@ -17,9 +17,9 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import androidx.appcompat.app.AppCompatActivity
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.AgentApi
+import ir.alirezaoudi.yadkar.data.Appearance
 import ir.alirezaoudi.yadkar.data.SyncEngine
 import ir.alirezaoudi.yadkar.data.Backup
 import ir.alirezaoudi.yadkar.data.Db
@@ -34,7 +34,7 @@ import kotlin.concurrent.thread
  * Settings: grouped brand rows (reminders / lists / data / agent) plus an about card.
  * Row behaviour is unchanged from the old list-of-strings version — only the shell is new.
  */
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : ThemedActivity() {
 
     private val exportLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -87,6 +87,11 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
+
+        TaskSwipe.settings(findViewById(R.id.groupSwipe))
+        AppearancePanel.bind(findViewById(R.id.groupAppearance), Appearance.load(this)) {
+            Appearance.save(this, it)
+        }
 
         findViewById<TextView>(R.id.tvVersion).text =
             getString(R.string.settings_version, Format.fa(appVersion()))

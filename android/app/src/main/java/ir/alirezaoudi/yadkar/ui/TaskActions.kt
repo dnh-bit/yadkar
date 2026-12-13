@@ -1,91 +1,109 @@
 package ir.alirezaoudi.yadkar.ui
 
 import android.content.Context
+import androidx.core.database.sqlite.transaction
 import ir.alirezaoudi.yadkar.data.Db
-import ir.alirezaoudi.yadkar.data.Recurrence
 import ir.alirezaoudi.yadkar.data.SyncEngine
 import ir.alirezaoudi.yadkar.data.Task
+import ir.alirezaoudi.yadkar.data.nextOccurrence
+import ir.alirezaoudi.yadkar.data.snoozed
+import ir.alirezaoudi.yadkar.data.withTag
 import ir.alirezaoudi.yadkar.reminder.ReminderScheduler
 
-/**
- * Write-side helpers shared by every screen. Kept in one place so a checkbox behaves
- * exactly like the notification action in [ir.alirezaoudi.yadkar.reminder.ReminderReceiver]
- * (complete → cancel alarm → spawn next occurrence of a repeating task).
- */
+/** One transaction and one sync request per gesture, including Select all and Undo. */
 object TaskActions {
+    enum class Action { COMPLETE, REOPEN, DELETE, PIN, SNOOZE, MOVE, TAG }
+    data class Change(val before: Task, val after: Task, val spawned: Task? = null)
 
-    const val INBOX = "Inbox"
-
-    /** Marks [task] done/undone. Returns the id of the recurring copy created, or 0. */
-    fun setDone(ctx: Context, task: Task, done: Boolean, now: Long = System.currentTimeMillis()): Long {
-        val db = Db(ctx)
-        var nextId = 0L
-        try {
-            if (done) {
-                db.updateTask(task.copy(done = true, doneAt = now))
-                if (task.recurrence() != null && task.dueMillis != null) {
-                    val (next, _) = Recurrence.onComplete(task, now)
-                    if (next != null) nextId = db.insertTask(next)
+    /** Read fresh rows inside the transaction: a recycled card is not a write snapshot. */
+    fun apply(ctx: Context, ids: Set<Long>, action: Action, value: String = ""): List<Change> {
+        val now = System.currentTimeMillis()
+        val changes = Db(ctx).use { db ->
+            db.writableDatabase.transaction {
+                ids.mapNotNull { id ->
+                    val task = db.getTask(id)?.takeUnless { it.deleted || it.archived } ?: return@mapNotNull null
+                    val after = when (action) {
+                        Action.COMPLETE -> if (task.done) task else task.copy(done = true, doneAt = now)
+                        Action.REOPEN -> if (task.done) task.copy(done = false, doneAt = null) else task
+                        Action.DELETE -> task.copy(deleted = true)
+                        Action.PIN -> task.copy(pinned = !task.pinned)
+                        Action.SNOOZE -> task.snoozed(now)
+                        Action.MOVE -> task.copy(project = value)
+                        Action.TAG -> task.withTag(value)
+                    }
+                    if (after == task) return@mapNotNull null
+                    if (action == Action.DELETE) db.softDeleteTask(id) else db.updateTask(after)
+                    val spawned = if (action == Action.COMPLETE) {
+                        task.nextOccurrence(now)?.let { it.copy(id = db.insertTask(it)) }
+                    } else null
+                    Change(task, after, spawned)
                 }
-                ReminderScheduler.cancel(ctx, task.id)
-                ReminderScheduler.cancelNotification(ctx, task.id)
-                if (nextId > 0L) {
-                    db.getTask(nextId)?.let { created ->
-                        if (created.remindMillis != null) ReminderScheduler.schedule(ctx, created)
+            }
+        }
+        if (changes.isEmpty()) return changes
+        SyncEngine.pushAsync(ctx)
+        for ((_, task, next) in changes) {
+            when (action) {
+                Action.COMPLETE, Action.DELETE -> {
+                    cancel(ctx, task.id)
+                    if (next?.remindMillis != null) ReminderScheduler.schedule(ctx, next)
+                }
+                Action.SNOOZE, Action.REOPEN -> {
+                    ReminderScheduler.cancelNotification(ctx, task.id)
+                    ReminderScheduler.schedule(ctx, task)
+                }
+                else -> Unit
+            }
+        }
+        return changes
+    }
+
+    private fun cancel(ctx: Context, id: Long) {
+        ReminderScheduler.cancel(ctx, id)
+        ReminderScheduler.cancelNotification(ctx, id)
+    }
+
+    /** Restore just the affected fields, not a stale copy of notes, tags or subtasks. */
+    fun undo(ctx: Context, action: Action, changes: List<Change>) {
+        val cancelled = mutableListOf<Long>()
+        val restored = Db(ctx).use { db ->
+            db.writableDatabase.transaction {
+                changes.mapNotNull { (before, after, next) ->
+                    val row = db.getTask(before.id) ?: return@mapNotNull null
+                    when (action) {
+                        Action.DELETE -> {
+                            if (!row.deleted) return@mapNotNull null
+                            db.restoreTask(row.id)
+                            row.copy(deleted = false)
+                        }
+                        Action.COMPLETE -> {
+                            if (row.deleted || row.doneAt != after.doneAt) return@mapNotNull null
+                            next?.let {
+                                db.softDeleteTask(it.id)
+                                cancelled.add(it.id)
+                            }
+                            row.copy(done = false, doneAt = null).also(db::updateTask)
+                        }
+                        Action.SNOOZE -> {
+                            if (row.deleted || row.remindMillis != after.remindMillis) return@mapNotNull null
+                            val restoreDue = before.remindMillis == null && row.dueMillis == after.dueMillis
+                            row.copy(
+                                remindMillis = before.remindMillis,
+                                dueMillis = if (restoreDue) before.dueMillis else row.dueMillis,
+                                hasTime = if (restoreDue) before.hasTime else row.hasTime,
+                            ).also(db::updateTask)
+                        }
+                        else -> null
                     }
                 }
-            } else {
-                db.updateTask(task.copy(done = false, doneAt = null))
-                if (task.remindMillis != null && task.remindMillis > now) {
-                    ReminderScheduler.schedule(ctx, task.copy(done = false))
-                }
             }
-        } finally {
-            db.close()
         }
+        if (restored.isEmpty()) return
         SyncEngine.pushAsync(ctx)
-        return nextId
+        cancelled.forEach { cancel(ctx, it) }
+        restored.forEach { ReminderScheduler.schedule(ctx, it) }
     }
 
-    /** Reverts a completion, including the recurring copy it created. */
-    fun undoDone(ctx: Context, task: Task, nextId: Long, now: Long = System.currentTimeMillis()) {
-        val db = Db(ctx)
-        try {
-            db.updateTask(task.copy(done = false, doneAt = null))
-            if (nextId > 0L) {
-                db.getTask(nextId)?.let { db.updateTask(it.copy(deleted = true)) }
-                ReminderScheduler.cancel(ctx, nextId)
-            }
-            if (task.remindMillis != null && task.remindMillis > now) {
-                ReminderScheduler.schedule(ctx, task.copy(done = false))
-            }
-        } finally {
-            db.close()
-        }
-        SyncEngine.pushAsync(ctx)
-    }
-
-    /** Brings a soft-deleted task back, including its reminder if it is still in the future. */
-    fun undoDelete(ctx: Context, task: Task, now: Long = System.currentTimeMillis()) {
-        val db = Db(ctx)
-        try {
-            db.restoreTask(task.id)
-            if (!task.done && task.remindMillis != null && task.remindMillis > now) {
-                ReminderScheduler.schedule(ctx, task)
-            }
-        } finally {
-            db.close()
-        }
-        SyncEngine.pushAsync(ctx)
-    }
-
-    fun togglePinned(ctx: Context, task: Task) {
-        val db = Db(ctx)
-        try {
-            db.updateTask(task.copy(pinned = !task.pinned))
-        } finally {
-            db.close()
-        }
-        SyncEngine.pushAsync(ctx)
-    }
+    fun undoDelete(ctx: Context, task: Task) =
+        undo(ctx, Action.DELETE, listOf(Change(task, task.copy(deleted = true))))
 }

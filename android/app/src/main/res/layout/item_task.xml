@@ -27,7 +27,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <CheckBox
+        <ir.alirezaoudi.yadkar.ui.TaskCheck
             android:id="@+id/cb_done"
             android:layout_width="40dp"
             android:layout_height="40dp"
@@ -58,7 +58,7 @@
             app:tint="?attr/colorOnSurfaceVariant"
             tools:visibility="visible" />
 
-        <TextView
+        <ir.alirezaoudi.yadkar.ui.TaskTitle
             android:id="@+id/tv_title"
             style="@style/TextAppearance.Yadkar.H2"
             android:layout_width="0dp"

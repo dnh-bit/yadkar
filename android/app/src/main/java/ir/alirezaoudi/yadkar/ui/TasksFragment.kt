@@ -1,20 +1,12 @@
 package ir.alirezaoudi.yadkar.ui
 
 import android.content.Intent
-import android.content.res.ColorStateList
-import android.graphics.Paint
 import android.os.Bundle
-import android.view.HapticFeedbackConstants
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
-import android.widget.CheckBox
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -30,11 +22,8 @@ import com.google.android.material.snackbar.Snackbar
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Db
 import ir.alirezaoudi.yadkar.data.DisplayPrefs
-import ir.alirezaoudi.yadkar.data.Priority
-import ir.alirezaoudi.yadkar.data.Recurrence
 import ir.alirezaoudi.yadkar.data.Stats
 import ir.alirezaoudi.yadkar.data.Task
-import ir.alirezaoudi.yadkar.reminder.ReminderScheduler
 
 /**
  * Task list / “today” screen. Presentation only: every persistence and scheduling call
@@ -48,7 +37,8 @@ class TasksFragment : Fragment(R.layout.fragment_tasks) {
     private var query: String = ""
     private var allTasks: List<Task> = emptyList()
     private var loadGeneration = 0
-    private lateinit var adapter: TaskCardAdapter
+    private lateinit var cards: TaskInteractions
+    private val adapter get() = cards.adapter
 
     private lateinit var recycler: RecyclerView
     private lateinit var emptyGroup: LinearLayout
@@ -90,15 +80,7 @@ class TasksFragment : Fragment(R.layout.fragment_tasks) {
 
         header.text = getString(if (mode == "today") R.string.tab_today else R.string.tab_tasks)
 
-        adapter = TaskCardAdapter(object : TaskCardAdapter.Listener {
-            override fun onOpen(task: Task) {
-                EditTaskSheet.newInstance(task.id).show(parentFragmentManager, "edit")
-            }
-
-            override fun onToggle(task: Task, done: Boolean, source: View) = toggle(task, done, source)
-
-            override fun onPin(task: Task) = togglePin(task)
-        })
+        cards = TaskInteractions(this, view, recycler) { allTasks }
         recycler.layoutManager = LinearLayoutManager(requireContext())
         recycler.adapter = adapter
         recycler.itemAnimator = DefaultItemAnimator().apply {
@@ -260,7 +242,7 @@ class TasksFragment : Fragment(R.layout.fragment_tasks) {
         val base = allTasks.filter { matchesFilter(it, filter, now) }
         val items = visible(now)
 
-        adapter.submit(items, grouped = mode != "today", now = now)
+        cards.submit(items, grouped = mode != "today", now = now)
         recycler.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
 
         // progress for the current scope
@@ -333,31 +315,6 @@ class TasksFragment : Fragment(R.layout.fragment_tasks) {
             }
             chip.text = Format.fa(text)
         }
-    }
-
-    private fun toggle(task: Task, done: Boolean, source: View) {
-        if (!isAdded) return
-        val nextId = TaskActions.setDone(requireContext(), task, done)
-        if (done) source.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-        load()
-        if (done) {
-            Snackbar.make(requireView(), getString(R.string.task_done), Snackbar.LENGTH_LONG)
-                .setAction(R.string.undo) {
-                    if (!isAdded) return@setAction
-                    TaskActions.undoDone(requireContext(), task, nextId)
-                    load()
-                }
-                .show()
-        }
-    }
-
-    private fun togglePin(task: Task) {
-        if (!isAdded) return
-        TaskActions.togglePinned(requireContext(), task)
-        val msg = if (task.pinned) R.string.task_unpinned else R.string.task_pinned
-        view?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-        view?.let { root -> Snackbar.make(root, getString(msg), Snackbar.LENGTH_SHORT).show() }
-        load()
     }
 
     companion object {

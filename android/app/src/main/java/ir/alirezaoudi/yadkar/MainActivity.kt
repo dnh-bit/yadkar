@@ -10,7 +10,6 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.View
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
@@ -30,8 +29,9 @@ import ir.alirezaoudi.yadkar.ui.EditTaskSheet
 import ir.alirezaoudi.yadkar.ui.StatsFragment
 import ir.alirezaoudi.yadkar.ui.TaskActions
 import ir.alirezaoudi.yadkar.ui.TasksFragment
+import ir.alirezaoudi.yadkar.ui.ThemedActivity
 
-class MainActivity : AppCompatActivity(), EditTaskSheet.Parent, EditTaskSheet.UndoHost {
+class MainActivity : ThemedActivity(), EditTaskSheet.Parent, EditTaskSheet.UndoHost {
     private lateinit var pager: ViewPager2
     private lateinit var bottomNav: BottomNavigationView
     private val REQ_NOTIF = 1001
@@ -131,9 +131,14 @@ class MainActivity : AppCompatActivity(), EditTaskSheet.Parent, EditTaskSheet.Un
     }
 
     override fun onSaved() {
-        (supportFragmentManager.fragments.getOrNull(pager.currentItem) as? TasksFragment)?.reload()
-        (supportFragmentManager.fragments.getOrNull(2) as? CalendarFragment)?.reload()
-        (supportFragmentManager.fragments.getOrNull(3) as? StatsFragment)?.reload()
+        // FragmentManager order is not the pager order, especially after a theme change.
+        supportFragmentManager.fragments.filter { it.view != null }.forEach {
+            when (it) {
+                is TasksFragment -> it.reload()
+                is CalendarFragment -> it.reload()
+                is StatsFragment -> it.reload()
+            }
+        }
     }
 
     private fun requestNotificationPermissionIfNeeded() {

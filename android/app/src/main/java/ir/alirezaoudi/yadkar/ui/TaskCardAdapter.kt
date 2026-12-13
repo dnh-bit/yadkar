@@ -1,7 +1,8 @@
 package ir.alirezaoudi.yadkar.ui
 
 import android.content.res.ColorStateList
-import android.graphics.Paint
+import com.google.android.material.R.attr
+import com.google.android.material.card.MaterialCardView
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -29,9 +30,17 @@ import ir.alirezaoudi.yadkar.data.TaskSection
  */
 class TaskCardAdapter(
     private val listener: Listener,
-    private val showPinHint: Boolean = true,
     initialTagColors: Map<String, String> = emptyMap(),
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    private var selected = emptySet<Long>()
+
+    fun setSelection(ids: Set<Long>) {
+        if (ids == selected) return
+        selected = ids
+        notifyItemRangeChanged(0, itemCount, DISPLAY_PAYLOAD)
+    }
+
+    fun taskAt(position: Int): Task? = (items.getOrNull(position) as? TaskListItem.TaskRow)?.task
 
     /** Tag → "#RRGGBB". A tag missing here keeps the plain default chip look. */
     private var tagColors: Map<String, String> = initialTagColors
@@ -60,7 +69,7 @@ class TaskCardAdapter(
     interface Listener {
         fun onOpen(task: Task)
         fun onToggle(task: Task, done: Boolean, source: View)
-        fun onPin(task: Task)
+        fun onSelect(task: Task)
     }
 
     fun submit(list: List<Task>, grouped: Boolean = false, now: Long = System.currentTimeMillis()) {
@@ -112,8 +121,9 @@ class TaskCardAdapter(
 
     inner class VH(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val bar: View = itemView.findViewById(R.id.view_category_color)
-        private val check: CheckBox = itemView.findViewById(R.id.cb_done)
-        private val title: TextView = itemView.findViewById(R.id.tv_title)
+        private val check: TaskCheck = itemView.findViewById(R.id.cb_done)
+        private val title: TaskTitle = itemView.findViewById(R.id.tv_title)
+        private val motion = CompletionMotion(itemView, check, title)
         private val notes: TextView = itemView.findViewById(R.id.tv_notes)
         private val dueChip: Chip = itemView.findViewById(R.id.tv_jalali_date)
         private val pinnedChip: Chip = itemView.findViewById(R.id.tv_pinned)
@@ -135,24 +145,29 @@ class TaskCardAdapter(
 
             bar.backgroundTintList = ColorStateList.valueOf(Format.priorityColor(ctx, t.priority))
 
+            val selecting = selected.isNotEmpty()
+            val chosen = t.id in selected
+            val card = itemView as MaterialCardView
+            card.isSelected = chosen
+            card.setCardBackgroundColor(ctx.themeColor(if (chosen) attr.colorPrimaryContainer else attr.colorSurface))
+            card.strokeColor = ctx.themeColor(if (chosen) attr.colorPrimary else attr.colorOutlineVariant)
+            card.strokeWidth = ((if (chosen) 2 else 1) * ctx.resources.displayMetrics.density).toInt()
             check.setOnCheckedChangeListener(null)
-            check.isChecked = t.done
-            check.contentDescription = ctx.getString(
-                if (t.done) R.string.cd_mark_undone_task else R.string.cd_mark_done_task,
-                t.title
-            )
+            check.isChecked = if (selecting) chosen else t.done
+            check.contentDescription = ctx.getString(when {
+                selecting -> R.string.selection_toggle
+                t.done -> R.string.cd_mark_undone_task
+                else -> R.string.cd_mark_done_task
+            }, t.title)
             check.setOnCheckedChangeListener { v, checked ->
-                animateCheck(v, checked)
-                listener.onToggle(t, checked, v)
+                if (selected.isNotEmpty()) listener.onSelect(t)
+                else {
+                    if (checked) motion.start() else motion.reset(false)
+                    listener.onToggle(t, checked, v)
+                }
             }
-
             title.text = t.title
-            title.alpha = if (t.done) 0.55f else 1f
-            title.paintFlags = if (t.done) {
-                title.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
-            } else {
-                title.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
-            }
+            motion.reset(t.done)
 
             if (t.notes.isBlank() || !display.showNotes) {
                 notes.visibility = View.GONE
@@ -176,8 +191,8 @@ class TaskCardAdapter(
                 pinnedChip.text = ctx.getString(R.string.pinned_label)
                 Format.applyChip(
                     pinnedChip,
-                    ContextCompat.getColor(ctx, R.color.md_primary_container),
-                    ContextCompat.getColor(ctx, R.color.md_primary)
+                    ctx.themeColor(attr.colorPrimaryContainer),
+                    ctx.themeColor(attr.colorOnPrimaryContainer)
                 )
             } else {
                 pinnedChip.visibility = View.GONE
@@ -229,13 +244,12 @@ class TaskCardAdapter(
                 subtaskChip.visibility = View.VISIBLE
                 subtaskChip.text = ctx.getString(R.string.subtask_progress, Format.fa(complete), Format.fa(total))
                 subtaskChip.contentDescription = ctx.getString(R.string.subtask_progress_cd, complete, total)
-                // Teal, not the purple of the date chip: "how far along" must not be mistaken for
-                // "when", and a finished checklist turns solid so the state reads at a glance.
+                // A finished checklist gets a solid secondary chip.
                 val finished = complete == total
                 Format.applyChip(
                     subtaskChip,
-                    ContextCompat.getColor(ctx, if (finished) R.color.md_secondary else R.color.md_secondary_container),
-                    ContextCompat.getColor(ctx, if (finished) R.color.md_on_secondary else R.color.md_on_secondary_container),
+                    ctx.themeColor(if (finished) attr.colorSecondary else attr.colorSecondaryContainer),
+                    ctx.themeColor(if (finished) attr.colorOnSecondary else attr.colorOnSecondaryContainer),
                 )
             }
 
@@ -258,14 +272,8 @@ class TaskCardAdapter(
                 }
                 false
             }
-            if (showPinHint) {
-                itemView.setOnLongClickListener {
-                    listener.onPin(t)
-                    true
-                }
-            } else {
-                itemView.setOnLongClickListener(null)
-            }
+            itemView.setOnLongClickListener { listener.onSelect(t); true }
+            check.setOnLongClickListener { listener.onSelect(t); true }
         }
 
         /** Rebuild the tag chips with contrast-corrected user colours. */
@@ -284,12 +292,12 @@ class TaskCardAdapter(
             }
         }
 
-        private fun animateCheck(v: View, checked: Boolean) {
-            if (!checked) return
-            v.animate().scaleX(1.12f).scaleY(1.12f).setDuration(90).withEndAction {
-                v.animate().scaleX(1f).scaleY(1f).setDuration(110).start()
-            }.start()
-        }
+        fun recycle() = motion.reset(false)
+    }
+
+    override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
+        if (holder is VH) holder.recycle()
+        super.onViewRecycled(holder)
     }
 
     /**

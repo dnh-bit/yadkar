@@ -7,7 +7,7 @@ import android.view.View
 import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.content.ContextCompat
+import com.google.android.material.R.attr
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Jalali
 import java.util.Calendar
@@ -59,7 +59,7 @@ object DateGrid {
                 text = label
                 gravity = Gravity.CENTER
                 includeFontPadding = false
-                setTextColor(ContextCompat.getColor(ctx, R.color.md_on_surface_variant))
+                setTextColor(ctx.themeColor(attr.colorOnSurfaceVariant))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
@@ -112,15 +112,15 @@ object DateGrid {
             when {
                 selectedJdn != null && thisJdn == selectedJdn -> {
                     number.setBackgroundResource(R.drawable.bg_day_selected)
-                    number.setTextColor(ContextCompat.getColor(ctx, R.color.md_on_primary))
+                    number.setTextColor(ctx.themeColor(attr.colorOnPrimary))
                 }
                 thisJdn == todayJdn -> {
                     number.setBackgroundResource(R.drawable.bg_day_today)
-                    number.setTextColor(ContextCompat.getColor(ctx, R.color.md_primary))
+                    number.setTextColor(ctx.themeColor(attr.colorOnPrimaryContainer))
                 }
                 else -> {
                     number.background = null
-                    number.setTextColor(ContextCompat.getColor(ctx, R.color.md_on_surface))
+                    number.setTextColor(ctx.themeColor(attr.colorOnSurface))
                 }
             }
             cell.isClickable = true

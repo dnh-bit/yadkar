@@ -74,6 +74,15 @@
         app:layout_constraintTop_toBottomOf="@id/tv_header"
         tools:text="۴ کار باز · ۲ انجام‌شده" />
 
+    <include layout="@layout/selection_bar" />
+    <androidx.constraintlayout.widget.Barrier
+        android:id="@+id/headerBottom"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:barrierDirection="bottom"
+        app:barrierAllowsGoneWidgets="false"
+        app:constraint_referenced_ids="tv_subtitle,layout_header_actions,selectionBar" />
+
     <!-- ===== Search ===== -->
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/searchBox"
@@ -88,7 +97,7 @@
         app:hintEnabled="false"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tv_subtitle"
+        app:layout_constraintTop_toBottomOf="@id/headerBottom"
         app:startIconDrawable="@drawable/ic_search"
         app:startIconTint="?attr/colorOnSurfaceVariant">
 

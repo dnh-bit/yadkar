@@ -3,7 +3,7 @@
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
             <corners android:radius="100dp" />
-            <solid android:color="@color/chart_track" />
+            <solid android:color="?attr/colorOutlineVariant" />
         </shape>
     </item>
     <item android:id="@android:id/progress">

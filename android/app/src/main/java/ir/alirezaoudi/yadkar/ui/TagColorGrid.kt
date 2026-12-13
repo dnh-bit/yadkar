@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.drawable.GradientDrawable
-import android.util.TypedValue
+import com.google.android.material.R.attr
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -69,7 +69,7 @@ object TagColorGrid {
                 // The chosen swatch gets a ring in the on-surface colour: it reads on white and on
                 // near-black, unlike a white ring which would vanish on a light sheet.
                 if (hex == current) {
-                    setStroke(dp(ctx, 3), ContextCompat.getColor(ctx, R.color.md_on_surface))
+                    setStroke(dp(ctx, 3), ctx.themeColor(attr.colorOnSurface))
                 }
             }
             val swatch = View(ctx).apply {
@@ -94,15 +94,7 @@ object TagColorGrid {
     }
 
     /** The surface the card is drawn on — what a tint has to be legible against. */
-    fun surfaceOf(ctx: Context): Int {
-        val tv = TypedValue()
-        if (ctx.theme.resolveAttribute(com.google.android.material.R.attr.colorSurface, tv, true)) {
-            // `data` holds a literal colour; a resource-backed attr puts the id in `resourceId`.
-            if (tv.resourceId != 0) return ContextCompat.getColor(ctx, tv.resourceId)
-            if (tv.type in TypedValue.TYPE_FIRST_COLOR_INT..TypedValue.TYPE_LAST_COLOR_INT) return tv.data
-        }
-        return ContextCompat.getColor(ctx, R.color.md_surface)
-    }
+    fun surfaceOf(ctx: Context): Int = ctx.themeColor(attr.colorSurface)
 
     fun isDark(ctx: Context): Boolean =
         (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==

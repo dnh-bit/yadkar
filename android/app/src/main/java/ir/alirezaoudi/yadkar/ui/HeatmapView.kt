@@ -6,7 +6,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
-import androidx.core.content.ContextCompat
+import com.google.android.material.R.attr
 import ir.alirezaoudi.yadkar.R
 
 /**
@@ -20,10 +20,10 @@ class HeatmapView @JvmOverloads constructor(
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var cells: List<Int> = emptyList()
-    private val emptyColor = ContextCompat.getColor(context, R.color.heat_empty)
-    private val lowColor = ContextCompat.getColor(context, R.color.heat_low)
-    private val midColor = ContextCompat.getColor(context, R.color.heat_mid)
-    private val highColor = ContextCompat.getColor(context, R.color.heat_high)
+    private val emptyColor = context.themeColor(attr.colorSurfaceVariant)
+    private val lowColor = context.themeColor(R.attr.heatLow)
+    private val midColor = context.themeColor(R.attr.heatMid)
+    private val highColor = context.themeColor(attr.colorPrimary)
 
     private val days = 84
     private val columns = 12

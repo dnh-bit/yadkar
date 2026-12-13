@@ -6,7 +6,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
-import androidx.core.content.ContextCompat
+import com.google.android.material.R.attr
 import androidx.core.content.res.ResourcesCompat
 import ir.alirezaoudi.yadkar.R
 import kotlin.math.max
@@ -31,14 +31,14 @@ class BarChartView @JvmOverloads constructor(
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = 11f * resources.displayMetrics.scaledDensity
-        color = ContextCompat.getColor(context, R.color.md_on_surface_variant)
+        color = context.themeColor(attr.colorOnSurfaceVariant)
         // Canvas text does not pick up the theme font, so the chart asks for Vazirmatn itself.
         typeface = regularTypeface
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = 11f * resources.displayMetrics.scaledDensity
-        color = ContextCompat.getColor(context, R.color.md_on_surface)
+        color = context.themeColor(attr.colorOnSurface)
         typeface = mediumTypeface
         isFakeBoldText = true
     }
@@ -47,8 +47,8 @@ class BarChartView @JvmOverloads constructor(
     private var values: List<Int> = emptyList()
 
     init {
-        barPaint.color = ContextCompat.getColor(context, R.color.chart_bar)
-        trackPaint.color = ContextCompat.getColor(context, R.color.chart_track)
+        barPaint.color = context.themeColor(attr.colorPrimary)
+        trackPaint.color = context.themeColor(attr.colorOutlineVariant)
     }
 
     fun submit(newLabels: List<String>, newValues: List<Int>) {

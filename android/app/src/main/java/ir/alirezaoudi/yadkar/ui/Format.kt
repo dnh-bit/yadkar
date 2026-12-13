@@ -3,6 +3,7 @@ package ir.alirezaoudi.yadkar.ui
 import android.content.Context
 import android.content.res.ColorStateList
 import androidx.core.content.ContextCompat
+import com.google.android.material.R.attr
 import com.google.android.material.chip.Chip
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Jalali
@@ -114,7 +115,8 @@ object Format {
         return when {
             task.done -> pair(ctx, R.color.priority_low_container, R.color.status_done)
             task.isOverdue -> pair(ctx, R.color.priority_urgent_container, R.color.priority_urgent)
-            isSameDay(due, now) -> pair(ctx, R.color.md_primary_container, R.color.md_primary)
+            isSameDay(due, now) -> ctx.themeColor(attr.colorPrimaryContainer) to
+                ctx.themeColor(attr.colorOnPrimaryContainer)
             else -> pair(ctx, R.color.priority_none_container, R.color.priority_none)
         }
     }

@@ -60,7 +60,15 @@
         <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.Yadkar.Small</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Yadkar.Medium</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.Yadkar.Large</item>
-        <item name="colorControlHighlight">@color/ripple_primary</item>
+        <item name="heatLow">@color/heat_low</item>
+        <item name="heatMid">@color/heat_mid</item>
+        <item name="colorAccent">?attr/colorPrimary</item>
+        <item name="android:colorAccent">?attr/colorPrimary</item>
+        <item name="android:colorPrimary">?attr/colorPrimary</item>
+        <item name="colorControlActivated">?attr/colorPrimary</item>
+        <item name="android:colorControlActivated">?attr/colorPrimary</item>
+        <item name="colorControlHighlight">@color/appearance_ripple</item>
+        <item name="android:colorControlHighlight">@color/appearance_ripple</item>
     </style>
 
     <style name="Theme.Yadkar.Splash" parent="Theme.Yadkar">

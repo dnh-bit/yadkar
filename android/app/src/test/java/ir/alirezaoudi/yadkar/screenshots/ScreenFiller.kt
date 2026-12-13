@@ -32,7 +32,7 @@ object ScreenFiller {
     private val noop = object : TaskCardAdapter.Listener {
         override fun onOpen(task: Task) = Unit
         override fun onToggle(task: Task, done: Boolean, source: View) = Unit
-        override fun onPin(task: Task) = Unit
+        override fun onSelect(task: Task) = Unit
     }
 
     /** The app version shown on the settings footer (mirrors the manifest). */
@@ -125,7 +125,7 @@ object ScreenFiller {
             setBackgroundColor(ctx.getColor(R.color.md_background))
             setPadding(dp(ctx, 4), dp(ctx, 20), dp(ctx, 4), dp(ctx, 20))
         }
-        val adapter = TaskCardAdapter(noop, true, tagColors)
+        val adapter = TaskCardAdapter(noop, tagColors)
         adapter.submit(tasks)
         tasks.indices.forEach { index ->
             // Ask the adapter for the view type instead of assuming 0: the adapter has two

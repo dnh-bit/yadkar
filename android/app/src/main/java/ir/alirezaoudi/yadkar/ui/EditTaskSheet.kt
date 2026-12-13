@@ -19,6 +19,7 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.PopupMenu
 import androidx.core.content.ContextCompat
+import com.google.android.material.R.attr
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -154,7 +155,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                     }
                     setTextAppearance(R.style.TextAppearance_Yadkar_Body)
                     text = subtask.title
-                    setTextColor(ContextCompat.getColor(requireContext(), if (subtask.done) R.color.md_on_surface_variant else R.color.md_on_surface))
+                    setTextColor(context.themeColor(if (subtask.done) attr.colorOnSurfaceVariant else attr.colorOnSurface))
                     if (subtask.done) {
                         paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
                         alpha = 0.65f
@@ -167,7 +168,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                     requireContext().theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, selectable, true)
                     setBackgroundResource(selectable.resourceId)
                     setImageResource(R.drawable.ic_delete)
-                    imageTintList = android.content.res.ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.md_error))
+                    imageTintList = android.content.res.ColorStateList.valueOf(context.themeColor(attr.colorError))
                     contentDescription = getString(R.string.delete_subtask)
                     setOnClickListener {
                         pendingSubtasks = pendingSubtasks.filterNot { it.id == subtask.id }.toMutableList()

@@ -121,7 +121,7 @@
                 android:layout_marginTop="@dimen/space_2"
                 android:lineSpacingMultiplier="1.2"
                 android:text="@string/agent_key_warning"
-                android:textColor="@color/md_error" />
+                android:textColor="?attr/colorError" />
         </LinearLayout>
 
         <!-- 5. State-driven actions -->
@@ -195,7 +195,7 @@
                 android:layout_gravity="start"
                 android:layout_marginTop="@dimen/space_1"
                 android:text="@string/agent_revoke"
-                android:textColor="@color/md_error"
+                android:textColor="?attr/colorError"
                 android:visibility="gone"
                 app:icon="@null" />
         </LinearLayout>

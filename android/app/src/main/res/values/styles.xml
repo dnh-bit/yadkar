@@ -96,7 +96,7 @@
         <item name="cardElevation">0dp</item>
         <item name="strokeColor">?attr/colorOutlineVariant</item>
         <item name="strokeWidth">1dp</item>
-        <item name="rippleColor">@color/ripple_primary</item>
+        <item name="rippleColor">?attr/colorControlHighlight</item>
     </style>
     <style name="Widget.Yadkar.Card.Flat">
         <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
@@ -109,8 +109,9 @@
         <item name="cardBackgroundColor">?attr/colorSurface</item>
         <item name="cardCornerRadius">@dimen/radius_lg</item>
         <item name="cardElevation">@dimen/elevation_low</item>
-        <item name="strokeWidth">0dp</item>
-        <item name="rippleColor">@color/ripple_primary</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="rippleColor">?attr/colorControlHighlight</item>
     </style>
 
     <!-- ===== Buttons ===== -->
@@ -131,14 +132,13 @@
         <item name="android:textAppearance">@style/TextAppearance.Yadkar.Button</item>
         <item name="cornerRadius">@dimen/radius_md</item>
     </style>
-    <!-- Tonal button bound to the brand container. The stock tonal role is teal in this palette,
-         which is exactly the colour the owner rejected on the old framework clock. -->
+    <!-- Quick time choices use the selected primary container, not the stock secondary. -->
     <style name="Widget.Yadkar.Button.BrandTonal" parent="Widget.Material3.Button.TonalButton">
         <item name="android:minHeight">40dp</item>
         <item name="android:textAppearance">@style/TextAppearance.Yadkar.Button</item>
         <item name="cornerRadius">@dimen/radius_md</item>
-        <item name="backgroundTint">@color/md_primary_container</item>
-        <item name="android:textColor">@color/md_on_primary_container</item>
+        <item name="backgroundTint">?attr/colorPrimaryContainer</item>
+        <item name="android:textColor">?attr/colorOnPrimaryContainer</item>
     </style>
     <style name="Widget.Yadkar.Button.Text" parent="Widget.Material3.Button.TextButton">
         <item name="android:minHeight">48dp</item>
@@ -199,15 +199,15 @@
 
     <!-- ===== FAB ===== -->
     <style name="Widget.Yadkar.Fab" parent="Widget.Material3.FloatingActionButton.Primary">
-        <item name="backgroundTint">@color/md_primary</item>
-        <item name="tint">@color/md_on_primary</item>
+        <item name="backgroundTint">?attr/colorPrimary</item>
+        <item name="tint">?attr/colorOnPrimary</item>
         <item name="elevation">@dimen/elevation_high</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Yadkar.Medium</item>
     </style>
 
     <!-- ===== Bottom navigation ===== -->
     <style name="Widget.Yadkar.BottomNav" parent="Widget.Material3.BottomNavigationView">
-        <item name="android:background">@color/md_surface</item>
+        <item name="android:background">?attr/colorSurface</item>
         <item name="itemIconTint">@color/nav_item_color</item>
         <item name="itemTextColor">@color/nav_item_color</item>
         <item name="itemActiveIndicatorStyle">@style/Widget.Yadkar.BottomNav.Indicator</item>
@@ -236,6 +236,9 @@
 
     <!-- ===== Dialog ===== -->
     <style name="ThemeOverlay.Yadkar.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="android:colorAccent">?attr/colorPrimary</item>
+        <item name="colorControlActivated">?attr/colorPrimary</item>
+        <item name="android:colorControlActivated">?attr/colorPrimary</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Yadkar.Large</item>
     </style>
 
@@ -274,6 +277,6 @@
         <item name="android:textSize">14sp</item>
     </style>
     <style name="Widget.Yadkar.NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:color">@color/md_primary_container</item>
+        <item name="android:color">?attr/colorPrimaryContainer</item>
     </style>
 </resources>

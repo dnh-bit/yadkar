@@ -1,0 +1,181 @@
+<resources>
+    <string name="settings_section_appearance">ظاهر</string>
+    <string name="appearance_system">مطابق سیستم</string>
+    <string name="appearance_light">روشن</string>
+    <string name="appearance_dark">تیره</string>
+    <string name="appearance_amoled">مشکی خالص (AMOLED)</string>
+    <string name="appearance_accent">رنگ اصلی برنامه</string>
+    <string name="accent_purple">بنفش</string>
+    <string name="accent_blue">آبی</string>
+    <string name="accent_cyan">آبی آسمانی</string>
+    <string name="accent_teal">فیروزه‌ای</string>
+    <string name="accent_green">سبز</string>
+    <string name="accent_orange">نارنجی</string>
+    <string name="accent_red">قرمز</string>
+    <string name="accent_pink">صورتی</string>
+
+    <attr name="heatLow" format="color" />
+    <attr name="heatMid" format="color" />
+
+    <!-- Applied last, on top of the night palette. Keep raised dialogs and fields
+         distinguishable from the black canvas and outlined cards. -->
+    <style name="AppearanceAmoled" parent="">
+        <item name="android:colorBackground">#000000</item>
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:statusBarColor">#000000</item>
+        <item name="android:navigationBarColor">#000000</item>
+        <item name="colorSurface">#000000</item>
+        <item name="colorSurfaceDim">#000000</item>
+        <item name="colorSurfaceBright">#252525</item>
+        <item name="colorSurfaceContainerLowest">#000000</item>
+        <item name="colorSurfaceContainerLow">#000000</item>
+        <item name="colorSurfaceContainer">#000000</item>
+        <item name="colorSurfaceContainerHigh">#151515</item>
+        <item name="colorSurfaceContainerHighest">#202020</item>
+        <item name="colorSurfaceVariant">#232323</item>
+        <item name="colorOnSurface">#F5F5F5</item>
+        <item name="colorOnSurfaceVariant">#C8C8C8</item>
+        <item name="colorOutline">#888888</item>
+        <item name="colorOutlineVariant">#484848</item>
+    </style>
+
+    <!-- Material Color Utilities Scheme.light(seed), with primary tones 78/60
+         for the intermediate heatmap steps. Preserve Yadkar's original purple ramp. -->
+    <style name="Accent_purple" parent="">
+        <item name="colorPrimary">#7C5CFF</item>
+        <!-- White on the exact brand purple falls short of 4.5:1. -->
+        <item name="colorOnPrimary">#0B0616</item>
+        <item name="colorPrimaryContainer">#EDE7FF</item>
+        <item name="colorOnPrimaryContainer">#241357</item>
+        <item name="colorPrimaryInverse">#C9BDFF</item>
+        <item name="colorSecondary">#605C71</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#E6DFF9</item>
+        <item name="colorOnSecondaryContainer">#1C192B</item>
+        <item name="colorTertiary">#7C5263</item>
+        <item name="colorOnTertiary">#FFFFFF</item>
+        <item name="colorTertiaryContainer">#FFD8E6</item>
+        <item name="colorOnTertiaryContainer">#301120</item>
+        <item name="heatLow">#C9BCFF</item>
+        <item name="heatMid">#A38CFF</item>
+    </style>
+    <style name="Accent_blue" parent="">
+        <item name="colorPrimary">#004EE8</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#DCE1FF</item>
+        <item name="colorOnPrimaryContainer">#001550</item>
+        <item name="colorPrimaryInverse">#B6C4FF</item>
+        <item name="colorSecondary">#595D72</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#DEE1F9</item>
+        <item name="colorOnSecondaryContainer">#161B2C</item>
+        <item name="colorTertiary">#75546F</item>
+        <item name="colorOnTertiary">#FFFFFF</item>
+        <item name="colorTertiaryContainer">#FFD7F5</item>
+        <item name="colorOnTertiaryContainer">#2C122A</item>
+        <item name="heatLow">#AFBEFF</item>
+        <item name="heatMid">#6889FF</item>
+    </style>
+    <style name="Accent_cyan" parent="">
+        <item name="colorPrimary">#006689</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#C3E8FF</item>
+        <item name="colorOnPrimaryContainer">#001E2C</item>
+        <item name="colorPrimaryInverse">#78D1FF</item>
+        <item name="colorSecondary">#4E616D</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#D1E5F3</item>
+        <item name="colorOnSecondaryContainer">#091E28</item>
+        <item name="colorTertiary">#605A7D</item>
+        <item name="colorOnTertiary">#FFFFFF</item>
+        <item name="colorTertiaryContainer">#E6DEFF</item>
+        <item name="colorOnTertiaryContainer">#1C1736</item>
+        <item name="heatLow">#65CCFF</item>
+        <item name="heatMid">#0B9BCF</item>
+    </style>
+    <style name="Accent_teal" parent="">
+        <item name="colorPrimary">#006A60</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#74F8E5</item>
+        <item name="colorOnPrimaryContainer">#00201C</item>
+        <item name="colorPrimaryInverse">#53DBC9</item>
+        <item name="colorSecondary">#4A635F</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#CCE8E2</item>
+        <item name="colorOnSecondaryContainer">#05201C</item>
+        <item name="colorTertiary">#456179</item>
+        <item name="colorOnTertiary">#FFFFFF</item>
+        <item name="colorTertiaryContainer">#CCE5FF</item>
+        <item name="colorOnTertiaryContainer">#001E31</item>
+        <item name="heatLow">#61D3C3</item>
+        <item name="heatMid">#21A293</item>
+    </style>
+    <style name="Accent_green" parent="">
+        <item name="colorPrimary">#106D20</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#9DF898</item>
+        <item name="colorOnPrimaryContainer">#002204</item>
+        <item name="colorPrimaryInverse">#82DB7E</item>
+        <item name="colorSecondary">#52634F</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#D5E8CE</item>
+        <item name="colorOnSecondaryContainer">#111F0F</item>
+        <item name="colorTertiary">#38656A</item>
+        <item name="colorOnTertiary">#FFFFFF</item>
+        <item name="colorTertiaryContainer">#BCEBF0</item>
+        <item name="colorOnTertiaryContainer">#002023</item>
+        <item name="heatLow">#7DD579</item>
+        <item name="heatMid">#4DA24E</item>
+    </style>
+    <style name="Accent_orange" parent="">
+        <item name="colorPrimary">#964900</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#FFDCC6</item>
+        <item name="colorOnPrimaryContainer">#311300</item>
+        <item name="colorPrimaryInverse">#FFB786</item>
+        <item name="colorSecondary">#755846</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#FFDCC6</item>
+        <item name="colorOnSecondaryContainer">#2B1708</item>
+        <item name="colorTertiary">#606134</item>
+        <item name="colorOnTertiary">#FFFFFF</item>
+        <item name="colorTertiaryContainer">#E5E6AD</item>
+        <item name="colorOnTertiaryContainer">#1C1D00</item>
+        <item name="heatLow">#FFAF78</item>
+        <item name="heatMid">#E27200</item>
+    </style>
+    <style name="Accent_red" parent="">
+        <item name="colorPrimary">#BA1A20</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#FFDAD6</item>
+        <item name="colorOnPrimaryContainer">#410003</item>
+        <item name="colorPrimaryInverse">#FFB3AC</item>
+        <item name="colorSecondary">#775653</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#FFDAD6</item>
+        <item name="colorOnSecondaryContainer">#2C1513</item>
+        <item name="colorTertiary">#725B2E</item>
+        <item name="colorOnTertiary">#FFFFFF</item>
+        <item name="colorTertiaryContainer">#FEDEA6</item>
+        <item name="colorOnTertiaryContainer">#261900</item>
+        <item name="heatLow">#FFABA4</item>
+        <item name="heatMid">#FF544E</item>
+    </style>
+    <style name="Accent_pink" parent="">
+        <item name="colorPrimary">#BA0060</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#FFD9E2</item>
+        <item name="colorOnPrimaryContainer">#3F001C</item>
+        <item name="colorPrimaryInverse">#FFB1C7</item>
+        <item name="colorSecondary">#74565E</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#FFD9E2</item>
+        <item name="colorOnSecondaryContainer">#2B151C</item>
+        <item name="colorTertiary">#7C5634</item>
+        <item name="colorOnTertiary">#FFFFFF</item>
+        <item name="colorTertiaryContainer">#FFDCC1</item>
+        <item name="colorOnTertiaryContainer">#2E1600</item>
+        <item name="heatLow">#FFA8C1</item>
+        <item name="heatMid">#FF4993</item>
+    </style>
+</resources>

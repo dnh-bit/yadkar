@@ -1,0 +1,24 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/selectionBar"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="60dp"
+    android:layoutDirection="rtl"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="4dp"
+    android:background="?attr/colorPrimaryContainer"
+    android:visibility="gone"
+    app:layout_constraintTop_toTopOf="parent">
+    <ImageButton android:id="@+id/selectionClose" style="@style/SelectionButton"
+        android:src="@drawable/ic_selection_close" android:contentDescription="@string/close" />
+    <TextView android:id="@+id/selectionCount" style="@style/TextAppearance.Yadkar.Label"
+        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:accessibilityLiveRegion="polite" android:textColor="?attr/colorOnPrimaryContainer" />
+    <ImageButton android:id="@+id/selectionComplete" style="@style/SelectionButton"
+        android:src="@drawable/ic_check" android:contentDescription="@string/swipe_complete" />
+    <ImageButton android:id="@+id/selectionDelete" style="@style/SelectionButton"
+        android:src="@drawable/ic_delete" android:contentDescription="@string/swipe_delete" />
+    <ImageButton android:id="@+id/selectionMore" style="@style/SelectionButton"
+        android:src="@drawable/ic_more_vert" android:contentDescription="@string/selection_more" />
+</LinearLayout>

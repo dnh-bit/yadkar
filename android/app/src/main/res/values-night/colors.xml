@@ -6,15 +6,15 @@
     <color name="md_on_primary_container">#E7E0FF</color>
     <color name="md_primary_inverse">#5A3FE0</color>
 
-    <color name="md_secondary">#4FD1C5</color>
-    <color name="md_on_secondary">#00312C</color>
-    <color name="md_secondary_container">#124C46</color>
-    <color name="md_on_secondary_container">#CFF6F1</color>
+    <color name="md_secondary">#C9C3DC</color>
+    <color name="md_on_secondary">#312E41</color>
+    <color name="md_secondary_container">#484459</color>
+    <color name="md_on_secondary_container">#E6DFF9</color>
 
-    <color name="md_tertiary">#7DD3FC</color>
-    <color name="md_on_tertiary">#042F42</color>
-    <color name="md_tertiary_container">#0E4157</color>
-    <color name="md_on_tertiary_container">#D9F1FF</color>
+    <color name="md_tertiary">#EDB8CC</color>
+    <color name="md_on_tertiary">#492535</color>
+    <color name="md_tertiary_container">#623B4C</color>
+    <color name="md_on_tertiary_container">#FFD8E6</color>
 
     <color name="md_surface">#14111C</color>
     <color name="md_surface_container_lowest">#0D0B14</color>
@@ -54,12 +54,7 @@
     <color name="status_done">#4ADE80</color>
     <color name="status_info">#60A5FA</color>
 
-    <color name="chart_track">#2C2740</color>
-    <color name="chart_bar">#B7A6FF</color>
-    <color name="heat_empty">#241F31</color>
     <color name="heat_low">#463A78</color>
     <color name="heat_mid">#6E56C9</color>
-    <color name="heat_high">#B7A6FF</color>
     <color name="scrim_overlay">#66000000</color>
-    <color name="ripple_primary">#55B7A6FF</color>
 </resources>

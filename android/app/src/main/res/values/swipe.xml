@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_swipe">حرکت کشویی</string>
+    <string name="swipe_right">کشیدن به راست</string>
+    <string name="swipe_left">کشیدن به چپ</string>
+    <string name="swipe_complete">تکمیل</string>
+    <string name="swipe_delete">حذف</string>
+    <string name="swipe_snooze">تعویق</string>
+    <string name="swipe_pin">سنجاق</string>
+    <string name="swipe_none">هیچ‌کدام</string>
+
+    <!-- Saturated surfaces keep the white icon and text legible in either theme. -->
+    <color name="swipe_complete">#097966</color>
+    <color name="swipe_delete">#C52D42</color>
+    <color name="swipe_snooze">#1767AB</color>
+    <color name="swipe_pin">#6A48CD</color>
+    <dimen name="swipe_label">13sp</dimen>
+</resources>

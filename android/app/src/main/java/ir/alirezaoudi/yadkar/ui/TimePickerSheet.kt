@@ -1,11 +1,12 @@
 package ir.alirezaoudi.yadkar.ui
 
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.core.content.ContextCompat
+import com.google.android.material.R.attr
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
 import ir.alirezaoudi.yadkar.R
@@ -101,13 +102,10 @@ class TimePickerSheet : BottomSheetDialogFragment() {
         // Mirror the current minute on the quick chips so the sheet never looks unselected.
         chips.forEachIndexed { index, chip ->
             val on = minute == index * 15
-            chip.backgroundTintList = ContextCompat.getColorStateList(
-                requireContext(),
-                if (on) R.color.md_primary else R.color.md_primary_container,
+            chip.backgroundTintList = ColorStateList.valueOf(
+                chip.context.themeColor(if (on) attr.colorPrimary else attr.colorPrimaryContainer),
             )
-            chip.setTextColor(
-                ContextCompat.getColor(requireContext(), if (on) R.color.md_on_primary else R.color.md_on_primary_container),
-            )
+            chip.setTextColor(chip.context.themeColor(if (on) attr.colorOnPrimary else attr.colorOnPrimaryContainer))
         }
     }
 }

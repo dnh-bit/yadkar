@@ -6,6 +6,6 @@
       dark theme, and the light container alone was only a shade off the light background, so the
       badge gets a hairline edge to hold its shape in both themes.
     -->
-    <solid android:color="@color/md_primary_container" />
-    <stroke android:width="1dp" android:color="@color/md_primary_inverse" />
+    <solid android:color="?attr/colorPrimaryContainer" />
+    <stroke android:width="1dp" android:color="?attr/colorPrimaryInverse" />
 </shape>

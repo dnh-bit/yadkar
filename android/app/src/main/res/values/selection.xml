@@ -1,0 +1,26 @@
+<resources>
+    <string name="selection_count">%1$s انتخاب‌شده</string>
+    <string name="selection_toggle">انتخاب «%1$s»</string>
+    <string name="selection_more">اقدام‌های بیشتر</string>
+    <string name="selection_all">انتخاب همه</string>
+    <string name="selection_move">انتقال به پروژه</string>
+    <string name="selection_tag">افزودن برچسب</string>
+    <string name="selection_new_project">پروژهٔ جدید</string>
+    <string name="selection_new_tag">برچسب جدید</string>
+    <string name="selection_invalid">یک نام بدون جداکننده بنویسید.</string>
+    <string name="selection_inbox">صندوق ورودی</string>
+    <string name="selection_completed">%1$s کار تکمیل شد</string>
+    <string name="selection_deleted">%1$s کار حذف شد</string>
+    <string name="selection_moved">%1$s کار منتقل شد</string>
+    <string name="selection_tagged">برچسب به %1$s کار اضافه شد</string>
+    <string name="task_postponed">یادآوری برای یک ساعت دیگر تنظیم شد</string>
+    <string name="task_unchanged">تغییری لازم نبود</string>
+    <string name="task_write_failed">ذخیره نشد؛ دوباره تلاش کنید.</string>
+    <style name="SelectionButton" parent="">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:tint">?attr/colorOnPrimaryContainer</item>
+    </style>
+</resources>

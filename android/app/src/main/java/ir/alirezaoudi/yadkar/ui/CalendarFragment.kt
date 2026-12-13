@@ -8,7 +8,7 @@ import android.view.ViewGroup
 import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.content.ContextCompat
+import com.google.android.material.R.attr
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +16,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.snackbar.Snackbar
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Db
 import ir.alirezaoudi.yadkar.data.DisplayPrefs
@@ -36,7 +35,8 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
     private var tasks: List<Task> = emptyList()
     private var counts: Map<String, Int> = emptyMap()
     private var loadGeneration = 0
-    private lateinit var adapter: TaskCardAdapter
+    private lateinit var cards: TaskInteractions
+    private val adapter get() = cards.adapter
 
     private lateinit var monthLabel: TextView
     private lateinit var grid: GridLayout
@@ -58,34 +58,12 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
             Calendar.getInstance().get(Calendar.MONTH) + 1,
             Calendar.getInstance().get(Calendar.DAY_OF_MONTH)
         )
-        jy = today[0]
-        jm = today[1]
-        selectedJdn = Jalali.j2d(today[0], today[1], today[2])
+        jy = savedInstanceState?.getInt("jy", today[0]) ?: today[0]
+        jm = savedInstanceState?.getInt("jm", today[1]) ?: today[1]
+        selectedJdn = savedInstanceState?.getInt("selectedJdn")?.takeIf { it > 0 }
+            ?: Jalali.j2d(today[0], today[1], today[2])
 
-        adapter = TaskCardAdapter(object : TaskCardAdapter.Listener {
-            override fun onOpen(task: Task) {
-                EditTaskSheet.newInstance(task.id).show(parentFragmentManager, "edit")
-            }
-
-            override fun onToggle(task: Task, done: Boolean, source: View) {
-                val nextId = TaskActions.setDone(requireContext(), task, done)
-                source.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-                load()
-                if (done) {
-                    Snackbar.make(requireView(), getString(R.string.task_done), Snackbar.LENGTH_LONG)
-                        .setAction(R.string.undo) {
-                            TaskActions.undoDone(requireContext(), task, nextId)
-                            load()
-                        }
-                        .show()
-                }
-            }
-
-            override fun onPin(task: Task) {
-                TaskActions.togglePinned(requireContext(), task)
-                load()
-            }
-        }, showPinHint = false)
+        cards = TaskInteractions(this, view, agendaList) { tasks }
 
         agendaList.layoutManager = LinearLayoutManager(requireContext())
         agendaList.adapter = adapter
@@ -106,6 +84,15 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
         }
 
         load()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (selectedJdn > 0) {
+            outState.putInt("jy", jy)
+            outState.putInt("jm", jm)
+            outState.putInt("selectedJdn", selectedJdn)
+        }
     }
 
     fun reload() {
@@ -164,7 +151,7 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
                 text = name.replace("‌", "")
                 textSize = 11f
                 gravity = Gravity.CENTER
-                setTextColor(ContextCompat.getColor(ctx, R.color.md_on_surface_variant))
+                setTextColor(ctx.themeColor(attr.colorOnSurfaceVariant))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
             weekHeader.addView(tv)
@@ -216,23 +203,15 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
             when {
                 jdn == selectedJdn -> {
                     number.setBackgroundResource(R.drawable.bg_day_selected)
-                    number.setTextColor(ContextCompat.getColor(ctx, R.color.md_on_primary))
-                    // The dot sits below the circle now, so it keeps the accent colour and
-                    // stays visible instead of blending into the filled day.
-                    dot.backgroundTintList = android.content.res.ColorStateList.valueOf(
-                        ContextCompat.getColor(ctx, R.color.md_primary)
-                    )
+                    number.setTextColor(ctx.themeColor(attr.colorOnPrimary))
                 }
                 jdn == todayJdn -> {
                     number.setBackgroundResource(R.drawable.bg_day_today)
-                    number.setTextColor(ContextCompat.getColor(ctx, R.color.md_primary))
+                    number.setTextColor(ctx.themeColor(attr.colorOnPrimaryContainer))
                 }
                 else -> {
                     number.setBackgroundResource(0)
-                    number.setTextColor(ContextCompat.getColor(ctx, R.color.md_on_surface))
-                    dot.backgroundTintList = android.content.res.ColorStateList.valueOf(
-                        ContextCompat.getColor(ctx, R.color.md_primary)
-                    )
+                    number.setTextColor(ctx.themeColor(attr.colorOnSurface))
                 }
             }
 
@@ -253,7 +232,7 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
                     .thenBy { it.dueMillis ?: Long.MAX_VALUE }
                     .thenByDescending { it.priority.rank }
             )
-        adapter.submit(dayTasks)
+        cards.submit(dayTasks)
         agendaEmpty.visibility = if (dayTasks.isEmpty()) View.VISIBLE else View.GONE
         val label = Format.jalaliLong(midday(selectedJdn))
         agendaLabel.text = if (dayTasks.isEmpty()) {

@@ -377,28 +377,28 @@
                         android:layout_height="11dp"
                         android:layout_margin="@dimen/space_1"
                         android:background="@drawable/bg_day_selected"
-                        android:backgroundTint="@color/heat_empty" />
+                        android:backgroundTint="?attr/colorSurfaceVariant" />
 
                     <View
                         android:layout_width="11dp"
                         android:layout_height="11dp"
                         android:layout_margin="@dimen/space_1"
                         android:background="@drawable/bg_day_selected"
-                        android:backgroundTint="@color/heat_low" />
+                        android:backgroundTint="?attr/heatLow" />
 
                     <View
                         android:layout_width="11dp"
                         android:layout_height="11dp"
                         android:layout_margin="@dimen/space_1"
                         android:background="@drawable/bg_day_selected"
-                        android:backgroundTint="@color/heat_mid" />
+                        android:backgroundTint="?attr/heatMid" />
 
                     <View
                         android:layout_width="11dp"
                         android:layout_height="11dp"
                         android:layout_margin="@dimen/space_1"
                         android:background="@drawable/bg_day_selected"
-                        android:backgroundTint="@color/heat_high" />
+                        android:backgroundTint="?attr/colorPrimary" />
 
                     <TextView
                         style="@style/TextAppearance.Yadkar.BodySmall"

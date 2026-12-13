@@ -12,7 +12,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
@@ -28,7 +27,7 @@ import java.util.Locale
  * "Reminder health": live proof on the device that notifications, exact alarms and
  * battery exemption are in place, plus a list of the alarms the app has scheduled.
  */
-class ReminderHealthActivity : AppCompatActivity() {
+class ReminderHealthActivity : ThemedActivity() {
     private var lastExact = false
 
     private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }

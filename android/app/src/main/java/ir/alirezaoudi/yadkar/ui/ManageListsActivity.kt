@@ -11,7 +11,7 @@ import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.R.attr
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Db
 import ir.alirezaoudi.yadkar.data.SyncEngine
@@ -26,7 +26,7 @@ import ir.alirezaoudi.yadkar.data.TagColors
  * ([TagColorSheet]) and the row shows the current colour as a swatch. Renaming moved to the long
  * press, because colour is the far more frequent action here.
  */
-class ManageListsActivity : AppCompatActivity() {
+class ManageListsActivity : ThemedActivity() {
 
     private lateinit var db: Db
     private lateinit var listView: ListView
@@ -61,7 +61,7 @@ class ManageListsActivity : AppCompatActivity() {
                 if (position < data.size) {
                     val name = data[position]
                     tv.text = name
-                    tv.setTextColor(getColor(R.color.md_on_surface))
+                    tv.setTextColor(themeColor(attr.colorOnSurface))
                     chevron.visibility = View.VISIBLE
                     if (mode == "tags") {
                         // A colourless tag shows a hollow ring, so "no colour" is a visible state
@@ -74,7 +74,7 @@ class ManageListsActivity : AppCompatActivity() {
                                 setColor(color)
                             } else {
                                 setColor(0x00000000)
-                                setStroke(dp(1.5f), getColor(R.color.md_outline))
+                                setStroke(dp(1.5f), themeColor(attr.colorOutline))
                             }
                         }
                     } else {
@@ -82,7 +82,7 @@ class ManageListsActivity : AppCompatActivity() {
                     }
                 } else {
                     tv.text = "+ " + getString(R.string.add)
-                    tv.setTextColor(getColor(R.color.md_primary))
+                    tv.setTextColor(themeColor(attr.colorPrimary))
                     chevron.visibility = View.GONE
                     dot.visibility = View.GONE
                 }
