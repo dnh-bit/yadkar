@@ -215,12 +215,7 @@ class TasksFragment : Fragment(R.layout.fragment_tasks) {
     private fun visible(now: Long): List<Task> {
         var list = allTasks.filter { matchesFilter(it, filter, now) && matchesQuery(it, query) }
         list = when (sort) {
-            SortMode.DUE -> list.sortedWith(
-                compareBy<Task> { it.done }
-                    .thenByDescending { it.pinned }
-                    .thenBy { it.dueMillis ?: Long.MAX_VALUE }
-                    .thenByDescending { it.priority.rank }
-            )
+            SortMode.DUE -> list.sortedWith(ir.alirezaoudi.yadkar.data.dueOrder)
             SortMode.PRIORITY -> list.sortedWith(
                 compareBy<Task> { it.done }
                     .thenByDescending { it.pinned }

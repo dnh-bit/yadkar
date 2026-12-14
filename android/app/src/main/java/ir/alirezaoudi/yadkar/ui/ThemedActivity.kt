@@ -43,6 +43,11 @@ abstract class ThemedActivity : AppCompatActivity() {
         Appearance.preferences(this).registerOnSharedPreferenceChangeListener(listener)
     }
 
+    override fun onResume() {
+        super.onResume()
+        ir.alirezaoudi.yadkar.widget.HomeWidgets.request(this)
+    }
+
     override fun onDestroy() {
         Appearance.preferences(this).unregisterOnSharedPreferenceChangeListener(listener)
         super.onDestroy()

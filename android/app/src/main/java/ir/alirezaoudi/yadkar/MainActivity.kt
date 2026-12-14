@@ -83,6 +83,16 @@ class MainActivity : ThemedActivity(), EditTaskSheet.Parent, EditTaskSheet.UndoH
     /** Tapping a reminder opens the task that fired instead of just the app. */
     private fun handleNotificationIntent(intent: Intent?) {
         val i = intent ?: return
+        if (i.action == ir.alirezaoudi.yadkar.widget.HomeWidgets.ADD) {
+            i.action = null
+            pager.post {
+                if (!isFinishing && !isDestroyed && !supportFragmentManager.isStateSaved &&
+                    supportFragmentManager.findFragmentByTag("edit") == null) {
+                    EditTaskSheet().show(supportFragmentManager, "edit")
+                }
+            }
+            return
+        }
         val id = i.getLongExtra(ir.alirezaoudi.yadkar.reminder.ReminderLogic.EXTRA_TASK_ID, 0L)
         if (id <= 0L) return
         i.removeExtra(ir.alirezaoudi.yadkar.reminder.ReminderLogic.EXTRA_TASK_ID)

@@ -75,6 +75,7 @@ class SettingsActivity : ThemedActivity() {
                         // orphaned and nothing would ever fire. Rebuild them from the restored
                         // data, exactly as a reboot does.
                         ReminderScheduler.rescheduleAll(this)
+                        ir.alirezaoudi.yadkar.widget.HomeWidgets.request(this)
                         Toast.makeText(this, Format.fa(getString(R.string.backup_import_ok, restored)), Toast.LENGTH_LONG).show()
                     }
                     .setNegativeButton(R.string.cancel, null)

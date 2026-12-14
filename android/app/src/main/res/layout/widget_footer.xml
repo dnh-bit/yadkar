@@ -1,0 +1,8 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/wAdd"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layoutDirection="rtl"
+    android:paddingTop="3dp" android:paddingBottom="3dp">
+    <ImageView android:id="@+id/wAddBg" android:layout_width="match_parent" android:layout_height="34dp"
+        android:layout_gravity="center" android:scaleType="fitXY" android:src="@drawable/widget_pill" android:contentDescription="@null" />
+    <TextView android:id="@+id/wAddText" style="@style/WidgetLabel" android:layout_gravity="center"
+        android:fontFamily="@font/vazirmatn_bold" android:textColor="#493095" android:text="@string/widget_add" />
+</FrameLayout>

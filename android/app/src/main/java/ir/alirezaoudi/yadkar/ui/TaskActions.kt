@@ -16,12 +16,16 @@ object TaskActions {
     data class Change(val before: Task, val after: Task, val spawned: Task? = null)
 
     /** Read fresh rows inside the transaction: a recycled card is not a write snapshot. */
-    fun apply(ctx: Context, ids: Set<Long>, action: Action, value: String = ""): List<Change> {
+    fun apply(ctx: Context, ids: Set<Long>, action: Action, value: String = "",
+              expectedStamp: Long? = null): List<Change> {
         val now = System.currentTimeMillis()
         val changes = Db(ctx).use { db ->
             db.writableDatabase.transaction {
                 ids.mapNotNull { id ->
                     val task = db.getTask(id)?.takeUnless { it.deleted || it.archived } ?: return@mapNotNull null
+                    // A launcher may retain a row across edits, midnight, or a double tap.
+                    if (expectedStamp != null && (task.updatedAt != expectedStamp ||
+                            task.dueMillis?.let { !Format.isSameDay(it, now) } != false)) return@mapNotNull null
                     val after = when (action) {
                         Action.COMPLETE -> if (task.done) task else task.copy(done = true, doneAt = now)
                         Action.REOPEN -> if (task.done) task.copy(done = false, doneAt = null) else task

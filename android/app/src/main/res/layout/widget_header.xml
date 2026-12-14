@@ -1,0 +1,13 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wHeader" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingTop="5dp" android:paddingBottom="9dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="24dp" android:gravity="center_vertical">
+        <ImageView android:id="@+id/wCalendar" android:layout_width="22dp" android:layout_height="22dp"
+            android:layout_marginEnd="6dp" android:contentDescription="@null" android:src="@drawable/widget_calendar" />
+        <TextView android:id="@+id/wDate" style="@style/WidgetDate" android:layout_width="0dp" android:layout_weight="1" />
+        <TextView android:id="@+id/wCount" style="@style/WidgetLabel" android:textSize="12sp"
+            android:textColor="#60548C" android:text="۳ از ۷ انجام شد" />
+    </LinearLayout>
+    <ImageView android:id="@+id/wProgress" android:layout_width="match_parent" android:layout_height="4dp"
+        android:scaleType="fitXY" android:src="@drawable/widget_track" android:contentDescription="@null" />
+</LinearLayout>

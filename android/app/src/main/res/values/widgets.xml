@@ -1,0 +1,32 @@
+<resources>
+    <string name="widget_today">کارهای امروز</string>
+    <string name="widget_today_desc">کارهای امروز را ببینید و از همین‌جا انجام‌شده علامت بزنید.</string>
+    <string name="widget_quick">افزودن سریع</string>
+    <string name="widget_quick_desc">تاریخ شمسی، تعداد کارهای باقی‌مانده و افزودن کار با یک لمس</string>
+    <string name="widget_done">انجام شد ✓</string>
+    <string name="widget_check">تکمیل %1$s</string>
+    <string name="widget_progress">%1$s از %2$s انجام شد</string>
+    <string name="widget_left">%1$s کار باقی مانده</string>
+    <string name="widget_add">+ افزودن کار</string>
+    <string name="widget_late">عقب‌افتاده</string>
+    <string name="widget_finished">همه‌ی کارهای امروز انجام شد!</string>
+    <string name="widget_free">امروز کاری در برنامه نداری</string>
+    <dimen name="widget_radius">24dp</dimen>
+    <style name="WidgetLabel" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/vazirmatn_medium</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:gravity">center_vertical|start</item>
+        <item name="android:textDirection">rtl</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">#211C30</item>
+    </style>
+    <style name="WidgetDate" parent="WidgetLabel">
+        <item name="android:fontFamily">@font/vazirmatn_bold</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:text">دوشنبه ۲۴ آذر</item>
+    </style>
+</resources>

@@ -1,0 +1,19 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wCard" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_light" android:orientation="vertical" android:layoutDirection="rtl"
+    android:paddingStart="12dp" android:paddingEnd="12dp">
+    <include layout="@layout/widget_header" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <ListView android:id="@+id/wList" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:divider="@null" android:scrollbars="none" android:overScrollMode="never" />
+        <LinearLayout android:id="@+id/wEmpty" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:orientation="vertical" android:gravity="center" android:visibility="gone">
+            <ImageView android:id="@+id/wArt" android:layout_width="80dp" android:layout_height="0dp"
+                android:layout_weight="1" android:scaleType="fitCenter" android:src="@drawable/widget_celebrate"
+                android:contentDescription="@null" />
+            <TextView android:id="@+id/wSuccess" style="@style/WidgetLabel" android:gravity="center"
+                android:text="@string/widget_finished" android:layout_marginBottom="4dp" />
+        </LinearLayout>
+    </FrameLayout>
+    <include layout="@layout/widget_footer" />
+</LinearLayout>

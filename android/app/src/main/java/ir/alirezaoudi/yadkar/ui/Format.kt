@@ -66,12 +66,11 @@ object Format {
     }
 
     /** "چهارشنبه ۱۲ آذر" */
-    fun jalaliLong(ms: Long): String {
+    fun jalaliLong(ms: Long, digits: ir.alirezaoudi.yadkar.data.Digits = display.digits): String {
         val c = cal(ms)
         val j = Jalali.toJalali(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
-        // Calendar.SATURDAY == 7 in the default week; Jalali weeks start on Saturday.
         val weekday = c.get(Calendar.DAY_OF_WEEK) % 7
-        return fa("${Jalali.WEEKDAYS_FA[weekday]} ${j[2]} ${Jalali.MONTHS_FA[j[1] - 1]}")
+        return digits.format("${Jalali.WEEKDAYS_FA[weekday]} ${j[2]} ${Jalali.MONTHS_FA[j[1] - 1]}")
     }
 
     /** "آذر ۱۴۰۵" */
@@ -82,9 +81,9 @@ object Format {
      * Always "HH:MM" in Persian digits. [clock] drops the minutes when they are zero, which is
      * fine next to a "Time" label but reads as a bare mystery number on a task card chip.
      */
-    fun clockWithMinutes(ms: Long): String {
+    fun clockWithMinutes(ms: Long, digits: ir.alirezaoudi.yadkar.data.Digits = display.digits): String {
         val c = cal(ms)
-        return fa("%02d:%02d".format(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE)))
+        return digits.format("%02d:%02d".format(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE)))
     }
 
     fun clock(ms: Long): String {

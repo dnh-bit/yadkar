@@ -72,6 +72,8 @@ object SyncEngine {
     /** Push only — used right after a local create/edit/delete. */
     fun pushAsync(ctx: Context) {
         val app = ctx.applicationContext
+        // Shared post-commit path, including undo, notification actions and offline users.
+        ir.alirezaoudi.yadkar.widget.HomeWidgets.request(app)
         if (!AgentApi.isRegistered(app)) return
         if (AgentApi.serverUrl(app).isBlank()) return
         Thread {
@@ -153,6 +155,7 @@ object SyncEngine {
             }
         } finally {
             db.close()
+            if (changedAny) ir.alirezaoudi.yadkar.widget.HomeWidgets.request(ctx)
         }
         return changedAny
     }

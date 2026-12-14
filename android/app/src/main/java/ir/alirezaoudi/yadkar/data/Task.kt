@@ -3,6 +3,12 @@ package ir.alirezaoudi.yadkar.data
 import java.util.Calendar
 import java.util.UUID
 
+/** Stable ties retain the database's sortOrder in Today and on the home screen. */
+val dueOrder = compareBy<Task> { it.done }
+    .thenByDescending { it.pinned }
+    .thenBy { it.dueMillis ?: Long.MAX_VALUE }
+    .thenByDescending { it.priority.rank }
+
 enum class Priority(val rank: Int) { NONE(0), LOW(1), MEDIUM(2), HIGH(3), URGENT(4) }
 
 /** Stable checklist identity, independent of the parent's local SQLite/reminder id. */

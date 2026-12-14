@@ -1,0 +1,12 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:layoutDirection="rtl" android:background="@drawable/widget_light" android:padding="12dp">
+    <include layout="@layout/widget_header" />
+    <include layout="@layout/widget_row" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical">
+        <ImageView android:layout_width="4dp" android:layout_height="24dp" android:src="@drawable/widget_pill" android:tint="#16A34A" android:contentDescription="@null" />
+        <ImageView android:layout_width="44dp" android:layout_height="44dp" android:scaleType="center" android:src="@drawable/widget_ring" android:contentDescription="@null" />
+        <TextView style="@style/WidgetLabel" android:textSize="14sp" android:text="پیاده‌روی عصرانه" />
+    </LinearLayout>
+    <include layout="@layout/widget_footer" />
+</LinearLayout>
