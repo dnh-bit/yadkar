@@ -348,6 +348,7 @@
                     style="@style/TextAppearance.Yadkar.Section"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:id="@+id/heatTitle"
                     android:text="@string/stats_heatmap"
                     android:textColor="?attr/colorOnSurface" />
 

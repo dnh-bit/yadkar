@@ -58,7 +58,7 @@ class SettingsActivity : ThemedActivity() {
             runCatching { Backup.parseJson(text) }.onSuccess { res ->
                 MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.backup_import_confirm_title)
-                    .setMessage(getString(R.string.backup_import_confirm_body, res.tasks.size, res.sourceVersion))
+                    .setMessage(Format.fa(getString(R.string.backup_import_confirm_body, res.tasks.size, res.sourceVersion)))
                     .setPositiveButton(R.string.backup_restore) { _, _ ->
                         val db = Db(this)
                         var restored = 0
@@ -75,7 +75,7 @@ class SettingsActivity : ThemedActivity() {
                         // orphaned and nothing would ever fire. Rebuild them from the restored
                         // data, exactly as a reboot does.
                         ReminderScheduler.rescheduleAll(this)
-                        Toast.makeText(this, getString(R.string.backup_import_ok, restored), Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, Format.fa(getString(R.string.backup_import_ok, restored)), Toast.LENGTH_LONG).show()
                     }
                     .setNegativeButton(R.string.cancel, null)
                     .show()
@@ -96,6 +96,9 @@ class SettingsActivity : ThemedActivity() {
         findViewById<TextView>(R.id.tvVersion).text =
             getString(R.string.settings_version, Format.fa(appVersion()))
 
+        NagPanel.bind(findViewById(R.id.settingsScroll), ir.alirezaoudi.yadkar.reminder.NagSettings.load(this)) {
+            ReminderScheduler.updateNagSettings(this, it)
+        }
         val reminders = findViewById<LinearLayout>(R.id.groupReminders)
         row(reminders, R.drawable.ic_bell, R.string.reminder_health, R.string.settings_health_desc) {
             startActivity(Intent(this, ReminderHealthActivity::class.java))
@@ -175,6 +178,23 @@ class SettingsActivity : ThemedActivity() {
     private fun refreshDisplayRows(group: LinearLayout) {
         group.removeAllViews()
         val current = DisplayPrefs.load(this)
+        val display = ir.alirezaoudi.yadkar.data.PersianDisplay.load(this)
+        fun choice(title: Int, options: Int, index: Int, select: (Int) -> Unit) {
+            val labels = resources.getStringArray(options)
+            row(group, R.drawable.ic_tune, title, labels[index]) {
+                MaterialAlertDialogBuilder(this).setTitle(title)
+                    .setSingleChoiceItems(labels, index) { d, i ->
+                        d.dismiss()
+                        if (i != index) select(i)
+                    }.setNegativeButton(R.string.close, null).show()
+            }
+        }
+        choice(R.string.digits_title, R.array.digit_options, display.digits.ordinal) {
+            display.copy(digits = ir.alirezaoudi.yadkar.data.Digits.entries[it]).save(this)
+        }
+        choice(R.string.week_title, R.array.week_options, display.week.ordinal) {
+            display.copy(week = ir.alirezaoudi.yadkar.data.WeekStart.entries[it]).save(this)
+        }
 
         row(group, R.drawable.ic_tune, R.string.display_density, getString(densityLabel(current.density))) {
             val labels = arrayOf(

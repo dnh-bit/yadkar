@@ -75,7 +75,7 @@ object ReminderLogic {
      * Anything that no longer has a future instant behind it must cancel instead.
      */
     fun alarmAction(task: Task, nowMillis: Long, exactAllowed: Boolean): AlarmAction {
-        if (task.done || task.deleted) return AlarmAction.CANCEL
+        if (task.done || task.deleted || task.archived) return AlarmAction.CANCEL
         val at = task.remindMillis ?: return AlarmAction.CANCEL
         if (at <= nowMillis) return AlarmAction.CANCEL
         return if (exactAllowed) AlarmAction.SCHEDULE_EXACT else AlarmAction.SCHEDULE_INEXACT

@@ -6,18 +6,18 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import ir.alirezaoudi.yadkar.data.Appearance
+import ir.alirezaoudi.yadkar.data.PersianDisplay
 
 /** Resolve night resources before AppCompat attaches the context, then overlay the
  * accent before window setup, fragment restoration or any content inflation. */
 abstract class ThemedActivity : AppCompatActivity() {
     private lateinit var applied: Appearance
     private var recreating = false
+    private lateinit var localDisplay: PersianDisplay
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
-        // Both keys may be notified for a single edit. Refresh stopped activities too,
-        // so going back from Settings never reveals an old palette.
-        if (Appearance.isAppearanceKey(key) && !recreating && !isFinishing && !isDestroyed &&
-            Appearance.load(prefs) != applied
-        ) {
+        val changed = (Appearance.isAppearanceKey(key) && Appearance.load(prefs) != applied) ||
+            (PersianDisplay.changed(key) && PersianDisplay.load(this) != localDisplay)
+        if (changed && !recreating && !isFinishing && !isDestroyed) {
             recreating = true
             recreate()
         }
@@ -36,6 +36,8 @@ abstract class ThemedActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        localDisplay = PersianDisplay.load(this)
+        Format.display = localDisplay
         AppearancePanel.applyTheme(this, applied)
         super.onCreate(savedInstanceState)
         Appearance.preferences(this).registerOnSharedPreferenceChangeListener(listener)

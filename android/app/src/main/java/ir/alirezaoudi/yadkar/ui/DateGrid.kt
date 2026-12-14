@@ -54,7 +54,7 @@ object DateGrid {
     fun fillWeekHeader(header: LinearLayout) {
         val ctx = header.context
         header.removeAllViews()
-        for (label in WEEKDAY_INITIALS) {
+        for (label in Format.display.week.order(WEEKDAY_INITIALS)) {
             val tv = TextView(ctx).apply {
                 text = label
                 gravity = Gravity.CENTER
@@ -85,7 +85,7 @@ object DateGrid {
         grid.removeAllViews()
         grid.columnCount = 7
 
-        val leading = weekdayIndex(jdn(jy, jm, 1)) % 7
+        val leading = Format.display.week.leading(weekdayIndex(jdn(jy, jm, 1)))
         val length = Jalali.monthLength(jy, jm)
         val rows = (leading + length + 6) / 7
 

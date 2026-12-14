@@ -113,6 +113,8 @@
                 android:paddingBottom="@dimen/space_1" />
         </com.google.android.material.card.MaterialCardView>
 
+        <include layout="@layout/nag_settings" />
+
         <!-- Lists -->
         <TextView
             style="@style/TextAppearance.Yadkar.Section"

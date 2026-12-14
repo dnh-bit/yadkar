@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nag_title">یادآوری سمج</string>
+    <string name="nag_toggle">تکرار یادآوری تا انجام کار</string>
+    <string name="nag_interval">فاصله تکرار</string>
+    <string name="nag_limit">حداکثر تکرار</string>
+    <string name="nag_minutes">%1$s دقیقه</string>
+    <string name="nag_times">%1$s بار</string>
+    <string name="nag_repeat">یادآوری مجدد · %1$s از %2$s</string>
+    <string name="nag_status">یادآوری سمج: %1$s · هر %2$s دقیقه · حداکثر %3$s بار</string>
+    <string name="nag_on">روشن</string>
+    <string name="nag_off">خاموش</string>
+    <string name="digits_title">نمایش اعداد</string>
+    <string-array name="digit_options">
+        <item>اعداد فارسی</item>
+        <item>اعداد لاتین</item>
+    </string-array>
+    <string name="week_title">روز شروع هفته</string>
+    <string-array name="week_options">
+        <item>شنبه</item>
+        <item>یکشنبه</item>
+        <item>دوشنبه</item>
+    </string-array>
+</resources>

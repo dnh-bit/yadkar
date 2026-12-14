@@ -51,6 +51,7 @@ class StatsFragment : Fragment() {
         weeklyCard = v.findViewById(R.id.weeklyCard)
         heatmapCard = v.findViewById(R.id.heatmapCard)
         bars = v.findViewById(R.id.weeklyBars)
+        v.findViewById<TextView>(R.id.heatTitle).text = Format.fa(getString(R.string.stats_heatmap))
         heatmap = v.findViewById(R.id.heatmap)
         reload()
     }

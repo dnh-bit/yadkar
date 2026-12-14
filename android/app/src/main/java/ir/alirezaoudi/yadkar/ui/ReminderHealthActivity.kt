@@ -51,6 +51,7 @@ class ReminderHealthActivity : ThemedActivity() {
             ).show()
         }
 
+        findViewById<MaterialButton>(R.id.btnTestReminder).text = Format.fa(getString(R.string.health_test_reminder))
         findViewById<MaterialButton>(R.id.btnTestReminder).setOnClickListener {
             if (!ReminderScheduler.notificationsEnabled(this)) {
                 Toast.makeText(this, R.string.health_test_notification_blocked, Toast.LENGTH_LONG).show()
@@ -58,7 +59,7 @@ class ReminderHealthActivity : ThemedActivity() {
             }
             val at = System.currentTimeMillis() + 60_000L
             ReminderScheduler.scheduleAt(this, ReminderLogic.TEST_TASK_ID, at)
-            Toast.makeText(this, R.string.health_test_reminder_scheduled, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, Format.fa(getString(R.string.health_test_reminder_scheduled)), Toast.LENGTH_LONG).show()
             refresh()
         }
     }
@@ -120,14 +121,18 @@ class ReminderHealthActivity : ThemedActivity() {
             db.close()
         }
         val now = System.currentTimeMillis()
-        val upcoming = ReminderLogic.upcomingAlarms(tasks, now)
+        val settings = ir.alirezaoudi.yadkar.reminder.NagSettings.load(this)
+        findViewById<TextView>(R.id.nagStatus).text = getString(R.string.nag_status,
+            getString(if (settings.enabled) R.string.nag_on else R.string.nag_off),
+            Format.fa(settings.minutes), Format.fa(settings.limit))
+        val upcoming = ReminderScheduler.pending(this, tasks, now)
         findViewById<TextView>(R.id.tvAlarmsEmpty).visibility =
             if (upcoming.isEmpty()) View.VISIBLE else View.GONE
-        for (task in upcoming) {
-            val at = task.remindMillis ?: continue
+        for ((task, at, number) in upcoming) {
             val row = layoutInflater.inflate(R.layout.item_alarm_row, container, false)
             row.findViewById<TextView>(R.id.alarmTitle).text = task.title
-            row.findViewById<TextView>(R.id.alarmWhen).text = formatAlarm(at, now)
+            val prefix = if (number > 0) ReminderScheduler.repeatLabel(this, number, settings.limit) + "\n" else ""
+            row.findViewById<TextView>(R.id.alarmWhen).text = prefix + formatAlarm(at, now)
             container.addView(row)
         }
     }
@@ -148,8 +153,7 @@ class ReminderHealthActivity : ThemedActivity() {
         return "$date · $relative"
     }
 
-    private fun fa(value: Any): String =
-        value.toString().map { ch -> if (ch in '0'..'9') '۰' + (ch - '0') else ch }.joinToString("")
+    private fun fa(value: Any): String = Format.fa(value.toString())
 
     private fun fixNotifications() {
         if (Build.VERSION.SDK_INT >= 33 && !ReminderScheduler.canPostNotifications(this)) {

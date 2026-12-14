@@ -34,6 +34,14 @@
             android:text="@string/reminder_health_desc"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
+        <TextView
+            android:id="@+id/nagStatus"
+            style="@style/TextAppearance.Yadkar.BodySmall"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_2"
+            android:textColor="?attr/colorPrimary" />
+
         <!-- Notifications -->
         <com.google.android.material.card.MaterialCardView
             style="@style/Widget.Yadkar.Card.Flat"

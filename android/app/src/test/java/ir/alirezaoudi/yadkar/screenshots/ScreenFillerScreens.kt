@@ -73,7 +73,7 @@ object ScreenFillerScreens {
         weekHeader.removeAllViews()
         // Mirror CalendarFragment: the harness must render RTL even if the host config drifts.
         weekHeader.layoutDirection = View.LAYOUT_DIRECTION_RTL
-        Jalali.WEEKDAYS_FA.forEach { name ->
+        Format.display.week.order(Jalali.WEEKDAYS_FA.toList()).forEach { name ->
             weekHeader.addView(
                 TextView(ctx).apply {
                     text = name.replace("\u200c", "")
@@ -90,7 +90,7 @@ object ScreenFillerScreens {
         // Mirrors CalendarFragment.buildGrid(): LTR grid, explicit physical columns, Saturday on
         // the right. LayoutLib mirrors GridLayout columns unreliably, so nothing is left implicit.
         grid.layoutDirection = View.LAYOUT_DIRECTION_LTR
-        val leading = weekdayIndex(firstJdn)
+        val leading = Format.display.week.leading(weekdayIndex(firstJdn))
 
         for (day in 1..Jalali.monthLength(jy, jm)) {
             val jdn = firstJdn + (day - 1)
@@ -221,6 +221,7 @@ object ScreenFillerScreens {
         root.findViewById<TextView>(R.id.tvVersion).text =
             Format.fa(ctx.getString(R.string.settings_version, ScreenFiller.APP_VERSION))
 
+        ir.alirezaoudi.yadkar.ui.NagPanel.bind(root, ir.alirezaoudi.yadkar.reminder.NagSettings()) {}
         val reminders = root.findViewById<LinearLayout>(R.id.groupReminders)
         row(root, reminders, R.drawable.ic_bell, R.string.reminder_health, R.string.settings_health_desc)
         row(root, reminders, R.drawable.ic_alarm, R.string.settings_notif, R.string.settings_notif_desc)

@@ -18,12 +18,12 @@ import androidx.core.content.ContextCompat
 import ir.alirezaoudi.yadkar.MainActivity
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.Db
+import ir.alirezaoudi.yadkar.data.PersianDisplay
 import ir.alirezaoudi.yadkar.data.Task
 
 object ReminderScheduler {
     const val CHANNEL_ID = "yadkar_reminders"
     private const val PREFS = "yadkar"
-    private const val KEY_NONE = ""
 
     private fun alarmManager(ctx: Context) = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
@@ -83,69 +83,63 @@ object ReminderScheduler {
 
     private fun requestCode(taskId: Long): Int = taskId.toInt()
 
-    private fun alarmPi(ctx: Context, taskId: Long): PendingIntent =
-        PendingIntent.getBroadcast(
-            ctx,
-            requestCode(taskId),
-            intentFor(ctx, taskId, ReminderLogic.ACTION_ALARM),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+    internal const val ORIGINAL = "reminder_original"
+    private const val NUMBER = "reminder_number"
+    private const val OVERDUE = -1
 
-    /**
-     * Schedules (or replaces) the alarm for [task].
-     * Returns what actually happened so the UI can tell the user instead of failing silently.
-     */
+    // All three kinds replace the same PendingIntent. Extras are delivery guards, not identity.
+    private fun arm(ctx: Context, id: Long, original: Long, at: Long, number: Int = 0): ReminderLogic.ScheduleOutcome {
+        val intent = intentFor(ctx, id, ReminderLogic.ACTION_ALARM)
+            .putExtra(ORIGINAL, original).putExtra(NUMBER, number)
+        val pi = PendingIntent.getBroadcast(ctx, requestCode(id), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val am = alarmManager(ctx)
+        try {
+            if (canExactAlarms(ctx)) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+                return ReminderLogic.ScheduleOutcome.EXACT
+            }
+        } catch (_: SecurityException) {
+            // Access may have been revoked between the permission check and setExact.
+        }
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        return ReminderLogic.ScheduleOutcome.INEXACT
+    }
+
+    @Synchronized
     fun schedule(ctx: Context, task: Task): ReminderLogic.ScheduleOutcome {
         val now = System.currentTimeMillis()
-        // Keep the old return value for a dead task: callers use it to pick the hint message,
-        // and "nothing to schedule" is what they mean by NONE.
-        if (task.done || task.deleted) {
+        val cycle = NagStore(ctx).get(task.id)
+        if (cycle != null && cycle.matches(task)) {
+            // A title edit or an unrelated sync must not cancel a repeat or replay the original.
+            return restoreCycle(ctx, task, cycle, NagSettings.load(ctx), now)
+        }
+        if (cycle != null || task.done || task.deleted || task.archived || task.remindMillis == null) {
             cancel(ctx, task.id)
-            return ReminderLogic.ScheduleOutcome.NONE
+            cancelNotification(ctx, task.id)
         }
-        val exact = canExactAlarms(ctx)
-        val outcome = ReminderLogic.outcomeFor(task.remindMillis, now, exact)
-        when (ReminderLogic.alarmAction(task, now, exact)) {
-            // A cleared / already-past / completed reminder must not keep an old alarm armed:
-            // otherwise the device wakes at a moment the user long ago replaced.
-            ReminderLogic.AlarmAction.CANCEL -> cancel(ctx, task.id)
-            ReminderLogic.AlarmAction.SCHEDULE_EXACT -> {
-                val at = task.remindMillis ?: return outcome
-                alarmManager(ctx).setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP, at, alarmPi(ctx, task.id)
-                )
-            }
-            ReminderLogic.AlarmAction.SCHEDULE_INEXACT -> {
-                val at = task.remindMillis ?: return outcome
-                alarmManager(ctx).setAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP, at, alarmPi(ctx, task.id)
-                )
-            }
-        }
-        return outcome
+        if (task.done || task.deleted || task.archived) return ReminderLogic.ScheduleOutcome.NONE
+        val at = task.remindMillis ?: return ReminderLogic.ScheduleOutcome.NONE
+        return scheduleAt(ctx, task.id, at)
     }
 
-    /** Low-level scheduling used by the boot rescheduler and the 1-minute test button. */
+    /** A new reminder (including Snooze) starts at zero, even for an already notified task. */
+    @Synchronized
     fun scheduleAt(ctx: Context, taskId: Long, at: Long): ReminderLogic.ScheduleOutcome {
-        val now = System.currentTimeMillis()
-        val outcome = ReminderLogic.outcomeFor(at, now, canExactAlarms(ctx))
-        if (outcome == ReminderLogic.ScheduleOutcome.PAST) {
-            // Same rule as [schedule]: a moment that has already passed cannot be armed, and a
-            // stale alarm left behind would fire with the wrong task title.
-            cancel(ctx, taskId)
-            return outcome
-        }
-        if (outcome == ReminderLogic.ScheduleOutcome.NONE) return outcome
-        val pi = alarmPi(ctx, taskId)
-        if (outcome == ReminderLogic.ScheduleOutcome.EXACT) {
-            alarmManager(ctx).setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-        } else {
-            alarmManager(ctx).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-        }
-        return outcome
+        cancel(ctx, taskId)
+        if (at <= System.currentTimeMillis()) return ReminderLogic.ScheduleOutcome.PAST
+        return arm(ctx, taskId, at, at)
     }
 
+    @Synchronized
     fun cancel(ctx: Context, taskId: Long) {
+        NagStore(ctx).remove(taskId)
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove(ReminderLogic.nudgeStampKey(taskId)).apply()
+        disarm(ctx, taskId)
+    }
+
+    private fun disarm(ctx: Context, taskId: Long) {
         val am = alarmManager(ctx)
         // Current intent (with explicit action).
         PendingIntent.getBroadcast(
@@ -159,15 +153,16 @@ object ReminderScheduler {
         )?.let { am.cancel(it); it.cancel() }
     }
 
-    private fun actionPi(ctx: Context, taskId: Long, action: String, req: Int): PendingIntent {
-        val i = intentFor(ctx, taskId, action)
+    private fun actionPi(ctx: Context, task: Task, action: String, req: Int): PendingIntent {
+        val i = intentFor(ctx, task.id, action)
+        task.remindMillis?.let { i.putExtra(ORIGINAL, it) }
         if (action == ReminderLogic.ACTION_SNOOZE) i.putExtra(ReminderLogic.EXTRA_SNOOZE_MIN, 10)
         return PendingIntent.getBroadcast(
             ctx, req, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
 
-    fun notifyNow(ctx: Context, task: Task): Boolean {
+    fun notifyNow(ctx: Context, task: Task, repeatLabel: String? = null): Boolean {
         if (!canPostNotifications(ctx)) return false
         createChannel(ctx)
         if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
@@ -179,12 +174,14 @@ object ReminderScheduler {
             ctx, requestCode(task.id), openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val donePi = actionPi(ctx, task.id, ReminderLogic.ACTION_DONE, requestCode(task.id) * 10 + 1)
-        val snoozePi = actionPi(ctx, task.id, ReminderLogic.ACTION_SNOOZE, requestCode(task.id) * 10 + 2)
+        val donePi = actionPi(ctx, task, ReminderLogic.ACTION_DONE, requestCode(task.id) * 10 + 1)
+        val snoozePi = actionPi(ctx, task, ReminderLogic.ACTION_SNOOZE, requestCode(task.id) * 10 + 2)
+        val snoozeLabel = PersianDisplay.load(ctx).digits.format(ctx.getString(R.string.notif_action_snooze))
         val body = task.notes.ifBlank { task.project }
         val notif = NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_yadkar)
-            .setContentTitle(task.title)
+            .setOnlyAlertOnce(false)
+            .setContentTitle(if (repeatLabel == null) task.title else "$repeatLabel — ${task.title}")
             .setContentText(body)
             .setStyle(
                 NotificationCompat.BigTextStyle()
@@ -199,7 +196,7 @@ object ReminderScheduler {
             .setWhen(task.dueMillis ?: System.currentTimeMillis())
             .setShowWhen(task.dueMillis != null)
             .addAction(R.drawable.ic_check, ctx.getString(R.string.notif_action_done), donePi)
-            .addAction(R.drawable.ic_clock, ctx.getString(R.string.notif_action_snooze), snoozePi)
+            .addAction(R.drawable.ic_clock, snoozeLabel, snoozePi)
             .build()
         return try {
             NotificationManagerCompat.from(ctx).notify(ReminderLogic.notificationId(task.id), notif)
@@ -213,29 +210,112 @@ object ReminderScheduler {
         NotificationManagerCompat.from(ctx).cancel(ReminderLogic.notificationId(taskId))
     }
 
-    /**
-     * Rebuilds every alarm: boot, package update, clock/timezone change and exact-alarm grant.
-     * Cancels all known alarms first so cleared reminders cannot fire from a stale PendingIntent.
-     */
+    /** Restore the next single alarm without restarting a completed/disabled cycle. */
+    private fun restoreCycle(ctx: Context, task: Task, cycle: NagCycle, settings: NagSettings,
+                             now: Long): ReminderLogic.ScheduleOutcome {
+        val next = cycle.restoreAt(task, settings, now)
+        if (next != null) return arm(ctx, task.id, cycle.original, next, cycle.sent + 1)
+        if (!cycle.closed) {
+            NagStore(ctx).put(task.id, cycle.copy(closed = true))
+            disarm(ctx, task.id)
+        }
+        return ReminderLogic.ScheduleOutcome.NONE
+    }
+
+    @Synchronized
+    fun deliver(ctx: Context, task: Task, intent: Intent, now: Long) {
+        if (!ReminderLogic.shouldFire(task, now)) return
+        val original = task.remindMillis ?: return
+        val number = intent.getIntExtra(NUMBER, 0)
+        val store = NagStore(ctx)
+        val cycle = store.get(task.id)?.takeIf { it.matches(task) }
+        val settings = NagSettings.load(ctx)
+        val updated = when {
+            number > 0 -> {
+                if (cycle == null || !cycle.accepts(task, settings, number, now)) return
+                cycle.delivered(now, settings)
+            }
+            number == OVERDUE -> {
+                if (cycle?.blocksOverdue(task, settings, now) == true) return
+                // A missed original begins a cycle. A later daily nudge never refills it.
+                cycle?.copy(last = now, closed = true) ?: NagCycle(original, now, 0, !settings.enabled)
+            }
+            cycle != null -> return // duplicate original
+            else -> NagCycle(original, now, 0, !settings.enabled)
+        }
+        val label = if (number > 0) repeatLabel(ctx, number, settings.limit) else null
+        notifyNow(ctx, task, label)
+        store.put(task.id, updated)
+        restoreCycle(ctx, task, updated, settings, now)
+    }
+
+    fun repeatLabel(ctx: Context, number: Int, limit: Int): String =
+        PersianDisplay.load(ctx).digits.format(ctx.getString(R.string.nag_repeat, number.toString(), limit.toString()))
+
+    fun pending(ctx: Context, tasks: List<Task>, now: Long): List<PendingReminder> {
+        val store = NagStore(ctx)
+        val settings = NagSettings.load(ctx)
+        return tasks.mapNotNull { task ->
+            val original = task.remindMillis ?: return@mapNotNull null
+            if (task.done || task.deleted || task.archived) return@mapNotNull null
+            val cycle = store.get(task.id)?.takeIf { it.matches(task) }
+            if (cycle != null) cycle.next(task, settings)?.let { PendingReminder(task, it, cycle.sent + 1) }
+            else if (original > now) PendingReminder(task, original) else null
+        }.sortedBy { it.at }
+    }
+
+    /** Settings edits affect in-flight repeats only, not ordinary or overdue alarms. */
+    fun updateNagSettings(ctx: Context, settings: NagSettings) {
+        settings.save(ctx)
+        val store = NagStore(ctx)
+        Db(ctx).use { db ->
+            for (id in store.ids()) {
+                val task = db.getTask(id)
+                synchronized(this) {
+                    val cycle = store.get(id) ?: return@synchronized
+                    if (task == null || !cycle.matches(task)) cancel(ctx, id)
+                    else if (!cycle.closed) restoreCycle(ctx, task, cycle, settings, System.currentTimeMillis())
+                }
+            }
+        }
+    }
+
+    /** Boot, package update, clock/timezone change and exact-alarm grant. */
     fun rescheduleAll(ctx: Context) {
         createChannel(ctx)
-        val db = Db(ctx)
-        val all = try {
-            db.query("1=1", null, "id ASC")
-        } finally {
-            db.close()
-        }
-        val now = System.currentTimeMillis()
-        all.forEach { cancel(ctx, it.id) }
-        ReminderLogic.upcomingAlarms(all, now).forEach { schedule(ctx, it) }
-        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val today = ReminderLogic.dayKey(now)
-        ReminderLogic.overdueTasks(all, now).forEach { task ->
-            val key = ReminderLogic.nudgeStampKey(task.id)
-            if (prefs.getString(key, KEY_NONE) != today) {
-                val at = ReminderLogic.overdueNudgeAt(now)
-                scheduleAt(ctx, task.id, at)
-                prefs.edit().putString(key, today).apply()
+        val all = Db(ctx).use { it.query("1=1", null, "id ASC") }
+        synchronized(this) {
+            val now = System.currentTimeMillis()
+            val settings = NagSettings.load(ctx)
+            val store = NagStore(ctx)
+            val ids = all.mapTo(hashSetOf()) { it.id }
+            for (id in store.ids()) if (id !in ids) {
+                cancel(ctx, id)
+                cancelNotification(ctx, id)
+            }
+            for (task in all) {
+                disarm(ctx, task.id)
+                val cycle = store.get(task.id)
+                if (cycle != null && cycle.matches(task)) {
+                    restoreCycle(ctx, task, cycle, settings, now)
+                    if (cycle.blocksOverdue(task, settings, now)) continue
+                } else {
+                    if (cycle != null) {
+                        cancel(ctx, task.id)
+                        cancelNotification(ctx, task.id)
+                    }
+                    if (task.done || task.deleted || task.archived) continue
+                    val at = task.remindMillis ?: continue
+                    if (at > now) {
+                        arm(ctx, task.id, at, at)
+                        continue
+                    }
+                }
+                // Re-arm the next 09:00 even on a second reboot. The last delivery, rather
+                // than the time of scheduling, guards against duplicates on the same day.
+                if (ReminderLogic.shouldFire(task, now, 0)) {
+                    arm(ctx, task.id, task.remindMillis ?: continue, ReminderLogic.overdueNudgeAt(now), OVERDUE)
+                }
             }
         }
     }

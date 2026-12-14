@@ -18,15 +18,9 @@ import java.util.Calendar
  */
 object Format {
 
-    private const val FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹"
-
-    fun fa(value: String): String {
-        val sb = StringBuilder(value.length)
-        for (ch in value) {
-            sb.append(if (ch in '0'..'9') FA_DIGITS[ch - '0'] else ch)
-        }
-        return sb.toString()
-    }
+    // Initialized before activity inflation. Broadcast receivers read their own fresh snapshot.
+    @Volatile var display = ir.alirezaoudi.yadkar.data.PersianDisplay()
+    fun fa(value: String): String = display.digits.format(value)
 
     fun fa(value: Int): String = fa(value.toString())
 

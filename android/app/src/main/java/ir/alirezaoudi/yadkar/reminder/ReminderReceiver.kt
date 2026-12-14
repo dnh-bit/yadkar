@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import ir.alirezaoudi.yadkar.data.Db
-import ir.alirezaoudi.yadkar.data.Recurrence
+import ir.alirezaoudi.yadkar.ui.TaskActions
 import ir.alirezaoudi.yadkar.data.SyncEngine
 
 class ReminderReceiver : BroadcastReceiver() {
@@ -28,41 +28,17 @@ class ReminderReceiver : BroadcastReceiver() {
         } finally {
             db.close()
         }
-        if (task == null) {
+        if (task == null || task.done || task.archived || task.deleted || task.remindMillis == null) {
             ReminderScheduler.cancel(ctx, id)
+            ReminderScheduler.cancelNotification(ctx, id)
             return
         }
+        // Legacy alarms lack the occurrence extra. Never apply a new action to an edited reminder.
+        if (intent.getLongExtra(ReminderScheduler.ORIGINAL, task.remindMillis) != task.remindMillis) return
 
         when (intent.action) {
-            ReminderLogic.ACTION_DONE -> {
-                if (!task.done) {
-                    val doneTask = task.copy(done = true, doneAt = now)
-                    val db2 = Db(ctx)
-                    try {
-                        db2.updateTask(doneTask)
-                        if (task.recurrence() != null && task.dueMillis != null) {
-                            val (next, _) = Recurrence.onComplete(task, now)
-                            if (next != null) {
-                                val nextId = db2.insertTask(next)
-                                if (next.remindMillis != null) {
-                                    ReminderScheduler.schedule(ctx, next.copy(id = nextId))
-                                }
-                            }
-                        }
-                    } finally {
-                        db2.close()
-                    }
-                }
-                ReminderScheduler.cancel(ctx, id)
-                ReminderScheduler.cancelNotification(ctx, id)
-                // Completing from the notification is a local write like any other.
-                SyncEngine.pushAsync(ctx)
-            }
+            ReminderLogic.ACTION_DONE -> TaskActions.apply(ctx, setOf(id), TaskActions.Action.COMPLETE)
             ReminderLogic.ACTION_SNOOZE -> {
-                if (task.done || task.deleted) {
-                    ReminderScheduler.cancelNotification(ctx, id)
-                    return
-                }
                 val minutes = intent.getIntExtra(ReminderLogic.EXTRA_SNOOZE_MIN, 10)
                 val at = ReminderLogic.snoozeTarget(now, minutes)
                 val db2 = Db(ctx)
@@ -75,11 +51,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 ReminderScheduler.cancelNotification(ctx, id)
                 SyncEngine.pushAsync(ctx)
             }
-            else -> {
-                // A stale alarm (reminder cleared, task completed/deleted or rescheduled) must not notify.
-                if (!ReminderLogic.shouldFire(task, now)) return
-                ReminderScheduler.notifyNow(ctx, task)
-            }
+            else -> ReminderScheduler.deliver(ctx, task, intent, now)
         }
     }
 }

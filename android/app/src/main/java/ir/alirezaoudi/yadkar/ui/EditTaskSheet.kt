@@ -52,6 +52,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
     private var editingId: Long = 0
     private var dueCal: Calendar? = null
     private var remindOffsetMin: Int? = null
+    private var reminderEdited = false
     private var repeatRule: RecurrenceRule? = null
     private var pendingSubtasks: MutableList<Subtask> = mutableListOf()
 
@@ -211,6 +212,12 @@ class EditTaskSheet : BottomSheetDialogFragment() {
         val projects = (db.allProjects() + listOf("Inbox", "کار", "شخصی", "مطالعه")).distinct()
         projectIn.setAdapter(ArrayAdapter(requireContext(), R.layout.item_dropdown, projects))
 
+        fun numericField(label: String, value: Int) = EditText(requireContext()).apply {
+            hint = Format.fa(label)
+            keyListener = android.text.method.DigitsKeyListener.getInstance("0123456789۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩")
+            setRawInputType(android.text.InputType.TYPE_CLASS_NUMBER)
+            setText(Format.fa(value))
+        }
         fun fmt(cal: Calendar): String = Format.jalaliLong(cal.timeInMillis)
         fun wdShort(dow: Int): String = when(dow){ Calendar.SATURDAY->"ش"; Calendar.SUNDAY->"ی"; Calendar.MONDAY->"د"; Calendar.TUESDAY->"س"; Calendar.WEDNESDAY->"چ"; Calendar.THURSDAY->"پ"; Calendar.FRIDAY->"ج"; else->"?" }
         fun endSuffix(r: RecurrenceRule): String = when {
@@ -231,7 +238,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
 
             fun showDetails() {
                 val cont = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL; setPadding(40,20,40,0) }
-                val etInt = EditText(requireContext()).apply { hint="هر چند؟ (عدد)"; inputType=android.text.InputType.TYPE_CLASS_NUMBER; setText(interval.toString()) }
+                val etInt = numericField("هر چند؟ (عدد)", interval)
                 cont.addView(etInt)
                 val extra = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
                 cont.addView(extra)
@@ -250,12 +257,12 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                             extra.addView(row)
                         }
                         2 -> {
-                            val et = EditText(requireContext()).apply { hint="روز ماه (۱ تا ۳۱)"; inputType=android.text.InputType.TYPE_CLASS_NUMBER; setText(dom.toString()) }
+                            val et = numericField("روز ماه (۱ تا ۳۱)", dom)
                             et.tag = "dom"; extra.addView(et)
                         }
                         3 -> {
-                            val en = EditText(requireContext()).apply { hint="چندمین (۱ تا ۴ یا ۵ برای آخرین)"; inputType=android.text.InputType.TYPE_CLASS_NUMBER; setText(nth.toString()) }
-                            val ew = EditText(requireContext()).apply { hint="روز هفته (۱=یکشنبه … ۷=شنبه)"; inputType=android.text.InputType.TYPE_CLASS_NUMBER; setText(weekday.toString()) }
+                            val en = numericField("چندمین (۱ تا ۴ یا ۵ برای آخرین)", nth)
+                            val ew = numericField("روز هفته (۱=یکشنبه … ۷=شنبه)", weekday)
                             en.tag="nth"; ew.tag="wd"; extra.addView(en); extra.addView(ew)
                         }
                     }
@@ -353,6 +360,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                 val dueOfDay = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
                 val pickedOfDay = hh * 60 + mm
                 val offset = if (pickedOfDay <= dueOfDay) dueOfDay - pickedOfDay else dueOfDay - pickedOfDay + 24 * 60
+                reminderEdited = true
                 remindOffsetMin = offset
                 remindBtn.text = getString(
                     R.string.remind_custom_value,
@@ -370,6 +378,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                     // the two sheet transactions race and the second can be dropped.
                     v.post { pickCustomRemindTime() }
                 } else {
+                    reminderEdited = true
                     remindOffsetMin = offset
                     remindBtn.text = ReminderPresets.labelFor(requireContext(), offset)
                 }
@@ -391,7 +400,7 @@ class EditTaskSheet : BottomSheetDialogFragment() {
             r.freq == RepeatFreq.MONTHLY_DOM -> "هر ${if(r.interval==1) "" else "${r.interval} "}ماه (روز ${r.dayOfMonth})" + endSuffix(r)
             r.freq == RepeatFreq.MONTHLY_NTH -> "هر ${if(r.interval==1) "" else "${r.interval} "}ماه (${r.nth}‌اُم ${wdShort(r.weekday)})" + endSuffix(r)
             else -> getString(R.string.repeat_none)
-        }
+        }.let { Format.fa(it) }
         
 
         fun askRepeatEnd(onDone: (Long?, Int?)->Unit) {
@@ -489,7 +498,10 @@ class EditTaskSheet : BottomSheetDialogFragment() {
             val prio = Priority.entries.toTypedArray()[prioSpin.selectedItemPosition]
             val cal = dueCal
             val offset = remindOffsetMin
-            val remindAt = if (offset != null) {
+            // Title-only edits must preserve absolute reminders, including snooze seconds.
+            val remindAt = if (!reminderEdited && existing != null && existing.dueMillis == cal?.timeInMillis) {
+                existing.remindMillis
+            } else if (offset != null) {
                 if (cal != null) cal.timeInMillis - offset * 60000L
                 else System.currentTimeMillis() + offset * 60000L
             } else null
@@ -538,7 +550,10 @@ class EditTaskSheet : BottomSheetDialogFragment() {
                 }
                 if (msg != 0) android.widget.Toast.makeText(requireContext(), msg, android.widget.Toast.LENGTH_LONG).show()
                 if (cal == null) android.widget.Toast.makeText(requireContext(), R.string.remind_no_due_hint, android.widget.Toast.LENGTH_LONG).show()
-            } else ReminderScheduler.cancel(requireContext(), saved.id)
+            } else {
+                ReminderScheduler.cancel(requireContext(), saved.id)
+                ReminderScheduler.cancelNotification(requireContext(), saved.id)
+            }
             SyncEngine.pushAsync(requireContext())
             (activity as? Parent)?.onSaved()
             dismiss()

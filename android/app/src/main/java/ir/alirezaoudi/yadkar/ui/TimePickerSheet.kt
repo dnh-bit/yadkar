@@ -68,6 +68,7 @@ class TimePickerSheet : BottomSheetDialogFragment() {
         chips = listOf(R.id.btnMin00 to 0, R.id.btnMin15 to 15, R.id.btnMin30 to 30, R.id.btnMin45 to 45)
             .map { (id, value) ->
                 val chip = v.findViewById<MaterialButton>(id)
+                chip.text = Format.fa(chip.text.toString())
                 chip.setOnClickListener { setMinute(value) }
                 chip
             }

@@ -225,10 +225,8 @@ object SyncEngine {
         return changed
     }
 
-    /** Arms the alarm through the existing scheduler; the reminder logic itself is untouched. */
+    /** Reconcile local alarms even when an incoming edit just removed the reminder. */
     private fun scheduleIfNeeded(ctx: Context, t: Task) {
-        val at = t.remindMillis ?: return
-        if (t.done || at <= System.currentTimeMillis()) return
         try {
             ReminderScheduler.schedule(ctx, t)
         } catch (_: Throwable) {

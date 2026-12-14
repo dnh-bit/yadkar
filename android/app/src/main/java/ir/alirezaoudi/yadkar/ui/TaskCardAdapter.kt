@@ -243,7 +243,7 @@ class TaskCardAdapter(
                 val (complete, total) = t.subtaskProgress()
                 subtaskChip.visibility = View.VISIBLE
                 subtaskChip.text = ctx.getString(R.string.subtask_progress, Format.fa(complete), Format.fa(total))
-                subtaskChip.contentDescription = ctx.getString(R.string.subtask_progress_cd, complete, total)
+                subtaskChip.contentDescription = Format.fa(ctx.getString(R.string.subtask_progress_cd, complete, total))
                 // A finished checklist gets a solid secondary chip.
                 val finished = complete == total
                 Format.applyChip(

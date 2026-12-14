@@ -146,7 +146,7 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
         weekHeader.removeAllViews()
         weekHeader.layoutDirection = View.LAYOUT_DIRECTION_RTL
         val ctx = requireContext()
-        Jalali.WEEKDAYS_FA.forEach { name ->
+        Format.display.week.order(Jalali.WEEKDAYS_FA.toList()).forEach { name ->
             val tv = TextView(ctx).apply {
                 text = name.replace("‌", "")
                 textSize = 11f
@@ -162,8 +162,7 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
         monthLabel.text = Format.jalaliMonthTitle(jy, jm)
         grid.removeAllViews()
         // GridLayout does not mirror its columns, so the grid is pinned to LTR and every cell is
-        // placed in a physical column. Saturday must be the right-most column (the start side in
-        // RTL), so the weekday sequence 0..6 maps to columns 6..0.
+        // placed in a physical column. The chosen first weekday is rightmost in RTL.
         grid.layoutDirection = View.LAYOUT_DIRECTION_LTR
         val ctx = requireContext()
         val todayJdn = run {
@@ -176,7 +175,7 @@ class CalendarFragment : Fragment(R.layout.fragment_calendar) {
         }
 
         val firstJdn = Jalali.j2d(jy, jm, 1)
-        val leading = weekdayIndex(firstJdn)
+        val leading = Format.display.week.leading(weekdayIndex(firstJdn))
 
         val days = Jalali.monthLength(jy, jm)
         for (day in 1..days) {
