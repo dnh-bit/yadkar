@@ -10,7 +10,6 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -19,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import ir.alirezaoudi.yadkar.R
 import ir.alirezaoudi.yadkar.data.AgentApi
+import ir.alirezaoudi.yadkar.data.AgentServer
 import ir.alirezaoudi.yadkar.data.Appearance
 import ir.alirezaoudi.yadkar.data.SyncEngine
 import ir.alirezaoudi.yadkar.data.Backup
@@ -319,20 +319,13 @@ class SettingsActivity : ThemedActivity() {
             .show()
     }
 
-    /**
-     * Connect-agent dialog.
-     *
-     * The old version stacked five identical purple buttons with no explanation, and the show,
-     * copy and revoke ones stayed enabled when the device had no key at all. The body now lives in
-     * `dialog_agent_api.xml`: one short explanation, an editable server field pre-filled from
-     * `agent_default_server_url`, the masked state, the fresh key once, and only the actions that
-     * are valid for the current state. Nothing here touches reminders or the database.
-     */
+    /** Keep the saved endpoint separate from the editable draft and the translated label. */
     private fun showAgentApiDialog() {
         val ctx = this
         val body = LayoutInflater.from(ctx).inflate(R.layout.dialog_agent_api, null)
 
-        val urlInput = body.findViewById<EditText>(R.id.etAgentServerUrl)
+        fun active() = AgentServer.stored(AgentApi.serverUrl(ctx))
+        val panel = AgentServerPanel(body, active())
         val status = body.findViewById<TextView>(R.id.tvAgentStatus)
         val keyView = body.findViewById<TextView>(R.id.tvAgentKey)
         val freshGroup = body.findViewById<View>(R.id.groupFreshKey)
@@ -346,15 +339,30 @@ class SettingsActivity : ThemedActivity() {
         val promptBtn = body.findViewById<View>(R.id.btnAgentPrompt)
         val revokeBtn = body.findViewById<View>(R.id.btnAgentRevoke)
 
-        urlInput.setText(
-            AgentApi.serverUrl(ctx).ifBlank { getString(R.string.agent_default_server_url) },
-        )
+        val dialog = MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.agent_api)
+            .setView(body)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save, null)
+            .create()
+        fun busy(value: Boolean) {
+            for (v in listOf(register, newKeyBtn, revokeBtn, dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE))) {
+                v.isEnabled = !value
+            }
+        }
 
         var revealed = false
 
         fun copyToClipboard(value: String, toastRes: Int = R.string.agent_copied) {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            cm.setPrimaryClip(ClipData.newPlainText("yadkar_api_key", value))
+            val clip = ClipData.newPlainText("yadkar_api_key", value)
+            // Hide the key and server address in the system clipboard preview.
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                clip.description.extras = android.os.PersistableBundle().apply {
+                    putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true)
+                }
+            }
+            cm.setPrimaryClip(clip)
             Toast.makeText(ctx, toastRes, Toast.LENGTH_SHORT).show()
         }
 
@@ -381,17 +389,18 @@ class SettingsActivity : ThemedActivity() {
             promptBtn.visibility = if (hasKey) View.VISIBLE else View.GONE
         }
 
-        fun baseUrl() = urlInput.text.toString().trim().trimEnd('/')
-
         fun registerKey(replaceExisting: Boolean) {
-            val base = baseUrl()
-            if (base.isBlank()) {
-                Toast.makeText(ctx, R.string.agent_server_url_hint, Toast.LENGTH_SHORT).show()
+            val selected = panel.selection() ?: return
+            if (replaceExisting && selected.url != active().url) {
+                Toast.makeText(ctx, R.string.agent_save_first, Toast.LENGTH_LONG).show()
                 return
             }
+            val base = selected.url
             val oldKey = AgentApi.apiKey(ctx)
             val oldId = AgentApi.keyId(ctx)
-            AgentApi.setServerUrl(ctx, base)
+            AgentApi.selectServer(ctx, selected)
+            panel.bind(selected)
+            busy(true)
             Toast.makeText(ctx, R.string.agent_registering, Toast.LENGTH_SHORT).show()
             thread {
                 runCatching {
@@ -402,41 +411,47 @@ class SettingsActivity : ThemedActivity() {
                     fresh
                 }
                     .onSuccess { fresh ->
-                        AgentApi.saveKey(ctx, fresh)
+                        if (!AgentApi.saveKey(ctx, base, fresh)) {
+                            runOnUiThread { busy(false); panel.bind(active()); refreshUi() }
+                            return@onSuccess
+                        }
                         // Fresh key: pick up whatever the agent already put on the server.
                         runCatching { SyncEngine.pull(ctx) }
                         runOnUiThread {
-                            // The raw key is already shown once in its own box below, so the
-                            // status line above stays masked and is not duplicated.
+                            busy(false)
+                            if (!dialog.isShowing || AgentApi.apiKey(ctx) != fresh.apiKey) return@runOnUiThread
+                            revealed = false
                             freshKey.text = fresh.apiKey
                             freshCopy.setOnClickListener { copyToClipboard(fresh.apiKey) }
                             freshGroup.visibility = View.VISIBLE
                             refreshUi()
                         }
                     }
-                    .onFailure { e ->
+                    .onFailure {
                         runOnUiThread {
-                            Toast.makeText(
-                                ctx,
-                                getString(R.string.agent_error) + ": " + (e.message ?: ""),
-                                Toast.LENGTH_LONG,
-                            ).show()
+                            busy(false)
+                            // Transport exceptions can include the server hostname or response body.
+                            Toast.makeText(ctx, R.string.agent_error, Toast.LENGTH_LONG).show()
                         }
                     }
             }
         }
 
         fun revoke() {
-            val base = baseUrl()
+            val base = active().url
+            val key = AgentApi.apiKey(ctx)
+            val keyId = AgentApi.keyId(ctx)
             MaterialAlertDialogBuilder(ctx)
                 .setMessage(R.string.agent_revoke_confirm)
                 .setPositiveButton(R.string.agent_revoke) { _, _ ->
+                    busy(true)
                     thread {
                         val ok = runCatching {
-                            AgentApi.revoke(ctx, base, AgentApi.apiKey(ctx), AgentApi.keyId(ctx))
+                            AgentApi.revoke(ctx, base, key, keyId)
                         }.getOrDefault(false)
                         runOnUiThread {
-                            if (ok) {
+                            busy(false)
+                            if (ok && active().url == base && AgentApi.apiKey(ctx) == key) {
                                 AgentApi.clearKey(ctx)
                                 revealed = false
                                 freshGroup.visibility = View.GONE
@@ -457,29 +472,27 @@ class SettingsActivity : ThemedActivity() {
         showBtn.setOnClickListener { revealed = !revealed; refreshUi() }
         copyBtn.setOnClickListener { copyToClipboard(AgentApi.apiKey(ctx)) }
         promptBtn.setOnClickListener {
-            // The whole point of this button is that a non-technical user never has to edit the
-            // text: the server address and the real key are substituted before it hits the
-            // clipboard, so it can go straight into any AI assistant.
-            val server = baseUrl().ifBlank {
-                AgentApi.serverUrl(ctx).ifBlank { getString(R.string.agent_default_server_url) }
-            }
-            copyToClipboard(
-                getString(R.string.agent_prompt, server, AgentApi.apiKey(ctx)),
-                R.string.agent_prompt_copied,
-            )
+            // Never combine a real key with a display label or an unsaved draft.
+            val (base, key) = AgentApi.connection(ctx)
+            copyToClipboard(getString(R.string.agent_prompt, AgentServer.stored(base).url, key), R.string.agent_prompt_copied)
         }
         revokeBtn.setOnClickListener { revoke() }
-
         refreshUi()
-
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle(R.string.agent_api)
-            .setView(body)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.save) { _, _ ->
-                AgentApi.setServerUrl(ctx, baseUrl())
+        dialog.show()
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            val selected = panel.selection() ?: return@setOnClickListener
+            fun save() {
+                AgentApi.selectServer(ctx, selected)
+                dialog.dismiss()
                 Toast.makeText(ctx, R.string.agent_saved, Toast.LENGTH_SHORT).show()
             }
-            .show()
+            if (AgentApi.isRegistered(ctx) && selected.url != active().url) {
+                MaterialAlertDialogBuilder(ctx)
+                    .setMessage(R.string.agent_change_server)
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.confirm) { _, _ -> save() }
+                    .show()
+            } else save()
+        }
     }
 }

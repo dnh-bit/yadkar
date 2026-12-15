@@ -5,10 +5,10 @@
     <include layout="@layout/widget_header" />
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <ListView android:id="@+id/wList" android:layout_width="match_parent" android:layout_height="match_parent"
-            android:divider="@null" android:scrollbars="none" android:overScrollMode="never" />
+            android:divider="#168F89A5" android:dividerHeight="1dp" android:scrollbars="none" android:overScrollMode="never" />
         <LinearLayout android:id="@+id/wEmpty" android:layout_width="match_parent" android:layout_height="match_parent"
             android:orientation="vertical" android:gravity="center" android:visibility="gone">
-            <ImageView android:id="@+id/wArt" android:layout_width="80dp" android:layout_height="0dp"
+            <ImageView android:id="@+id/wArt" android:layout_width="72dp" android:layout_height="0dp" android:layout_marginBottom="3dp"
                 android:layout_weight="1" android:scaleType="fitCenter" android:src="@drawable/widget_celebrate"
                 android:contentDescription="@null" />
             <TextView android:id="@+id/wSuccess" style="@style/WidgetLabel" android:gravity="center"

@@ -25,6 +25,7 @@ internal interface WidgetTarget {
     fun show(id: Int, visible: Boolean)
     fun padding(id: Int, top: Int, bottom: Int)
     fun background(res: Int)
+    fun heading(bitmap: Bitmap, date: String)
     fun bar(bitmap: Bitmap)
 }
 
@@ -38,6 +39,10 @@ internal class RemoteTarget(val views: RemoteViews) : WidgetTarget {
     override fun show(id: Int, visible: Boolean) = views.setViewVisibility(id, if (visible) View.VISIBLE else View.GONE)
     override fun padding(id: Int, top: Int, bottom: Int) = views.setViewPadding(id, 0, top, 0, bottom)
     override fun background(res: Int) = views.setInt(R.id.wCard, "setBackgroundResource", res)
+    override fun heading(bitmap: Bitmap, date: String) {
+        views.setImageViewBitmap(R.id.wDateInk, bitmap)
+        views.setContentDescription(R.id.wDateInk, date)
+    }
     override fun bar(bitmap: Bitmap) = views.setImageViewBitmap(R.id.wProgress, bitmap)
 }
 
@@ -54,7 +59,7 @@ internal class WidgetStyle private constructor(private val ctx: Context, private
         if (!quick) {
             val extra = (height - 110).coerceIn(0, 30)
             fun px(dp: Int) = (dp * ctx.resources.displayMetrics.density + .5f).toInt()
-            padding(R.id.wHeader, px(2 + extra / 3), px(extra / 5))
+            padding(R.id.wHeader, px(1 + extra / 3), px(extra / 5))
             padding(R.id.wAdd, px(extra / 10), px(1 + extra / 4))
         }
         val small = width < 238
@@ -63,18 +68,28 @@ internal class WidgetStyle private constructor(private val ctx: Context, private
         show(R.id.wCalendar, !small)
         tint(R.id.wCalendar, accent)
         val date = if (tiny) day.date.substringAfter(' ') else day.date
-        text(R.id.wDate, date, ink, if (tiny) 11f else if (small) 13f else 16f)
+        val dateSize = when { tiny -> 13f; small -> 15f; quick -> 19f; else -> 18f }
+        val headingInk = try { ctx.dateInk(date, ink, dateSize) } catch (_: RuntimeException) { null }
+        show(R.id.wDateInk, headingInk != null)
+        show(R.id.wDate, headingInk == null)
+        if (headingInk != null) heading(headingInk, date) else text(R.id.wDate, date, ink, dateSize)
         val remaining = day.digits.format(day.rows.size.toString())
         if (quick) {
-            val label = if (tiny) "$remaining کار" else ctx.getString(R.string.widget_left, remaining)
+            val label = when {
+                tiny -> ctx.getString(R.string.widget_short_left, remaining)
+                day.rows.isEmpty() -> ctx.getString(R.string.widget_clear)
+                else -> ctx.getString(R.string.widget_left, remaining)
+            }
             text(R.id.wCount, label, subtle, if (tiny) 10f else 12f)
             tint(R.id.wAddBg, accent)
             tint(R.id.wPlus, if (ColorUtils.calculateLuminance(accent) < .32) -1 else ctx.themeColor(attr.colorOnPrimary))
         } else {
-            val count = ctx.getString(R.string.widget_progress, day.done.toString(), day.total.toString())
-            text(R.id.wCount, day.digits.format(count), subtle, if (small) 10f else 12f)
+            val label = if (small) R.string.widget_short_progress else R.string.widget_progress
+            val count = ctx.getString(label, day.done.toString(), day.total.toString())
+            text(R.id.wCount, day.digits.format(count), subtle, if (small) 11f else 12f)
             bar(progress(day.percent))
             tint(R.id.wAddBg, container)
+            tint(R.id.wPlus, onContainer)
             text(R.id.wAddText, ctx.getString(R.string.widget_add), onContainer, 14f)
             tint(R.id.wArt, accent)
             val empty = if (day.total == 0) R.string.widget_free else R.string.widget_finished

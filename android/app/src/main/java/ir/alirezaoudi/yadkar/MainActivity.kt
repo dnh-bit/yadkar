@@ -207,7 +207,7 @@ class MainActivity : ThemedActivity(), EditTaskSheet.Parent, EditTaskSheet.UndoH
         kotlin.concurrent.thread {
             runCatching { ir.alirezaoudi.yadkar.data.AgentApi.bootstrap(this, base) }
                 .onSuccess { r ->
-                    ir.alirezaoudi.yadkar.data.AgentApi.saveKey(this, r)
+                    if (!ir.alirezaoudi.yadkar.data.AgentApi.saveKey(this, base, r)) return@onSuccess
                     ir.alirezaoudi.yadkar.data.SyncEngine.syncAsync(this) {
                         runOnUiThread { if (!isFinishing && !isDestroyed) onSaved() }
                     }

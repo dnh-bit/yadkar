@@ -30,6 +30,9 @@ class WidgetScreensTest : ScreenshotTestBase() {
         }
         override fun padding(id: Int, top: Int, bottom: Int) = view.findViewById<View>(id).setPadding(0, top, 0, bottom)
         override fun background(res: Int) = view.setBackgroundResource(res)
+        override fun heading(bitmap: Bitmap, date: String) {
+            view.findViewById<ImageView>(R.id.wDateInk).apply { setImageBitmap(bitmap); contentDescription = date }
+        }
         override fun bar(bitmap: Bitmap) = view.findViewById<ImageView>(R.id.wProgress).setImageBitmap(bitmap)
     }
 
@@ -77,6 +80,10 @@ class WidgetScreensTest : ScreenshotTestBase() {
                 return row
             }
         }
+        check(root.findViewById<ImageView>(R.id.wDateInk).drawable != null)
+        check(root.findViewById<ImageView>(R.id.wDateInk).contentDescription ==
+            if (quick && width < 180) day.date.substringAfter(' ') else day.date)
+        check(root.findViewById<TextView>(R.id.wDate).visibility == View.GONE)
         if (compact && !quick) {
             fun exact(dpSize: Int) = View.MeasureSpec.makeMeasureSpec(dp(dpSize), View.MeasureSpec.EXACTLY)
             root.measure(exact(width), exact(height))

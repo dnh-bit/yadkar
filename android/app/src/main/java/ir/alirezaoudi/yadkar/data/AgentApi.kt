@@ -24,13 +24,25 @@ object AgentApi {
     data class BootstrapResult(val apiKey: String, val keyId: String, val userId: String, val deviceId: String, val prefix: String)
 
     fun serverUrl(ctx: Context): String = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(K_URL, "") ?: ""
-    fun setServerUrl(ctx: Context, url: String) { ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(K_URL, url.trim().trimEnd('/')).apply() }
+    /** Apply only an explicit save/registration, never a change to the draft. */
+    @Synchronized internal fun selectServer(ctx: Context, server: AgentServer) {
+        val edit = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        if (AgentServer.stored(serverUrl(ctx)).url != server.url) {
+            // Credentials and incremental cursors belong to the previous endpoint only.
+            edit.remove(K_KEY).remove(K_KEY_ID).remove(K_PREFIX).remove(K_USER).remove(K_DEVICE)
+                .remove(K_PULL_CURSOR).remove(K_PULL_CURSOR_ID).remove(K_LAST_SYNC)
+        }
+        edit.putString(K_URL, server.url).apply()
+    }
+
+    @Synchronized internal fun connection(ctx: Context) = serverUrl(ctx) to apiKey(ctx)
     fun apiKey(ctx: Context): String = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(K_KEY, "") ?: ""
     fun keyId(ctx: Context): String = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(K_KEY_ID, "") ?: ""
     fun prefix(ctx: Context): String = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(K_PREFIX, "") ?: ""
     fun isRegistered(ctx: Context): Boolean = apiKey(ctx).isNotBlank()
 
-    fun saveKey(ctx: Context, r: BootstrapResult) {
+    @Synchronized fun saveKey(ctx: Context, base: String, r: BootstrapResult): Boolean {
+        if (serverUrl(ctx) != base) return false
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(K_KEY, r.apiKey)
             .putString(K_KEY_ID, r.keyId)
@@ -38,6 +50,7 @@ object AgentApi {
             .putString(K_DEVICE, r.deviceId)
             .putString(K_PREFIX, r.prefix)
             .apply()
+        return true
     }
 
     fun clearKey(ctx: Context) {

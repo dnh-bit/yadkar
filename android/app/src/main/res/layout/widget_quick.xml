@@ -7,12 +7,15 @@
     <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
         android:orientation="vertical" android:gravity="start">
         <TextView android:id="@+id/wDate" style="@style/WidgetDate" />
+        <ImageView android:id="@+id/wDateInk" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:adjustViewBounds="true" android:maxHeight="23dp" android:layout_gravity="start"
+            android:scaleType="centerInside" android:visibility="gone" />
         <TextView android:id="@+id/wCount" style="@style/WidgetLabel" android:textSize="12sp"
             android:textColor="#60548C" android:text="۵ کار باقی مانده" />
     </LinearLayout>
     <FrameLayout android:id="@+id/wAdd" android:layout_width="48dp" android:layout_height="match_parent"
         android:contentDescription="@string/widget_quick">
-        <ImageView android:id="@+id/wAddBg" android:layout_width="42dp" android:layout_height="42dp"
+        <ImageView android:id="@+id/wAddBg" android:layout_width="38dp" android:layout_height="38dp"
             android:layout_gravity="center" android:src="@drawable/widget_circle" android:contentDescription="@null" />
         <ImageView android:id="@+id/wPlus" android:layout_width="26dp" android:layout_height="26dp"
             android:layout_gravity="center" android:src="@drawable/widget_plus" android:contentDescription="@null" />

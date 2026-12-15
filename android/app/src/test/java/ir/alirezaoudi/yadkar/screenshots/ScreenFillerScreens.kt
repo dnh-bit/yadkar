@@ -249,7 +249,7 @@ object ScreenFillerScreens {
      * after one was created. Mirrors the visibility rules in `SettingsActivity.showAgentApiDialog`
      * and puts the body on the same dimmed backdrop the real dialog uses.
      */
-    fun agentDialog(root: View, hasKey: Boolean, freshKey: Boolean = false): View {
+    fun agentDialog(root: View, hasKey: Boolean, freshKey: Boolean = false, custom: Boolean = false, tutorial: Boolean = false): View {
         val ctx = root.context
         root.findViewById<TextView>(R.id.tvAgentStatus).text =
             ctx.getString(R.string.agent_status) + ": " +
@@ -260,8 +260,16 @@ object ScreenFillerScreens {
             !hasKey -> ctx.getString(R.string.agent_no_key)
             else -> ctx.getString(R.string.agent_key_label) + ": ydk_live_9f8a••••••••"
         }
-        root.findViewById<TextView>(R.id.etAgentServerUrl)
-            .setText(ctx.getString(R.string.agent_default_server_url))
+        val server = ir.alirezaoudi.yadkar.data.AgentServer.stored(if (custom) "https://sync.example.org:8443" else null)
+        val panel = ir.alirezaoudi.yadkar.ui.AgentServerPanel(root, server)
+        if (custom) root.findViewById<View>(R.id.agentAdvanced).performClick()
+        if (tutorial) root.findViewById<View>(R.id.agentGuideButton).performClick()
+        check(panel.selection()?.url == server.url)
+        check(root.findViewById<TextView>(R.id.etAgentServerUrl).text.toString() == server.editorText)
+        check(root.findViewById<View>(R.id.agentGuide).visibility == if (tutorial) View.VISIBLE else View.GONE)
+        check(root.findViewById<TextView>(R.id.tvAgentServerLabel).text == ctx.getString(
+            if (custom) R.string.agent_custom_server else R.string.agent_default_server))
+        check(ctx.getString(R.string.agent_prompt, server.url, "sample").contains(server.url))
 
         root.findViewById<View>(R.id.btnAgentRegister).visibility =
             if (hasKey) View.GONE else View.VISIBLE

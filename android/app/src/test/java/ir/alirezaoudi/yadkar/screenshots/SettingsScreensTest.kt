@@ -21,6 +21,40 @@ class SettingsScreensTest : ScreenshotTestBase() {
         }
     }
 
+    @Test fun agent_reset_and_validation() {
+        assumeEnabled()
+        val root = inflate<View>(R.layout.dialog_agent_api, false)
+        val server = ir.alirezaoudi.yadkar.data.AgentServer.stored("https://sync.example.org")
+        val panel = ir.alirezaoudi.yadkar.ui.AgentServerPanel(root, server)
+        val input = root.findViewById<android.widget.EditText>(R.id.etAgentServerUrl)
+        input.setText("not a URL")
+        check(panel.selection() == null)
+        check(root.findViewById<View>(R.id.agentEditor).visibility == View.VISIBLE)
+        root.findViewById<View>(R.id.agentReset).performClick()
+        check(panel.selection()?.isDefault == true && input.text.isEmpty())
+        // Reset is a draft; the active label changes only after save.
+        val current = root.findViewById<android.widget.TextView>(R.id.agentCurrentAddress)
+        check(current.text.toString() == server.url)
+        panel.bind(requireNotNull(panel.selection()))
+        check(current.visibility == View.GONE && current.text.isEmpty() && input.text.isEmpty())
+        check(root.findViewById<android.widget.TextView>(R.id.tvAgentServerLabel).text.toString() ==
+            context.getString(R.string.agent_default_server))
+    }
+
+    @Test fun agent_custom() {
+        assumeEnabled()
+        shotFull("agent_custom") {
+            ScreenFillerScreens.agentDialog(inflate<View>(R.layout.dialog_agent_api, false), false, custom = true)
+        }
+    }
+
+    @Test fun agent_tutorial() {
+        assumeEnabled()
+        shotFull("agent_tutorial") {
+            ScreenFillerScreens.agentDialog(inflate<View>(R.layout.dialog_agent_api, false), false, tutorial = true)
+        }
+    }
+
     /** No key on the device: one primary action, nothing else. */
     @Test
     fun agent_dialog_light() {

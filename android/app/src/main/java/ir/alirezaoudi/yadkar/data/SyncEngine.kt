@@ -96,8 +96,7 @@ object SyncEngine {
      * Apply the server's changes. Returns true when anything in the local database changed.
      */
     fun pull(ctx: Context): Boolean {
-        val base = AgentApi.serverUrl(ctx)
-        val key = AgentApi.apiKey(ctx)
+        val (base, key) = AgentApi.connection(ctx)
         if (base.isBlank() || key.isBlank()) return false
 
         var since = AgentApi.pullCursor(ctx)
@@ -113,6 +112,7 @@ object SyncEngine {
                 val body = JSONObject().put("since", since).put("limit", PAGE)
                 if (sinceId != null) body.put("since_id", sinceId)
                 val resp = AgentApi.postJson(base, "/v1/sync/pull", key, body)
+                if (AgentApi.connection(ctx) != (base to key)) break
                 val tasks = resp.optJSONArray("tasks") ?: JSONArray()
                 if (!colorsApplied) {
                     colorsApplied = true
@@ -240,8 +240,7 @@ object SyncEngine {
 
     /** Upload every dirty row; returns the number of rows the server accepted. */
     fun pushOnly(ctx: Context): Int {
-        val base = AgentApi.serverUrl(ctx)
-        val key = AgentApi.apiKey(ctx)
+        val (base, key) = AgentApi.connection(ctx)
         if (base.isBlank() || key.isBlank()) return 0
 
         val db = Db(ctx)
@@ -275,6 +274,7 @@ object SyncEngine {
             val stamp = maxOf(pending.maxOfOrNull { it.updatedAt } ?: 0L, colorPending.maxOfOrNull { it.updatedAt } ?: 0L)
             val idem = "push-${pending.size}-${colorPending.size}-$stamp"
             val resp = AgentApi.postJson(base, "/v1/sync/push", key, payload, idem)
+            if (AgentApi.connection(ctx) != (base to key)) return 0
             val results = resp.optJSONArray("results") ?: JSONArray()
             for (i in 0 until results.length()) {
                 val r = results.optJSONObject(i) ?: continue

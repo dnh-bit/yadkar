@@ -7,7 +7,10 @@
     <string name="widget_check">تکمیل %1$s</string>
     <string name="widget_progress">%1$s از %2$s انجام شد</string>
     <string name="widget_left">%1$s کار باقی مانده</string>
-    <string name="widget_add">+ افزودن کار</string>
+    <string name="widget_add">افزودن کار</string>
+    <string name="widget_short_progress">%1$s از %2$s</string>
+    <string name="widget_short_left">%1$s کار</string>
+    <string name="widget_clear">کاری نمانده</string>
     <string name="widget_late">عقب‌افتاده</string>
     <string name="widget_finished">همه‌ی کارهای امروز انجام شد!</string>
     <string name="widget_free">امروز کاری در برنامه نداری</string>

@@ -1,0 +1,20 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:layoutDirection="rtl" android:layout_marginTop="8dp">
+    <com.google.android.material.button.MaterialButton android:id="@+id/agentGuideButton"
+        style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:gravity="start|center_vertical" android:text="@string/agent_tutorial" />
+    <LinearLayout android:id="@+id/agentGuide" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:visibility="gone" android:paddingBottom="8dp">
+        <TextView style="@style/TextAppearance.Yadkar.BodySmall" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:lineSpacingExtra="3dp" android:text="@string/agent_steps_start" />
+        <TextView android:id="@+id/agentCommands" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" android:layout_marginBottom="10dp" android:padding="10dp"
+            android:fontFamily="monospace" android:textSize="11sp" android:lineSpacingExtra="3dp"
+            android:textColor="?attr/colorOnSurface" android:background="@drawable/bg_row_field"
+            android:textDirection="ltr" android:layoutDirection="ltr" android:gravity="start" android:textIsSelectable="true"
+            android:text="@string/agent_commands" />
+        <TextView style="@style/TextAppearance.Yadkar.BodySmall" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:lineSpacingExtra="3dp" android:text="@string/agent_steps_end" />
+    </LinearLayout>
+</LinearLayout>

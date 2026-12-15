@@ -1,7 +1,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content" android:layoutDirection="rtl"
     android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="44dp">
-    <ImageView android:id="@+id/wPriority" android:layout_width="4dp" android:layout_height="24dp"
+    <ImageView android:id="@+id/wPriority" android:layout_width="3dp" android:layout_height="20dp"
         android:src="@drawable/widget_pill" android:scaleType="fitXY" android:contentDescription="@null" />
     <ImageView android:id="@+id/wCheck" android:layout_width="44dp" android:layout_height="44dp"
         android:src="@drawable/widget_ring" android:scaleType="center" android:contentDescription="@string/widget_done" />
@@ -9,7 +9,7 @@
         android:layout_weight="1" android:minHeight="44dp" android:gravity="center_vertical" android:orientation="horizontal">
         <TextView android:id="@+id/wTitle" style="@style/WidgetLabel" android:textSize="14sp"
             android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:text="مرور برنامهٔ امروز" />
-        <FrameLayout android:id="@+id/wChip" android:layout_width="wrap_content" android:layout_height="26dp">
+        <FrameLayout android:id="@+id/wChip" android:layout_width="wrap_content" android:layout_height="24dp">
             <ImageView android:id="@+id/wChipBg" android:layout_width="match_parent" android:layout_height="match_parent"
                 android:src="@drawable/widget_pill" android:scaleType="fitXY" android:contentDescription="@null" />
             <TextView android:id="@+id/wTime" style="@style/WidgetLabel" android:layout_gravity="center"

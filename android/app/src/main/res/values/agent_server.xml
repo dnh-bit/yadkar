@@ -1,0 +1,15 @@
+<resources>
+    <string name="agent_default_server">سرور پیش‌فرض</string>
+    <string name="agent_custom_server">سرور شخصی</string>
+    <string name="agent_active_server">سرور فعال</string>
+    <string name="agent_advanced">تنظیمات پیشرفته</string>
+    <string name="agent_reset_server">بازگشت به سرور پیش‌فرض</string>
+    <string name="agent_pending_default">برای استفاده از سرور پیش‌فرض، تغییر را ذخیره کنید.</string>
+    <string name="agent_invalid_url">نشانی کامل و معتبر با ‎https://‎ یا ‎http://‎ وارد کنید.</string>
+    <string name="agent_change_server">با تغییر سرور، کلید فعلی از این دستگاه برداشته می‌شود. برای اتصال به سرور جدید، دستگاه را دوباره ثبت کنید. کارهای روی گوشی باقی می‌مانند.</string>
+    <string name="agent_save_first">ابتدا تغییر سرور را ذخیره کنید، سپس دستگاه را ثبت کنید.</string>
+    <string name="agent_tutorial">ساخت سرور شخصی</string>
+    <string name="agent_steps_start">۱. روی سرور، ‎Node.js‎ نسخهٔ ۲۴ یا بالاتر را نصب کنید و مخزن ‎github.com/dnh-bit/yadkar‎ را بگیرید.\n\n۲. از ریشهٔ مخزن، وارد پوشهٔ ‎server/‎ شوید، وابستگی‌ها را نصب کنید و سرویس را روی پورت ۸۷۸۷ اجرا کنید:</string>
+    <string name="agent_commands" translatable="false">cd server\nnpm install --omit=dev\nHOST=127.0.0.1 PORT=8787 npm start</string>
+    <string name="agent_steps_end">۳. دامنه را با یک پراکسی معکوس مثل Caddy و گواهی HTTPS به ‎127.0.0.1:8787‎ وصل کنید. ثبت دستگاه عمومی و محدود به تعداد درخواست است؛ توکن مدیر لازم نیست.\n\n۴. در «تنظیمات پیشرفته» نشانی امن دامنه را بدون ‎/v1‎ وارد کنید، ذخیره کنید و دستگاه را ثبت کنید.</string>
+</resources>
